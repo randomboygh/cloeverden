@@ -1,12 +1,12 @@
 extends RefCounted
 ## The pictures canvases come painted with from the workbench (backlog 2в item 10, user
 ## 2026-12-16: «при изготовлении картин добавь на них сразу рисунки»; cleared and painted anew
-## at will): drawn point by point here and written into the items' `canvas_picture` by
+## at will): drawn point by point here and written into the items' `canvas.picture` by
 ## tools/art/make_paintings.gd.
 
 const Picture := preload("res://src/shared/game/people/picture.gd")
 
-## The canvases drawn here and the frame each comes in (its place in the item's `canvas_frames`:
+## The canvases drawn here and the frame each comes in (its place in the item's `canvas.frames`:
 ## walnut, oak, birch, black, red, gold, green, blue).
 const FRAMES := {"tools:canvas_small": 1, "tools:canvas_wide": 0, "tools:canvas_tall": 5, "tools:canvas_large": 3,
 	"tools:canvas_mini": 2, "tools:canvas_mini_wide": 7, "tools:canvas_mini_tall": 6}

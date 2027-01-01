@@ -1,6 +1,6 @@
 extends RefCounted
 ## Cooking out of anything (decision 401, line 5): the dishes a pot makes of up to MOST products, whatever they are, and
-## what each gives. A product is an item with a `pot` (its kind, a record of `pot_kinds`), a dish one with `pot_dish`; which
+## what each gives. A product is an item with a `pot` (its kind, a record of `pot_kinds`), a dish one with `meal.made`; which
 ## dish comes of a pot and what it is worth follows from what is in it, by the numbers of the kinds, and is known before it
 ## is cooked (docs/systems/crafting/own-dish.md).
 ##
@@ -12,7 +12,7 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 
-## The most products a pot takes (each a handful, `pot_amount`).
+## The most products a pot takes (each a handful, `pot.amount`).
 const MOST := 4
 ## Between a dish's id and what it is of, in its full id; between the products.
 const OF := "#"
@@ -24,7 +24,7 @@ const FORTIFY_MOST := 20.0
 ## How many records of full ids are kept (_kept).
 const KEEP := 128
 
-## Products, item id -> its record; the kinds, id -> its record; the dishes' records, the pickiest first (`pot_rank`),
+## Products, item id -> its record; the kinds, id -> its record; the dishes' records, the pickiest first (`meal.rank`),
 ## and by id.
 static var PRODUCTS := {}
 static var KINDS := {}
@@ -50,13 +50,13 @@ static func refresh() -> void:
 	for r: Dictionary in Content.records("pot_kinds"):
 		KINDS[r.id] = r
 	for r: Dictionary in Content.records("items"):
-		if KINDS.has(r.get("pot", "")):
+		if KINDS.has(r.get("pot", {}).get("kind", "")):
 			PRODUCTS[r.id] = r
-		if r.get("pot_dish", false):
+		if r.get("meal", {}).get("made", false):
 			DISHES.append(r)
 			DISH[r.id] = r
 	DISHES.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return a.pot_rank < b.pot_rank or a.pot_rank == b.pot_rank and a.id < b.id)
+		return a.meal.rank < b.meal.rank or a.meal.rank == b.meal.rank and a.id < b.id)
 
 
 ## Whether item `id` goes into a pot.
@@ -66,7 +66,7 @@ static func is_product(id: String) -> bool:
 
 ## How many of product `id` go in at once.
 static func amount(id: String) -> int:
-	return int(PRODUCTS[id].pot_amount)
+	return int(PRODUCTS[id].pot.amount)
 
 
 # --- What is in a pot ---------------------------------------------------------------
@@ -97,25 +97,25 @@ static func is_dish(id: String) -> bool:
 	return DISH.has(id)
 
 
-## The dish the products `ids` make: the first whose `pot_has` and `pot_tastes` are all among them; {} for none.
+## The dish the products `ids` make: the first whose `meal.has` and `meal.tastes` are all among them; {} for none.
 static func made_of(ids: Array) -> Dictionary:
 	var has := {}
 	for id: String in ids:
-		var kind: Dictionary = KINDS[PRODUCTS[id].pot]
+		var kind: Dictionary = KINDS[PRODUCTS[id].pot.kind]
 		has[kind.id] = true
 		has[kind.taste] = true
 	if has.is_empty():
 		return {}
 	var there := func(what: String) -> bool: return has.has(what)
 	for r: Dictionary in DISHES:
-		if r.pot_has.all(there) and r.pot_tastes.all(there):
+		if r.meal.has.all(there) and r.meal.tastes.all(there):
 			return r
 	return {}
 
 
 ## How many of each product `ids` take, item id -> count, the one the dish is of above all first (its kind's `order`).
 static func needs(ids: Array) -> Dictionary:
-	var order := func(id: String) -> int: return KINDS[PRODUCTS[id].pot].order
+	var order := func(id: String) -> int: return KINDS[PRODUCTS[id].pot.kind].order
 	var sorted := ids.duplicate()
 	sorted.sort_custom(func(a: String, b: String) -> bool:
 		return order.call(a) < order.call(b) or order.call(a) == order.call(b) and a < b)
@@ -159,12 +159,12 @@ static func _item(id: String) -> Dictionary:
 	var sum := {"food": 0.0, "heal": 0.0, "fortify": 0.0, "wakes": 0.0, "warms": float(base.warms), "drink": float(base.drink)}
 	for one: String in ids:
 		var r: Dictionary = PRODUCTS[one]
-		var kind: Dictionary = KINDS[r.pot]
+		var kind: Dictionary = KINDS[r.pot.kind]
 		kinds[kind.id] = true
-		sum.food += (float(r.pot_food) if float(r.pot_food) > 0.0 else float(r.food)) * int(r.pot_amount) * float(kind.food)
+		sum.food += (float(r.pot.food) if float(r.pot.food) > 0.0 else float(r.food)) * int(r.pot.amount) * float(kind.food)
 		for give: String in ["heal", "fortify", "wakes", "warms", "drink"]:
 			sum[give] += float(kind[give])
-	out.food = maxf(1.0, roundf(sum.food * (1.0 + VARIETY * (kinds.size() - 1)) * float(base.pot_share) / int(base.pot_bowls)))
+	out.food = maxf(1.0, roundf(sum.food * (1.0 + VARIETY * (kinds.size() - 1)) * float(base.meal.share) / int(base.meal.bowls)))
 	out.heal = sum.heal
 	out.fortify = minf(FORTIFY_MOST, sum.fortify)
 	out.wakes = sum.wakes
@@ -183,15 +183,15 @@ static func _recipe(id: String) -> Dictionary:
 	var also := []
 	var water: Dictionary = {}
 	for r: Dictionary in Content.records("items"):
-		if r.id == dish.pot_water:
+		if r.id == dish.meal.water:
 			water = r
 	if not water.is_empty():
 		takes[water.id] = takes.get(water.id, 0) + 1
 		if water.empties_to != "":
 			also.append({"item": water.empties_to, "count": 1, "chance": 1.0})
-	return {"id": id, "title": dish.title, "makes": dish.id, "count": int(dish.pot_bowls), "also": also, "needs": takes, "any": {},
-		"main": "", "boils_off": 0.0, "at": dish.pot_at, "tools": ["pot"], "wear": 0, "process": "cook", "seasons": [],
-		"time": float(dish.pot_time), "quality_cap": 100, "skill": "cook", "level": int(dish.pot_level), "was": [], "description": "",
+	return {"id": id, "title": dish.title, "makes": dish.id, "count": int(dish.meal.bowls), "also": also, "needs": takes, "any": {},
+		"main": "", "boils_off": 0.0, "at": dish.meal.at, "tools": ["pot"], "wear": 0, "process": "cook", "seasons": [],
+		"time": float(dish.meal.time), "quality_cap": 100, "skill": "cook", "level": int(dish.meal.level), "was": [], "description": "",
 		"tags": [], "provisional": [], "dish": dish.id, "text": of, &"mod": dish.get("mod", ""), &"bundle": dish.get("bundle", "")}
 
 
@@ -202,7 +202,7 @@ static func check() -> PackedStringArray:
 		return out
 	for id: String in PRODUCTS:
 		if made_of([id]).is_empty():
-			out.append("items %s: no dish (pot_dish) comes of it alone" % id)
-		elif float(PRODUCTS[id].food) <= 0.0 and float(PRODUCTS[id].pot_food) <= 0.0:
-			out.append("items %s: goes into a pot but feeds nobody (food, pot_food)" % id)
+			out.append("items %s: no dish (meal.made) comes of it alone" % id)
+		elif float(PRODUCTS[id].food) <= 0.0 and float(PRODUCTS[id].pot.food) <= 0.0:
+			out.append("items %s: goes into a pot but feeds nobody (food, pot.food)" % id)
 	return out

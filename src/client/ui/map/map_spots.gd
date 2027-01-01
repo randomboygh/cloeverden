@@ -219,7 +219,7 @@ func _thing_facts(s: Dictionary) -> Array:
 	if Placed.is_fire(e):
 		if not e.lit:
 			out.append(Lang.t("[the_fire_is_out]"))
-		elif Items.get_item(e.item).fuel_max > 0.0:
+		elif Items.get_item(e.item).fire.most > 0.0:
 			var left := roundi(e.fuel)
 			out.append(Lang.f("[burns_on_for]", [left / 60, left % 60]))
 	if e.items != null and (Items.is_chest(e.item) or not e.items.is_empty()) and land.may_open(e):

@@ -437,7 +437,7 @@ func from_dict(d: Dictionary) -> void:
 		for k: Variant in begun:
 			var id := Items.canon(str(k))
 			if Items.has(id) and (begun[k] is int or begun[k] is float):
-				inks[id] = clampi(int(begun[k]), 0, int(Items.get_item(id).get("ink_points", 1)) - 1)
+				inks[id] = clampi(int(begun[k]), 0, int(Items.get_item(id).get("ink", {}).get("points", 1)) - 1)
 	outfits = Outfits.clean(d.get("outfits"))
 	born = float(d.get("born", -1.0))
 	burning = {}

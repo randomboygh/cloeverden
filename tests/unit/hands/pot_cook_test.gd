@@ -86,7 +86,7 @@ func _test_worth() -> void:
 			for k in int(r.needs[id]) / (Dishes.amount(id) if whole else 1):
 				ids.append(id)
 		if whole and ids.size() <= Dishes.MOST and r.makes in ["animals:meat_stew", "plants:shchi", "plants:borscht", "plants:vegetable_stew", "animals:milk_porridge"]:
-			var own: float = worth.call(ids).food * int(Dishes.made_of(ids).pot_bowls)
+			var own: float = worth.call(ids).food * int(Dishes.made_of(ids).meal.bowls)
 			_check(own < Items.food(r.makes) * int(r.count), "%s feeds more than an own dish of the same: %s" % [r.id, own])
 
 

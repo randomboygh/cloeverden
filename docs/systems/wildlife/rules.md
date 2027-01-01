@@ -69,7 +69,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `ammo` from the bag at a time (a spear is thrown itself). It is drawn first (`Protocol.DRAW` as the press begins,
   `SHOOT` with the point aimed at as it lifts; the server times the draw, `ActionsFight.draw_share` of the item's
   `draw` seconds): a weapon barely drawn flies `LOOSE_RANGE` (half) as far and hits `LOOSE_POWER` (0.4) as hard
-  (`shot_reach`, `shot_power`), and the way it flies is turned by a random angle within the wedge `spread`
+  (`shot_reach`, `shot.power`), and the way it flies is turned by a random angle within the wedge `spread`
   (triangular, wider barely drawn or tired, narrower with Hunting; see character/skills.md). It goes toward the
   beast or the player the press locked on (`WeaponAim.lock_ahead`, the one under the finger, `Controls.animal_at`),
   else the point pressed, else where the player looks; it hits the first beast whose body the line passes within
@@ -81,7 +81,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   flight from the answer (`shot`, `Props.fly_shot`; an arrow leaves as the bow is loosed, on the third frame of
   the shot, half the swing later). Other players see the shot fly too (`Others._shot_of`). A weapon shoots its plain `ammo`
   unless the other hand holds what `stands_for` it (`Tools.shot_of`; a tap puts arrows there by the bow,
-  `Controls.put_in_hand`, `Tools.loads`): a fire arrow ("Tools" `fire_arrow/`) hits harder by its `shot_power`, comes down
+  `Controls.put_in_hand`, `Tools.loads`): a fire arrow ("Tools" `fire_arrow/`) hits harder by its `shot.power`, comes down
   where it is aimed, leaves its `spent` (a plain arrow), and as it gets there (`step_shots`, by the seconds of its
   flight) sets light to a cold campfire with fuel where the shooter may build (`placed_fires.gd`, `light_by_shot`), else
   to the grass or the tree there by `Wildfire.dryness` (`_set_light`; land claimed is kept off by the wildfire's own rules).
@@ -91,7 +91,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   attack: no damage, no hunting, no fight's tag, no lost protection (`_burst_on`). It breaks up where it hits
   (`Props._burst_there`, `Effects.splat`) and lies nowhere; as it gets there (`step_shots`) a wild beast that would not
   fight back takes fright (`Wildlife.spook`) and any other player, whoever they are and whatever the server's mode, is wet
-  and chilled a little by `hit_wets`, `hit_chills`, never past `PELTED_WET` and `PELTED_WARMTH` (`Character.pelted`).
+  and chilled a little by `shot.wets`, `shot.chills`, never past `PELTED_WET` and `PELTED_WARMTH` (`Character.pelted`).
   Tests: `snowball_test.gd`.
   A blow or a
   shot that hits names the beast in the answer (`animal`, its id), and the client draws it flinching as the

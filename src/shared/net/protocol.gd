@@ -930,9 +930,9 @@ const SPORES := "spores"
 const FIRES := "fires"
 ## Lightning struck within the screen's reach (Wildfire, ActionsNature.struck): [at].
 const STRIKE := "strike"
-## A bell rang within its `bell_reach` of the player (Placed.ring): [where (world units, the bell's
+## A bell rang within its `bell.reach` of the player (Placed.ring): [where (world units, the bell's
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
-## `bell_call` when the player or a teammate rang it, 0 when another did, its `bell_sound`].
+## `bell.call` when the player or a teammate rang it, 0 when another did, its `bell.sound`].
 const RANG := "rang"
 ## A shield met a blow (Guards.blocked): [whose (the number of a player seen, 0 the player's own), the shield's item id,
 ## where the blow came from (world units), whether it is held up still: one nobody has the strength for goes down].

@@ -584,7 +584,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
   points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
   fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
-- `src/client/view/effects/burning_shots.gd` (held by `Effects.burning_shots`) — the fire of a shot that burns (an item's `burning_shot`,
+- `src/client/view/effects/burning_shots.gd` (held by `Effects.burning_shots`) — the fire of a shot that burns (an item's `shot.burning`,
   a fire arrow): a flame on the head of the arrow drawn (`Effects.nock_shot`, `Player.shot_head`; a figure's key each, the
   others' too), one flying with it with a tail and sparks (`fly_burning` from `Props.fly_shot`), one burning down where it
   fell, but in water. A light of its own for the newest `LIGHTS` (3), without shadows. `Effects.hold_burning` holds them

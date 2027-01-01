@@ -71,7 +71,7 @@ static func show_strip(game, g: Dictionary, e: Dictionary, armed := false) -> vo
 		return
 	StationWork.show_fire(g.fire, game, e, _last(game, e))
 	var item := Items.get_item(e.item)
-	var most: float = item.fuel_max
+	var most: float = item.fire.most
 	var room: bool = most - float(e.get("fuel", 0.0)) >= Placed.FUEL_ROOM
 	var has: bool = Items.fuel_in(game.workshop.stock(), e.item) != ""
 	if g.douse != null:
@@ -84,7 +84,7 @@ static func show_strip(game, g: Dictionary, e: Dictionary, armed := false) -> vo
 	g.feed.visible = most > 0.0 or not e.lit
 	g.feed.disabled = e.lit and not room or not has
 	g.feed.icon = UiStyle.centred(UiStyle.icon("feed" if e.lit else "light"))
-	g.feed.tooltip_text = Lang.t("[add_fuel]" if e.lit else "[light_it_charcoal]" if item.get("hot_fuel", false) else "[light_it_a_branch_or]") \
+	g.feed.tooltip_text = Lang.t("[add_fuel]" if e.lit else "[light_it_charcoal]" if item.get("fire", {}).get("hot", false) else "[light_it_a_branch_or]") \
 		+ ("" if room or not e.lit else Lang.t("[full]")) + ("" if has else Lang.t("[no_fuel_in_the_bag]"))
 	# A fire out with work waiting for it asks to be lit.
 	TabRow.light(g.feed, not e.lit and has and not e.items.works.is_empty())
@@ -94,7 +94,7 @@ static func show_strip(game, g: Dictionary, e: Dictionary, armed := false) -> vo
 
 ## Whether the fire of station `e` burns with no room for another piece of fuel.
 static func fire_full(e: Dictionary) -> bool:
-	return e.lit and Items.get_item(e.item).fuel_max - float(e.get("fuel", 0.0)) < Placed.FUEL_ROOM
+	return e.lit and Items.get_item(e.item).fire.most - float(e.get("fuel", 0.0)) < Placed.FUEL_ROOM
 
 
 static func _draw_charge(bar: Control, e: Dictionary) -> void:
@@ -210,7 +210,7 @@ static func becomes_groups(game, e: Dictionary, s: Array) -> Array:
 	var made := StationLoads.picks(shop, e, s[0])
 	if StationLoads.is_fuel(shop, e, s[0], made):
 		var piece := Items.fuel_time(s[0])
-		var room: float = Items.get_item(e.item).fuel_max - (float(e.get("fuel", 0.0)) if e.lit else 0.0)
+		var room: float = Items.get_item(e.item).fire.most - (float(e.get("fuel", 0.0)) if e.lit else 0.0)
 		var secs := piece * clampi(floori(room / maxf(piece, 0.1)), 1, int(s[1]))
 		return [["[goes_on_the_fire]", [[UiStyle.icon("light"), "+" + Lang.f("[game_h]", [maxi(1, roundi(secs * game.clock.days(1.0) * 24.0))]),
 			false, "[the_fire_burns_on_hours]"]]]]

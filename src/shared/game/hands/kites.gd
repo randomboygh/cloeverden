@@ -1,5 +1,5 @@
 extends RefCounted
-## A kite in the hand (an item with `kite_line`, content/tools/kite): a tap launches it and
+## A kite in the hand (an item with `kite.line`, content/tools/kite): a tap launches it and
 ## another reels it in (the user's pick 2026-12-17); flown, it rides the wind where its flyer
 ## stands, which every client draws alike (KiteView). The server keeps whether it is up
 ## (Character.kite_up) and tells the others with the player's moves (Protocol.KITE_UP flag).

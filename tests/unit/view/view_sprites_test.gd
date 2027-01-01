@@ -160,7 +160,7 @@ func _test_sprite_sheet_columns_wanted() -> void:
 			_check(data.animations[anim].frames.max() < (played if anim.begins_with("dance_") else danced), "%s is before the instruments' columns" % anim)
 	for work: String in data.works:
 		_check(data.works[work].columns.max() < danced, "the work %s is before the instruments' columns" % work)
-	var id: String = Items.BY_ID.keys().filter(func(i: String) -> bool: return Items.get_item(i).get("play_anim", "") == "play_bells")[0]
+	var id: String = Items.BY_ID.keys().filter(func(i: String) -> bool: return Items.get_item(i).get("instrument", {}).get("anim", "") == "play_bells")[0]
 	var player := Figure.sheet(look, {"right": {"icon": id, "picture": null, "anim": "reach", "plays": true}, "active": "right"})
 	_check(player.columns == int(data.falls.keys().map(func(k: Variant) -> int: return int(k)).min()), "with one the instruments' too: %d columns" % player.columns)
 	_check(player.frame_at("s", "play_bells", 0.0).x == data.animations.play_bells.frames[0], "and it is played")
