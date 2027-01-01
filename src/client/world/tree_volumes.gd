@@ -31,6 +31,7 @@ const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
+const CrownRoom := preload("res://src/client/world/crown_room.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
@@ -149,6 +150,8 @@ static var own_heights := true
 ## dark core), about half its quads, the crown hiding the difference; a bare tree keeps its whole wood. No tree has the
 ## outline pass then, its wood drawn as wide as with it (_light_materials). Chunks drawn after a change take it.
 static var light_wood := false
+## Whether crowns make room for each other (CrownRoom); off in the pictures that show why.
+static var make_room := true
 ## The wood's outline pass (the wood material's next pass) while the light trees leave it out.
 static var _outline: Material = null
 ## The leaves of the year as the meshes are built now (LEAVES_*, set_leaves).
@@ -1268,6 +1271,8 @@ class PairJob:
 	var list := 0
 	var items: Array = []
 	var next := 0
+	## The crowns round its trees (limits_at's `seen`).
+	var crowns := {}
 
 
 static func start_pair(w, x0: int, z0: int) -> PairJob:
@@ -1319,7 +1324,8 @@ static func _lay_item(job: PairJob, it) -> bool:
 		if job.quads + more > MAX_QUADS:
 			return false
 		_lay(job.surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
-			own_step_at(c) if foot[1] else Growth.OWN_LOOK, marked, crown, winter, job.bounds)
+			own_step_at(c) if foot[1] else Growth.OWN_LOOK, marked, crown, winter, job.bounds,
+			limits_at(w, c, -1, -1, 0.0, job.crowns) if foot[1] else PackedFloat32Array())
 		job.quads += more
 	elif job.list == 1:
 		# The saplings on its beds (WorldData.fields) standing on a bed's top, through the year as their trees.
@@ -1396,8 +1402,10 @@ static func finish_pair(job: PairJob) -> Array:
 ## the step in COLOR's alpha), as a tree of `year` (YEAR_*) does now: its crown only if `crown` (crown_now), its
 ## `winter` parts (winter_now) with its wood. The mesh's box `bounds` [lo, hi] takes in the crown's spheroid, as large,
 ## never smaller (a card keeps its pixels when its tree is lower), and the stump's or the piece's own box.
+## (`limits`: how far its crown may reach among its neighbours', limits_at.)
 static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vector3, step: int, year: int,
-		crown: bool, winter: Array, bounds: Array) -> void:
+		crown: bool, winter: Array, bounds: Array, limits := PackedFloat32Array()) -> void:
+	var from := [surfaces[0].parts.size(), surfaces[1].parts.size()]
 	var turn := Growth.turn_of(c)
 	var grown := Growth.own_of(step)
 	var turned := Basis(Vector3.UP, -TreeLooks.turn_angle(turn))
@@ -1427,6 +1435,10 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 		surfaces[2].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 		surfaces[3].add(_low(part), t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+	if not limits.is_empty():
+		# What is seen of it alone: its shadow among its neighbours' is as good whole.
+		for k in 2:
+			surfaces[k].press(from[k], lk, limits, Vector2(p.x, p.z))
 	var r: Vector3 = lk.reach * maxf(grown, 1.0)
 	var b: Vector3 = lk.box * grown
 	bounds[0] = (bounds[0] as Vector3).min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))
@@ -1582,6 +1594,55 @@ static func winter_now(lk: Dictionary, year: int) -> Array:
 	return lk.get("winter", []) if stage != LEAVES_WHOLE and (year == YEAR_BARE or year == YEAR_DEAD) else []
 
 
+## How far the crown of the tree in column `col` may reach among the crowns round it (CrownRoom.limits), empty for a tree
+## alone. `seen` keeps the crowns met (column -> _crown_at) for the next tree asked about. Look `i` of `species` with its foot at `foot` (world units) is asked for a tree that no longer stands (it falls).
+static func limits_at(w, col: Vector2i, species := -1, i := -1, foot := 0.0, seen := {}) -> PackedFloat32Array:
+	if not make_room:
+		return PackedFloat32Array()
+	var me := _crown_at(w, col) if i < 0 else _crown_of(looks[species][i], col, foot)
+	if me.is_empty():
+		return PackedFloat32Array()
+	var near := []
+	var far := CrownRoom.REACH * 2
+	var a := WorldCells.chunk_key(col.x - far, col.y - far)
+	var b := WorldCells.chunk_key(col.x + far, col.y + far)
+	for kz in range(a.y, b.y + 1):
+		for kx in range(a.x, b.x + 1):
+			for o: Vector2i in w.tree_chunks.get(Vector2i(kx, kz), {}):
+				if o == col or maxi(absi(o.x - col.x), absi(o.y - col.y)) > far:
+					continue
+				if not seen.has(o):
+					seen[o] = _crown_at(w, o)
+				var it: Array = seen[o]
+				if not it.is_empty():
+					near.append(it)
+	if near.is_empty():
+		return PackedFloat32Array()
+	return CrownRoom.limits(me, near, Basis(Vector3.UP, -TreeLooks.turn_angle(Growth.turn_of(col))))
+
+
+## The crown in column `col` for CrownRoom.limits ([trunk, foot's height, times its own height, room_of]), a young tree's
+## too; empty for none. A tree gone bare keeps its place: its boughs do not stir as its leaves fall.
+static func _crown_at(w, col: Vector2i) -> Array:
+	var species: int = w.trees.get(col, -1)
+	if not looks.has(species):
+		return []
+	var foot := [0, true]
+	var i := Growth.standing_look(w, col, foot)
+	if i >= 0:
+		return _crown_of(looks[species][i], col, foot[0] * CELL)
+	i = Growth.young_look(w, col, foot) if young.has(species) else -1
+	return _crown_of(young[species][i], col, foot[0] * CELL) if i >= 0 else []
+
+
+static func _crown_of(lk: Dictionary, col: Vector2i, foot: float) -> Array:
+	if not lk.has("room"):
+		if not lk.has("rings"):
+			lk.rings = _rings(lk.parts[0], lk.frond, lk.bunch)
+		CrownRoom.room_of(lk, lk.rings)
+	return [(Vector2(col) + Vector2(0.5, 0.5)) * CELL, foot, grown_at(col), lk.room] if not lk.room.is_empty() else []
+
+
 ## What column `col` shows in 3D, {} for nothing: its standing tree's look, else its young tree's, else its stump,
 ## else the piece of wood lying there, of a species drawn in 3D; the foot's level in foot[0], and in foot[1] whether
 ## it grows its tree's own height (a tree, a stump; a piece lies as its look is).
@@ -1675,8 +1736,9 @@ static func _ramp(p: Dictionary) -> Array:
 ## One falling tree's mesh (TreeHits.fall): look `i` of `species` at `foot` turned `turn` (Growth.turn_of) and grown
 ## to step `step` of its own height, of `year` (YEAR_*), as build draws it (its crown, its winter by the stage), its
 ## corners marked its own (COLOR.a: + FALLING, tree_volume.gdshader's `mine`), so the shader turns it over its stump's
-## cut.
-static func falling_mesh(species: int, i: int, foot: Vector3, turn: int, step: int, year: int) -> ArrayMesh:
+## cut. `limits`: limits_at, as it stood.
+static func falling_mesh(species: int, i: int, foot: Vector3, turn: int, step: int, year: int,
+		limits := PackedFloat32Array()) -> ArrayMesh:
 	var lk: Dictionary = looks[species][i]
 	var turned := Basis(Vector3.UP, -TreeLooks.turn_angle(turn))
 	var t := Transform3D(turned * Growth.own_of(step), foot)
@@ -1693,6 +1755,8 @@ static func falling_mesh(species: int, i: int, foot: Vector3, turn: int, step: i
 				s.add(part, t, turned, Vector2(foot.x, foot.z), turn, 8 * step + FALLING, year)
 		if s.quads == 0:
 			continue
+		if not limits.is_empty():
+			s.press(0, lk, limits, Vector2(foot.x, foot.z))
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s.arrays(_quads), [], {},
 			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
@@ -1715,11 +1779,14 @@ class _Surface:
 	var custom := PackedFloat32Array()
 	var spheroid := PackedFloat32Array()
 	var quads := 0
+	## The parts laid, each with where its corners begin (for press).
+	var parts := []
 	var _foot := PackedVector2Array()
 	var _tone := PackedColorArray()
 
 	func add(part: Dictionary, t: Transform3D, turned: Basis, foot: Vector2, turn: int, word: int, year: int) -> void:
 		var n: int = part.pos.size()
+		parts.append([part, pos.size()])
 		pos.append_array(t * (part.pos as PackedVector3Array))
 		nrm.append_array(Transform3D(turned, Vector3.ZERO) * (part.nrm as PackedVector3Array))
 		uv.append_array(part.uv)
@@ -1734,6 +1801,11 @@ class _Surface:
 		_foot.fill(foot)
 		uv2.append_array(_foot)
 		quads += part.quads
+
+	## The parts from number `first` on, of a tree of look `lk` at `foot`, drawn in to `limits` (CrownRoom).
+	func press(first: int, lk: Dictionary, limits: PackedFloat32Array, foot: Vector2) -> void:
+		for i in range(first, parts.size()):
+			CrownRoom.press(parts[i][0], lk.room, limits, pos, custom, parts[i][1], foot, lk.frond.z)
 
 	## Its arrays as a mesh takes them, its indices cut from `quads6` (six a quad).
 	func arrays(quads6: PackedInt32Array) -> Array:

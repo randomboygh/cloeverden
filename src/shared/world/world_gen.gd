@@ -1328,12 +1328,46 @@ func _tree_candidates(_key: Vector2i, lay: Dictionary) -> Array:
 			var species := _tree_at(lay, lx, lz)
 			if species < 0 or _tree_at(lay, lx - 2, lz) >= 0 or _tree_at(lay, lx, lz - 2) >= 0:
 				continue
+			if _crowded(x0 + lx, z0 + lz, _tree_chance(lay, lz * WINDOW + lx)):
+				continue
 			out.append([x0 + lx, z0 + lz, species, lay.heights[lz * WINDOW + lx]])
 	out = _greats(out, x0 + MARGIN, z0 + MARGIN)
 	var saplings := _undergrowth(out, lay)
 	out.append_array(_pieces(lay))
 	out.append_array(saplings)
 	return out
+
+
+## The places (lattice columns) round a tree that crowd it, the nearest first; the four beside it hold none that could.
+const CROWD := [Vector2i(-2, -2), Vector2i(2, 2), Vector2i(2, -2), Vector2i(-2, 2), Vector2i(-4, 0), Vector2i(4, 0),
+	Vector2i(0, -4), Vector2i(0, 4), Vector2i(-4, -2), Vector2i(4, 2), Vector2i(-4, 2), Vector2i(4, -2),
+	Vector2i(-2, -4), Vector2i(2, 4), Vector2i(2, -4), Vector2i(-2, 4), Vector2i(-4, -4), Vector2i(4, 4),
+	Vector2i(4, -4), Vector2i(-4, 4)]
+## How many trees on average stand in the places looked at round one: of two that near the later by its roll goes, which
+## leaves a wood a quarter of its trees thinner (the user's pick 2027-01-02), the closest pairs parted.
+const CROWD_TREES := 0.53
+
+
+## Whether a tree at column x, z where one grows with chance `chance` is left out, standing too near another that stays
+## (decision 454: crowns grew through one another). Found from the columns' rolls alone, so it comes out the same from
+## any chunk; where few trees grow the places run out first, and hardly any goes.
+func _crowded(x: int, z: int, chance: float) -> bool:
+	# A place holds a tree if it rolled one and the two before it (west, north) did not.
+	var held := chance * (1.0 - chance) * (1.0 - chance)
+	if held <= 0.0:
+		return false
+	var mine := _chance(x, z, 96)
+	var left := CROWD_TREES / held
+	for c: Vector2i in CROWD:
+		if left <= 0.0:
+			break
+		var at := Vector2i(x, z) + c
+		if _chance(at.x, at.y, 1) < chance and _chance(at.x, at.y, 96) < mine \
+				and _chance(at.x - 2, at.y, 1) >= chance and _chance(at.x, at.y - 2, 1) >= chance \
+				and (left >= 1.0 or _chance(mini(x, at.x) * 2 + 1, mini(z, at.y) * 2 + absi(x - at.x), 97) < left):
+			return true
+		left -= 1.0
+	return false
 
 
 ## The fifth field of a great tree (Growth.GREAT) and, a sapling's stage added, of undergrowth, past the pieces' kinds.
@@ -1564,6 +1598,16 @@ func _piece_blocks(x: int, z: int, b: int) -> bool:
 const PIECE_ROOM := 2.0
 
 
+## The chance of a tree at column `j` of the layout (see _tree_at).
+func _tree_chance(lay: Dictionary, j: int) -> float:
+	var b: int = lay.biome[j]
+	var chance := Biomes.tree_chance(b)
+	var forest: PackedByteArray = lay.grids[8]
+	if forest[j] > _byte(0.3):
+		chance = maxf(chance, Biomes.groves(b))
+	return maxf(chance, WOODS_CHANCE) if lay.flags[j] & WOODS != 0 else chance
+
+
 ## Species of the tree a lattice column wants, -1 for none: its biome's chance (more in
 ## the biome's groves where the forest noise is high, and on the wooded slopes of a
 ## mountain at least WOODS_CHANCE) and one of its biome's species by their shares; the
@@ -1579,15 +1623,8 @@ func _tree_at(lay: Dictionary, lx: int, lz: int) -> int:
 	if (tops[j] != Mat.GRASS and not tops[j] in Biomes.tree_grounds(b, grounds)) or water[j] >= 0 or flags[j] & (SHEER_TOP | ENTRANCE) or lay.heights[j] >= size_y - 8 \
 			or lay.descent[j] > 0 or _open_grotto(lay, j) or spring_near(x, z):
 		return -1
-	var chance := Biomes.tree_chance(b)
-	var grids: Array = lay.grids
-	var forest: PackedByteArray = grids[8]
-	if forest[j] > _byte(0.3):
-		chance = maxf(chance, Biomes.groves(b))
 	var woods := flags[j] & WOODS != 0
-	if woods:
-		chance = maxf(chance, WOODS_CHANCE)
-	if _chance(x, z, 1) >= chance:
+	if _chance(x, z, 1) >= _tree_chance(lay, j):
 		return -1
 	var species := Biomes.tree(b, _chance(x, z, 6))
 	if species < 0 and woods and Biomes.of(b).get("tree_shares", []).is_empty():
