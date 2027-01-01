@@ -95,7 +95,7 @@ func _populate_chunk(key: Vector2i) -> void:
 		var flock: Array = AiRules.SPECIES[kind].flock
 		var groups := wanted(kind) * share * present(kind, district_of_chunk(key)) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
-		for i in _families(kind, key, n):
+		for i in _families(kind, key, n, groups):
 			_spawn_group(kind, 1 << 20, cells, START_AWAY)
 
 
@@ -135,8 +135,9 @@ func _halls_here() -> bool:
 	return false
 
 
-## How many groups of `kind` come into chunk `key`, where the dice say `n`: those whose homes are there (WildlifeHomes).
-func _families(_kind: String, _key: Vector2i, n: int) -> int:
+## How many groups of `kind` come into chunk `key`, which is to have `groups` and where the dice say `n`: those with homes go by
+## the land, not by the dice (WildlifeHomes).
+func _families(_kind: String, _key: Vector2i, n: int, _groups: float) -> int:
 	return n
 
 
