@@ -187,6 +187,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   symbol of a code, that the check is wrong, or that the code is this device's or one given up; «Play this character» goes on
   as it, and the characters set aside stand below with «Bring back». Neither can be done while the player is on a server.
   Save_test `_character_code`, shots of it are in the library only: the tools' settings have no code to show.
+- «These worlds are already here» (`file_worlds.gd`, `FileWorlds`): a file of saves has worlds that are on this device too, saved there
+  later: each as it is here and in the file, the day and when saved (three at most, then how many more), and «Keep the worlds here» or «Take
+  the worlds from the file»; the cross takes nothing ([../saving.md](../saving.md)).
 - «Two characters» (`file_character.gd`, `FileCharacter`): a file of saves brought another character than the one who plays
   here on servers ([../saving.md](../saving.md)): asked before the game starts again, with no way round it.
 - What a window shows of a character without its world is `saved_character.gd` (`SavedCharacter`: the figure dressed by the

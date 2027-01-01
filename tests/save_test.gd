@@ -93,6 +93,7 @@ const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/character/code_reminder.gd")
 const HandWorld := preload("res://src/client/ui/menu/hand_world.gd")
+const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
 const TakeWorld := preload("res://src/client/ui/menu/take_world.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const SystemFileDialog := preload("res://src/client/ui/settings/system_file_dialog.gd")
@@ -2321,6 +2322,7 @@ func _every_window(main: Node) -> void:
 	await _joining(main)
 	await _restless_window(main)
 	await _character_code(main)
+	await _saves_asked(main)
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
@@ -2840,6 +2842,42 @@ func _code_reminder() -> void:
 	PlayerKey.path = was[0]
 	ServerList.path = was[1]
 	PlayerCode.forget()
+
+
+## «Import from a file» with a world that is here too, saved later in the file (FileWorlds): it is asked about before
+## anything is cleared, and the cross leaves all as it was, the game saving on.
+func _saves_asked(main: Node) -> void:
+	SavesFile.everywhere = true
+	var top := "user://test_saves_asked"
+	var name := "-77-11111"
+	var here := "user://saves/%s" % name
+	for at: Array in [[here, "2026-12-09T10:00:00"], [top.path_join("saves/" + name), "2026-12-10T10:00:00"]]:
+		DirAccess.make_dir_recursive_absolute(at[0])
+		WorldStore.write_json_at(at[0] + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": -77, "saved": at[1], "sky": {"day": 5}})
+	var packing := SavesFile.new()
+	_check(packing.pack(SavesFile.COPY, top, ""), "a file of saves to take")
+	while not packing.step(1000):
+		pass
+	main.menu.open_settings("settings")
+	var menu = main.menu.settings_menu()
+	menu.show_section("other")
+	await _frames(2)
+	var was: bool = main.save.active
+	menu._take_saves("")
+	await _sweep("the worlds of a file that are here already")
+	var asks: Array = menu.get_parent().get_children().filter(func(c: Node) -> bool: return c is FileWorlds)
+	_check(asks.size() == 1 and not menu.visible and not main.save.active, "it is asked, the game not saved meanwhile")
+	if asks.size() == 1:
+		asks[0].close()
+	await _frames(2)
+	_check(menu.visible and main.save.active == was and not main.settings.frozen and menu._saves_job == null
+		and not FileAccess.file_exists(SavesFile.COPY), "the cross goes back, the file let go")
+	_check(WorldStore.read_world(here).meta.get("saved") == "2026-12-09T10:00:00", "the world here is as it was")
+	menu.close()
+	WorldStore.erase_dir(here)
+	WorldStore.erase_dir(top)
+	SavesFile.everywhere = false
+	await _frames(2)
 
 
 ## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
