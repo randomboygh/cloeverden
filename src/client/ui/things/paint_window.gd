@@ -118,6 +118,7 @@ func _ready() -> void:
 	var more: Array[Button] = []
 	if has_room():
 		_room_button = Kit.head_button("home", "[paint_room]", func() -> void: show_room(not room.visible))
+		NewsMarks.watch(_room_button, "paint/room")
 		more.append(_room_button)
 	_top = make_head(Lang.t(Items.title(item)), back, more)
 	box.add_child(_top)
