@@ -43,7 +43,7 @@ static func is_trellis(e: Dictionary) -> bool:
 
 ## The grape cutting `id` grows into, "" for what is no cutting.
 static func grape_of(id: String) -> String:
-	return str(Items.get_item(id).get("vine", "")) if id != "" else ""
+	return str(Items.get_item(id).get("vine", {}).get("makes", "")) if id != "" else ""
 
 
 ## The words of a trellis's record as it keeps them ("" for no vine or a wrong one).

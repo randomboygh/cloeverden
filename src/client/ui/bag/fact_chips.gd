@@ -273,8 +273,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	if not clothing.is_empty():
 		groups.append(["[clothing]", clothing])
 	# Bellows: how much faster the station beside them works and how much longer its coal lasts.
-	if not it.get("blows", []).is_empty():
-		var at := Lang.t(Items.title(it.blows[0]))
+	if not it.get("bellows", {}).get("stations", []).is_empty():
+		var at := Lang.t(Items.title(it.bellows.stations[0]))
 		groups.append(["[blowing]", [[UiStyle.icon("hammer"), "×%s" % snappedf(it.bellows.pace, 0.1), false, Lang.f("[work_at_s_beside_goes_faster]", [at])],
 			[UiStyle.icon("feed"), "-%d%%" % roundi((1.0 - it.bellows.fuel) * 100.0), false, Lang.f("[the_coal_of_s_beside_burns_slower]", [at])]]])
 	# A bell: how far its peal is heard (metres) and how long the team sees where it rang (Placed.ring).
@@ -287,10 +287,10 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	if it.get("seat", 1.0) > 1.0:
 		groups.append(["[field.items.seat]", [[ItemIcons.picture("bolt"), "×%s" % _short(it.seat), false, "[field.items.seat.about]"]]])
 	# A raft, a boat, a canoe: how fast it is rowed empty and how many cells of things it carries.
-	if it.get("vessel", 0.0) > 0.0:
-		var vessel := [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.vessel * Body.SPEED * WorldData.CELL)]), false, "[rowed_empty_m_s]"]]
-		if int(it.get("cargo", 0)) > 0:
-			vessel.append([UiStyle.icon("bag"), str(int(it.cargo)), false, "[field.items.cargo.about]"])
+	if it.get("vessel", {}).get("speed", 0.0) > 0.0:
+		var vessel := [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.vessel.speed * Body.SPEED * WorldData.CELL)]), false, "[rowed_empty_m_s]"]]
+		if int(it.get("cargo", {}).get("places", 0)) > 0:
+			vessel.append([UiStyle.icon("bag"), str(int(it.cargo.places)), false, "[field.items.cargo.about]"])
 		groups.append(["[field.items.vessel]", vessel])
 	# A cup for the sap of a tree (Taps): how many portions it holds and in how long they run in.
 	if int(it.get("taps", 0)) > 0:
@@ -306,7 +306,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[bag]", [_bag_well(id)]])
 	if Items.quiver_holds(id) > 0:
 		groups.append(["[quiver]", [_quiver_well(id)]])
-	if it.get("bursts", "") != "":
+	if it.get("shot", {}).get("bursts", "") != "":
 		# A snowball has no power: how far it flies and what it does to the one it hits.
 		groups.append(["[tool]", [[UiStyle.icon("target"), str(it.range), false, "[reach_cells]"],
 			[ItemIcons.picture("drop"), "+%d%%" % roundi(it.shot.wets * 100.0), false, "[field.items.hit_wets]"],
@@ -345,7 +345,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			light.append([ItemIcons.picture("sleep"), "×%d" % int(Vitals.SCENTED), false, "[the_rested_morning_lasts_longer]"])
 		groups.append(["[light]", light])
 	# A hearth (a fireplace, a stove): how long it burns full, and how long its stone warms on after that (Placed.stone_warmth).
-	if it.get("fire", false) and it.get("model", "") != "" and it.get("fire", {}).get("most", 0.0) > 0.0:
+	if it.get("fire", {}).get("here", false) and it.get("model", "") != "" and it.get("fire", {}).get("most", 0.0) > 0.0:
 		var hearth := [[UiStyle.icon("light"), _minutes(it.fire.most), false, "[full_it_burns_for_min_s]"]]
 		if it.get("fire", {}).get("keeps_heat", 0.0) > 0.0:
 			hearth.append([ItemIcons.picture("thermo"), _minutes(it.fire.keeps_heat), false, "[its_stone_warms_on_for_min_s]"])

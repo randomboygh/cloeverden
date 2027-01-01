@@ -2,7 +2,7 @@
 # sand, clay and peat; seashells in sand, feathers in the grass (jewellery, "Tools"); chalk,
 # ochre and murex snails for the dyes. Kept, or set down as a curio
 # (prop, furniture: on the floor, a table, a shelf). Fields as for the core's items (content/core/data/items.yaml).
-# Fossils (an ammonite, a bone, a leaf's imprint): only in stone at least `found_below` levels deep (under the sea's
+# Fossils (an ammonite, a bone, a leaf's imprint): only in stone at least `found.below` levels deep (under the sea's
 # level, or under the ground the world grew above: a gallery into a hill, a cave); the first one had opens the
 # knowledge book's article on fossils (`fossil`, data/guide.yaml). A storm washes seashells and now and then amber up on
 # the sea's sandy shore too (`washes_up`, `washed_days`; the "Flotsam" bundle of "Resources").
@@ -85,7 +85,7 @@
   weight: 0.005
   stack: 30
   icon: feather
-# The sources of three dyes (the dyes bundle of "Plants"), each found only in the biomes of its `found_in`: chalk in
+# The sources of three dyes (the dyes bundle of "Plants"), each found only in the biomes of its `found.lands`: chalk in
 # stone, ochre in clay and sand, a murex snail in sand (content/materials/finds/data/materials.yaml).
 - id: chalk
   title: "[materials.items.chalk]"

@@ -1,6 +1,6 @@
 # Items of the "Shellfish and pearls" bundle (decision 213, backlog 2г.1): shellfish live in the wet sand at the
 # water's edge, where a few cells breathe little bubbles each game day; such a cell dug up with a shovel gives its
-# shellfish with the sand, `burrows_count` of them (`burrows`: the chance a cell of the edge breathes with it on a day; `burrows_by`: the water
+# shellfish with the sand, `burrows.count` of them (`burrows`: the chance a cell of the edge breathes with it on a day; `burrows.by`: the water
 # it lives by, Shellfish in src/shared/game/nature/shellfish.gd). A sea clam by the sea, a freshwater pearl mussel by lakes and
 # rivers; now and then a mussel holds a pearl, found when it is cooked or cut up for bait (recipes.yaml). Pearls are
 # strung on a necklace or set in a silver ring. Fields as for the core's items (content/core/data/items.yaml).

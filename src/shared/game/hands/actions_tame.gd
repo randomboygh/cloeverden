@@ -28,13 +28,13 @@ extends "res://src/shared/game/hands/actions_nature.gd"
 ## its biomes, is caught by chance, on average once in its species' `trap_days` days of
 ## the game (step_far_traps), so a trap left far away has an animal in it on return, the
 ## days slept or away counted too.
-## A fish trap (an item's `fish_trap`, backlog 2b.13) set down on the bottom of shallow water
+## A fish trap (an item's `fish_trap.chance`, backlog 2b.13) set down on the bottom of shallow water
 ## calls the fish the same way (step_fish_traps): a swimmer with a `catch` within its reach
 ## comes FISH_LURE of the looks with its `fish_trap.bait` in it (and eats one), FISH_BARE without,
 ## and one that swims into it stays in it as its `catch`, up to `fish_trap.holds`; far from every
 ## player the fish of the water's biome are caught by chance (step_far_fish). Frozen over, it
 ## catches nothing. What it holds does not spoil (the item's `keeps`).
-## A crayfish trap (an item's `night_catch`, backlog 2г.17), set down on the bottom of fresh water
+## A crayfish trap (an item's `night_catch.item`, backlog 2г.17), set down on the bottom of fresh water
 ## a cell deep, fills by itself in the dark hours, near players and far alike (step_night_traps): over
 ## the night's share of the time since the last look a catch comes as by chance, `night_catch.mean` in a
 ## whole night with one of its `night_catch.bait` in it (one eaten a catch), `night_catch.bare` of that without,
@@ -787,9 +787,9 @@ func step_far_traps(traps: Dictionary) -> void:
 				break
 
 
-## Whether trap `e` is a fish trap (its item's `fish_trap`).
+## Whether trap `e` is a fish trap (its item's `fish_trap.chance`).
 static func is_fish_trap(e: Dictionary) -> bool:
-	return float(Items.get_item(e.item).get("fish_trap", 0.0)) > 0.0
+	return float(Items.get_item(e.item).get("fish_trap", {}).get("chance", 0.0)) > 0.0
 
 
 ## How many fish fish trap `e` holds (the `catch` items in it).
@@ -842,11 +842,11 @@ func step_fish_traps(traps: Dictionary) -> void:
 		if _lured.has(cell) or _fish_trap_shut(e):
 			continue
 		var mid := PlacedScript.center(e)
-		var eager := FishingScript.eagerness(fishing.fish_around(mid, float(Items.get_item(e.item).fish_trap) * CELL)) if fishing != null else 1.0
+		var eager := FishingScript.eagerness(fishing.fish_around(mid, float(Items.get_item(e.item).fish_trap.chance) * CELL)) if fishing != null else 1.0
 		if _trap_rng.randf() >= (FISH_LURE if _fish_baited(e) else FISH_BARE) * eager:
 			continue
 		var best = null
-		var best_d: float = float(Items.get_item(e.item).fish_trap) * CELL
+		var best_d: float = float(Items.get_item(e.item).fish_trap.chance) * CELL
 		for a in wildlife.animals:
 			if a.gone or a.hurt > 0.0 or a.bait.is_finite() or FishingScript.catch_of(a) == "":
 				continue
@@ -941,14 +941,14 @@ func _fish_put_in(e: Dictionary, catch: String) -> bool:
 	return true
 
 
-## Whether trap `e` is a crayfish trap (its item's `night_catch`).
+## Whether trap `e` is a crayfish trap (its item's `night_catch.item`).
 static func is_night_trap(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("night_catch", "") != ""
+	return Items.get_item(e.item).get("night_catch", {}).get("item", "") != ""
 
 
-## How many of its `night_catch` crayfish trap `e` holds.
+## How many of its `night_catch.item` crayfish trap `e` holds.
 static func night_in(e: Dictionary) -> int:
-	return e.items.count(Items.get_item(e.item).night_catch) if e.items != null else 0
+	return e.items.count(Items.get_item(e.item).night_catch.item) if e.items != null else 0
 
 
 ## The days of darkness between the clock's times `from` and `to` (days): the hours before sunrise
@@ -987,7 +987,7 @@ func step_night_traps(traps: Array) -> void:
 			var bait := _night_bait(e)
 			if bait == "" and _trap_rng.randf() >= float(rec.get("night_catch", {}).get("bare", 0.25)):
 				continue
-			if e.items.add(rec.night_catch, 1) < 1:
+			if e.items.add(rec.night_catch.item, 1) < 1:
 				break
 			if bait != "":
 				e.items.remove(bait, 1)

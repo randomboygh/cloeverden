@@ -50,7 +50,7 @@ static func refresh() -> void:
 	for r: Dictionary in Content.records("pot_kinds"):
 		KINDS[r.id] = r
 	for r: Dictionary in Content.records("items"):
-		if KINDS.has(r.get("pot", "")):
+		if KINDS.has(r.get("pot", {}).get("kind", "")):
 			PRODUCTS[r.id] = r
 		if r.get("meal", {}).get("made", false):
 			DISHES.append(r)
@@ -101,7 +101,7 @@ static func is_dish(id: String) -> bool:
 static func made_of(ids: Array) -> Dictionary:
 	var has := {}
 	for id: String in ids:
-		var kind: Dictionary = KINDS[PRODUCTS[id].pot]
+		var kind: Dictionary = KINDS[PRODUCTS[id].pot.kind]
 		has[kind.id] = true
 		has[kind.taste] = true
 	if has.is_empty():
@@ -115,7 +115,7 @@ static func made_of(ids: Array) -> Dictionary:
 
 ## How many of each product `ids` take, item id -> count, the one the dish is of above all first (its kind's `order`).
 static func needs(ids: Array) -> Dictionary:
-	var order := func(id: String) -> int: return KINDS[PRODUCTS[id].pot].order
+	var order := func(id: String) -> int: return KINDS[PRODUCTS[id].pot.kind].order
 	var sorted := ids.duplicate()
 	sorted.sort_custom(func(a: String, b: String) -> bool:
 		return order.call(a) < order.call(b) or order.call(a) == order.call(b) and a < b)
@@ -159,7 +159,7 @@ static func _item(id: String) -> Dictionary:
 	var sum := {"food": 0.0, "heal": 0.0, "fortify": 0.0, "wakes": 0.0, "warms": float(base.warms), "drink": float(base.drink)}
 	for one: String in ids:
 		var r: Dictionary = PRODUCTS[one]
-		var kind: Dictionary = KINDS[r.pot]
+		var kind: Dictionary = KINDS[r.pot.kind]
 		kinds[kind.id] = true
 		sum.food += (float(r.pot.food) if float(r.pot.food) > 0.0 else float(r.food)) * int(r.pot.amount) * float(kind.food)
 		for give: String in ["heal", "fortify", "wakes", "warms", "drink"]:
@@ -202,7 +202,7 @@ static func check() -> PackedStringArray:
 		return out
 	for id: String in PRODUCTS:
 		if made_of([id]).is_empty():
-			out.append("items %s: no dish (pot_dish) comes of it alone" % id)
+			out.append("items %s: no dish (meal.made) comes of it alone" % id)
 		elif float(PRODUCTS[id].food) <= 0.0 and float(PRODUCTS[id].pot.food) <= 0.0:
-			out.append("items %s: goes into a pot but feeds nobody (food, pot_food)" % id)
+			out.append("items %s: goes into a pot but feeds nobody (food, pot.food)" % id)
 	return out

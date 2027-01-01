@@ -34,7 +34,7 @@ static func burrowers() -> Dictionary:
 		var sums := {"sea": 0.0, "fresh": 0.0}
 		for id: String in Items.IDS:
 			var item := Items.get_item(id)
-			var p := float(item.get("burrows", 0.0))
+			var p := float(item.get("burrows", {}).get("share", 0.0))
 			if p > 0.0:
 				var by := str(item.get("burrows", {}).get("by", "sea"))
 				_by[by].append([id, p])

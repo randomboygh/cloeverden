@@ -10,7 +10,7 @@
   skill: smith
   prop: bloomery
   weathers: []
-  # It burns like a campfire, but only on charcoal (hot_fuel): set down cold, lit and fed, and only
+  # It burns like a campfire, but only on charcoal (fire.hot): set down cold, lit and fed, and only
   # while it burns does a bloom come out of it.
   fire: {here: true, hot: true, most: 3600, start: 0}
   # What is laid into its slots is smelted by itself while it burns, as in a kiln.

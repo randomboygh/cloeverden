@@ -9,7 +9,7 @@
 # much of the front of that length narrows to the bow's point; a little inside the model, so a gunwale may just overhang a
 # low bank's edge, never the bow or the side into a slope. `cargo` - the slots of things it carries (they ride with
 # it and stay in it at the shore; taken back into the bag laden it keeps them, as a chest does); what it carries slows
-# it: by `cargo_slow` of its pace at `cargo_full` kg and past it.
+# it: by `cargo.slow` of its pace at `cargo.full` kg and past it.
 - id: raft
   title: "[tools.items.raft]"
   description: "[tools.items.raft.about]"

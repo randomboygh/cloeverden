@@ -1,7 +1,7 @@
 # Items of the "Grapes" bundle (backlog 2ад item 12). Fields as for the core's items (content/core/data/items.yaml).
 # Three grapes. A cutting (`vine`, the grape it bears) is planted at a trellis (`trellis`, how many harvests it bears at once) that
-# stands on soil and grows up in the grape's `vine_grows` days of the game; from the middle of summer to the end of autumn each
-# harvest gives `vine_gives` bunches, new ones ripen in `vine_ripens` days (src/shared/game/placed/vines.gd).
+# stands on soil and grows up in the grape's `vine.grows` days of the game; from the middle of summer to the end of autumn each
+# harvest gives `vine.gives` bunches, new ones ripen in `vine.ripens` days (src/shared/game/placed/vines.gd).
 - id: grape
   title: "[plants.items.grape]"
   description: "[plants.items.grape.about]"

@@ -276,7 +276,7 @@ func cycle_tool() -> void:
 func _kept_in_hand(id: String) -> bool:
 	var item := Items.get_item(id)
 	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("instrument", {}).get("sound", "") != "" \
-			or item.get("kite", {}).get("line", 0.0) > 0.0 or item.get("bird_call", 0) > 0 or item.get("sky_lantern", "") != ""
+			or item.get("kite", {}).get("line", 0.0) > 0.0 or item.get("bird_call", 0) > 0 or item.get("sky_lantern", {}).get("kind", "") != ""
 
 
 ## The walk by itself (TapWalk) ends.

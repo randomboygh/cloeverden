@@ -1024,7 +1024,7 @@ func web_at(p: Vector3) -> Dictionary:
 	for e: Dictionary in role_round("lairs", c, 0.0):
 		var n := size_of(e.item)
 		if c.x >= e.cell.x and c.x < e.cell.x + n and c.z >= e.cell.z and c.z < e.cell.z + n and absf(c.y - e.cell.y) <= 1.0 \
-				and float(Items.get_item(e.item).get("web", 0.0)) > 0.0:
+				and float(Items.get_item(e.item).get("web", {}).get("share", 0.0)) > 0.0:
 			return e
 	return {}
 

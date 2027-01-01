@@ -116,7 +116,7 @@ static func cost(was: Variant, stage: int, now: PackedByteArray) -> PackedInt32A
 ## The item of ink `ink` (1..INKS): {"id", "points"}, empty when no mod has it.
 static func ink_item(ink: int) -> Dictionary:
 	for id: String in Items.IDS:
-		if int(Items.get_item(id).get("ink", 0)) == ink:
+		if int(Items.get_item(id).get("ink", {}).get("amount", 0)) == ink:
 			return {"id": id, "points": maxi(1, int(Items.get_item(id).ink.points))}
 	return {}
 

@@ -69,12 +69,12 @@ static func broth(ids: Array) -> Color:
 
 static func color_of(id: String) -> Color:
 	var r: Dictionary = Dishes.PRODUCTS[id]
-	return r.pot.color if r.pot.color is Color else Dishes.KINDS[r.pot].color
+	return r.pot.color if r.pot.color is Color else Dishes.KINDS[r.pot.kind].color
 
 
 static func _top(img: Image, id: String, at: Vector2i) -> void:
 	var r: Dictionary = Dishes.PRODUCTS[id]
-	var rows: Array = LOOKS[r.pot.look if r.pot.look != "" else Dishes.KINDS[r.pot].look]
+	var rows: Array = LOOKS[r.pot.look if r.pot.look != "" else Dishes.KINDS[r.pot.kind].look]
 	var c := color_of(id)
 	var edge := c.darkened(0.68)
 	for y in rows.size():

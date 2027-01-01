@@ -16,6 +16,7 @@ extends RefCounted
 ##
 ## Only text: what reads a slot's text for its dye reads `own` of it (Inventory.dye_of).
 
+const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 
@@ -32,10 +33,10 @@ const HALLMARKS := 5
 ## The kinds of things (Items.category) that carry their maker's name.
 const KINDS := ["tools", "gear", "music", "furniture"]
 ## Fields of a thing whose text says something else (a sign's words, a picture, a book, a note, a fish, a tree in a tub): no mark.
-const OWN_TEXT := ["sign_lines", "canvas_width", "carvings", "statue", "note", "note_to", "writes_to", "book", "trophy", "trophy_board", "card", "own_map", "tub"]
+const OWN_TEXT := ["sign_lines", "canvas.width", "carvings.list", "statue", "note.here", "note.to", "writes_to", "book", "trophy", "trophy_board", "card", "own_map", "tub.here"]
 ## Fields of a thing that becomes another or leaves the bag in use (a vessel filled and emptied, a boat launched, a
 ## rope hung) and comes back new: no mark either, it would be gone at the first use.
-const PASSING := ["fills_to", "empties_to", "vessel", "rope"]
+const PASSING := ["fills_to", "empties_to", "vessel.speed", "rope.length"]
 
 
 ## Whether item `id` carries the name of whoever made it.
@@ -44,7 +45,7 @@ static func marked(id: String) -> bool:
 		return false
 	var item := Items.get_item(id)
 	for field: String in OWN_TEXT + PASSING:
-		var v: Variant = item.get(field)
+		var v: Variant = Content.value(item, field)
 		if v is bool and v or (v is int or v is float) and v != 0 or v is String and v != "":
 			return false
 	return true

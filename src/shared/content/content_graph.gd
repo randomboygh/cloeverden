@@ -28,17 +28,17 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 ## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door), `shutters` (hung on a window), `compass` (kept in the bag),
 ## `fertilises` (put on a bed, compost), `keeps_wet` (put in a bed, pumice), `instrument.sound` (a musical instrument, Music), `ferments.to` (set in a fermenting barrel),
 ## `hive` (a beehive, Hives), `calms_bees` (held at a hive), `bird_call` (blown to call a flock down).
-const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "vine", "tub_fruit", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "music_box", "casts_to", "sky_lantern", "buries_to", "own_map", "sharpens", "bird_call", "rope", "zip", "sticks_as", "masks"]
+const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "vine.makes", "tub.fruit", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel.speed", "trap", "alive",
+	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass.points", "fertilises", "keeps_wet", "instrument.sound", "ferments.to", "hive.days", "calms_bees", "opens.to", "notes", "treasure_map", "tune_titles", "music_box", "casts_to", "sky_lantern.kind", "buries_to", "own_map", "sharpens", "bird_call", "rope.length", "zip", "sticks_as", "masks"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
 ## blow into another station (`blows`), a beehive (`hive`), a cup for a tree's sap (`taps`), a zip line's post (`zip_high`): no warning when no recipe is made at it (see _stations).
-const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive", "taps", "zip_high", "trellis", "tub"]
+const STATION_USES := ["draws_with", "rain_water", "washes", "fire.here", "bellows.stations", "hive.days", "taps", "zip_high", "trellis", "tub.here"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
-	"crop", "vine", "trellis", "tub", "tub_fruit", "tree", "reach", "blow_reach", "durability", "repair", "prop", "fuel", "light", "flame_tint", "burns", "refill_with", "wear_on", "bag_slots", "quiver_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
-	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "bell_reach", "fertilises", "feeds_for", "keeps_wet", "instrument", "note_sound", "ferments_to", "strong", "music_box", "hive", "calms_bees", "wakes", "heats", "keeps_heat", "sharpens",
-	"wade_walk", "buoys", "strikes", "taps", "ball", "bird_call", "guard", "rope", "zip", "zip_high", "sticks_as", "masks", "scents"]
+	"crop", "vine.makes", "trellis", "tub.here", "tub.fruit", "tree", "reach", "blow_reach", "durability", "repair", "prop", "fuel", "light", "flame_tint", "burns", "refill_with", "wear_on", "bag_slots", "quiver_slots", "spoils", "warmth", "drink", "bedding", "vessel.speed", "vessel.oars", "trap", "alive",
+	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass.points", "bell.reach", "fertilises", "feeds_for", "keeps_wet", "instrument.kind", "instrument.sound", "ferments.to", "strong", "music_box", "hive.days", "calms_bees", "wakes", "heats", "fire.keeps_heat", "sharpens",
+	"wade_walk", "buoys", "strikes", "taps", "ball", "bird_call", "guard", "rope.length", "zip", "zip_high", "sticks_as", "masks", "scents"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.
@@ -432,7 +432,7 @@ func _dead_ends() -> void:
 
 static func _has_function(item: Dictionary, fields: Array = FUNCTIONS) -> bool:
 	for f: String in fields:
-		var v: Variant = item.get(f)
+		var v: Variant = Content.value(item, f)
 		if v is String and v != "" and v != "none" or v is bool and v or (v is float or v is int) and v > 0 \
 				or v is Array and not v.is_empty() or v is Dictionary and not v.is_empty():
 			return true
@@ -497,7 +497,7 @@ func _twins() -> void:
 			continue
 		var sign := []
 		for f: String in ALIKE:
-			sign.append(item.get(f))
+			sign.append(Content.value(item, f))
 		if item.get("on_table", false) or item.get("wreath", false) or item.get("shutters", false):
 			sign.append(item.get("model"))  # a thing for its looks only: its model is what it does
 		sign.append(uses.get("items/" + id, []).map(func(u: Array) -> String: return "%s %s" % u))

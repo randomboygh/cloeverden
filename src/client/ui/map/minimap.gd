@@ -700,7 +700,7 @@ static func home_kind(id: String) -> String:
 	var item := Items.get_item(id)
 	if item.get("bedding", 1.0) > 1.0:
 		return "bed"
-	if item.get("fire", false):
+	if item.get("fire", {}).get("here", false):
 		return "fire"
 	if item.get("storage", 0) > 0:
 		return "chest"

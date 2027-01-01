@@ -737,7 +737,7 @@ func _test_gold_pan() -> void:
 	var low := actions.pan_chance(who, pan, "tools:gold_grain", water)
 	w.sea_level = 1 - int(pan.pan.rise)
 	var high := actions.pan_chance(who, pan, "tools:gold_grain", water)
-	_check(is_equal_approx(high, low * WorldActions.PAN_HIGH / WorldActions.PAN_LOW) and is_equal_approx(low, float(pan.pans["tools:gold_grain"]) * WorldActions.PAN_LOW * (1.0 + who.skills.extra_chance("dig"))),
+	_check(is_equal_approx(high, low * WorldActions.PAN_HIGH / WorldActions.PAN_LOW) and is_equal_approx(low, float(pan.pan.finds["tools:gold_grain"]) * WorldActions.PAN_LOW * (1.0 + who.skills.extra_chance("dig"))),
 		"a river high over the sea is richer in gold than one at its level: %.3f against %.3f" % [high, low])
 	var had: int = who.inventory.count("resources:flint") + who.inventory.count("resources:clay") + who.inventory.count("tools:gold_grain")
 	who.at = Vector3(10.5, 2.0, 30.5) * WorldData.CELL

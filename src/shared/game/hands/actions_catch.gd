@@ -31,14 +31,14 @@ static func nets(who) -> bool:
 
 ## Whether item `id` is a live insect (`insect`).
 static func is_insect(id: String) -> bool:
-	return id != "" and Items.get_item(id).get("insect", false)
+	return id != "" and Items.get_item(id).get("insect", {}).get("here", false)
 
 
 ## The insect item a creature of `kind` in tint `tint` is caught as, "" for none.
 static func insect_of(kind: String, tint: int) -> String:
 	for id: String in Items.IDS:
 		var rec := Items.get_item(id)
-		if rec.get("insect", false) and rec.get("insect", {}).get("of", "") == kind and int(rec.get("insect", {}).get("tint", -1)) in [-1, tint]:
+		if rec.get("insect", {}).get("here", false) and rec.get("insect", {}).get("of", "") == kind and int(rec.get("insect", {}).get("tint", -1)) in [-1, tint]:
 			return id
 	return ""
 
@@ -137,7 +137,7 @@ func _swept(who, way: Vector2) -> String:
 	var day: bool = clock == null or clock.daylight() > DAY_LIGHT
 	for id: String in Items.IDS:
 		var rec := Items.get_item(id)
-		if not rec.get("insect", false) or rec.get("insect", {}).get("where", "none") != where:
+		if not rec.get("insect", {}).get("here", false) or rec.get("insect", {}).get("where", "none") != where:
 			continue
 		var seasons: Array = rec.get("insect", {}).get("seasons", [])
 		if not seasons.is_empty() and not season in seasons:

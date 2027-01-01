@@ -1,5 +1,5 @@
 # Items of the "Fruit trees in tubs" bundle (backlog 2ад item 14). Fields as for the core's items (content/core/data/items.yaml).
-# Three tubs (`tub`). The seed of a fruit (`tub_fruit`: here the lemon's, the others in their fruits' bundles) is planted in one and
+# Three tubs (`tub`). The seed of a fruit (`tub.fruit`: here the lemon's, the others in their fruits' bundles) is planted in one and
 # grows into a little tree, which bears in a shut room all year round and outside by the seasons (src/shared/game/placed/tub_trees.gd).
 - id: fruit_tub
   title: "[plants.items.fruit_tub]"

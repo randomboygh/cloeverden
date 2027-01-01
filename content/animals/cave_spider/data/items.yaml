@@ -1,5 +1,5 @@
 # The web of a cave spider over the floor of a deep cave: whoever walks through it goes at a `web` of the pace, a knife cuts it into silk
-# (`web_gives`), a fire in the hands burns it (`lair`, the fields as in content/animals/dens). Drawn by
+# (`web.gives`), a fire in the hands burns it (`lair`, the fields as in content/animals/dens). Drawn by
 # tools/art/things/web_sprite.py.
 - id: spider_web
   title: "[animals.items.spider_web]"

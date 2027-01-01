@@ -379,7 +379,7 @@ func _show_info(inv) -> void:
 		var breed := Inventory.breed_of(s)
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else Lang.f("[with_tree_s]", [Lang.t(Items.title(TubTrees.fruit_on({"text": Inventory.text_of(s)})))]) if Items.get_item(id).get("tub", false) and Inventory.text_of(s) != "" \
+				else Lang.f("[with_tree_s]", [Lang.t(Items.title(TubTrees.fruit_on({"text": Inventory.text_of(s)})))]) if Items.get_item(id).get("tub", {}).get("here", false) and Inventory.text_of(s) != "" \
 				else trophy if trophy != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
 				else Lang.f("[fell_on_day]", [int(Placed.plate_day(id, Inventory.text_of(s)))]) if Placed.plate_day(id, Inventory.text_of(s)) >= 0.0 \
 				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) \

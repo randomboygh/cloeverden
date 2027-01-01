@@ -195,7 +195,7 @@ func _check_models() -> PackedStringArray:
 				out.append("items: `%s`: no picture sprites/things/%s.png" % [id, picture])
 			continue
 		if name == "":
-			if item.get("prop", "none") != "none" and not item.fire:
+			if item.get("prop", "none") != "none" and not item.fire.here:
 				out.append("items: `%s`: a thing placed on cells needs a `model` or a `picture`" % id)
 			continue
 		var path := VoxelProps.model_path(item, name)

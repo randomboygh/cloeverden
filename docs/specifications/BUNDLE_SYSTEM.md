@@ -233,7 +233,7 @@ not by names:
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
 | `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, or the group its `main` names; what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273). With `alone` of 3 or less it is quick (`Items.quick`, decision 279): done while one waits by it, its time told in seconds, and what lies on a quick `fire` is seen at it (`CookingModel`) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin; quick: a campfire, a fireplace |
-| `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
+| `fire: true` | burns, is put out, is lit with fuel (`fire.most`, `fire.start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
 | `place_tool: hammer` | is placed only if a tool of this class is in the bag (the spec, section 6) | — |
@@ -372,7 +372,7 @@ no line there breaks `graph_test`.
 The ways (`content_ways.gd`, the graph's first part: `ContentGraph` extends it). Every way a thing comes about —
 the reference fields by `LINKS`, and the fields that are no references but say an item comes some other way, by
 the field's `way` in the schema (`{via, from, tool, act}`: `washes_up` — washed up on the sand of the `beach` role,
-`burrows` — dug there, `insect` — caught with a net off the creature its `insect_of` names, `shaken_off` — shaken off
+`burrows` — dug there, `insect` — caught with a net off the creature its `insect.of` names, `shaken_off` — shaken off
 every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or `"<kind>.@<field>"`), and what falls from
 the sky, which lives in the biomes of the phenomenon that `waits` (`Phenomena.FALLEN`) — is one list,
 `ways`, with `sources` (key → the ways to it) and `leads` (key → the ways from it). The game asks it alone, never the

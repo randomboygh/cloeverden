@@ -220,7 +220,7 @@ func _test_field_names() -> void:
 	var english := Lang.english()
 	var bad := []
 	for kind: String in Content.SCHEMAS:
-		for field: String in Content.schema(kind):
+		for field: String in Content.fields(kind):
 			if field in RecordForm.HIDDEN:
 				continue
 			var keys: Array = FieldNames.of(kind, field)

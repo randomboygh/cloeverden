@@ -36,7 +36,7 @@ const SIDES: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(
 
 ## The bush item `id` makes a hedge of, "" for what is none.
 static func bush_of(id: String) -> String:
-	return str(Items.get_item(id).get("hedge", ""))
+	return str(Items.get_item(id).get("hedge", {}).get("bush", ""))
 
 
 static func is_hedge(e: Dictionary) -> bool:

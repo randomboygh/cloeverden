@@ -524,7 +524,7 @@ func pan_wash(who, water := Vector3.INF) -> Dictionary:
 	var pan := Items.get_item(who.held())
 	var swing := skilled(who, "dig", float(pan.swing))
 	var found := []
-	for id: String in (pan.get("pans", {}) as Dictionary).keys():
+	for id: String in (pan.get("pan", {}).get("finds", {}) as Dictionary).keys():
 		if not who.finds.found(id, pan_chance(who, pan, id, water)):
 			continue
 		if who.give(id, 1) < 1:
@@ -549,7 +549,7 @@ func pan_wash(who, water := Vector3.INF) -> Dictionary:
 ## `pan.lode` also by the water's height over the sea (PAN_LOW at it, PAN_HIGH at `pan.rise` over
 ## it) and none once the stretch gave its `pan.spot` today.
 func pan_chance(who, pan: Dictionary, id: String, water: Vector3) -> float:
-	var p := float((pan.get("pans", {}) as Dictionary).get(id, 0.0))
+	var p := float((pan.get("pan", {}).get("finds", {}) as Dictionary).get(id, 0.0))
 	var sk = who.get("skills")
 	if sk != null:
 		p *= 1.0 + sk.extra_chance("dig")

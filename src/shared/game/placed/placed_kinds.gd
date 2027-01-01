@@ -440,7 +440,7 @@ static func _box_of(voxels: Array) -> AABB:
 
 ## True for a fire (its item's `fire`: what burns, see put_out and light).
 static func is_fire(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("fire", false)
+	return Items.get_item(e.item).get("fire", {}).get("here", false)
 
 
 ## True for a fire in a hearth of its own (a fire whose item has a `model`: a fireplace):
@@ -449,7 +449,7 @@ static func is_fire(e: Dictionary) -> bool:
 ## only destroyed.
 static func is_hearth(e: Dictionary) -> bool:
 	var item := Items.get_item(e.item)
-	return item.get("fire", false) and item.get("model", "") != ""
+	return item.get("fire", {}).get("here", false) and item.get("model", "") != ""
 
 
 ## The cells round a thing's square of `n` by `n` cells, from its north-west one, where
@@ -827,7 +827,7 @@ static func sign_text(item: String, text: String) -> String:
 	if Hedges.bush_of(item) != "":
 		# A hedge's text is what it is trimmed to and when.
 		return Hedges.clean(text)
-	if Items.get_item(item).get("tub", false):
+	if Items.get_item(item).get("tub", {}).get("here", false):
 		# A tub's text is its tree.
 		return TubTrees.clean(text)
 	if Notes.is_note(item):
@@ -874,7 +874,7 @@ static func is_trophy_board(e: Dictionary) -> bool:
 
 ## True for an aquarium (an item with `tank`, backlog 2ад item 9): live fish swim in it, kept as its `top` (Placed.tap_tank).
 static func is_tank(e: Dictionary) -> bool:
-	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", 0)) > 0
+	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", {}).get("holds", 0)) > 0
 
 
 ## Whether thing `id` is a fish an aquarium may hold: a swimming catch of the group `fish` (a crayfish is none).
@@ -891,7 +891,7 @@ static func goes_in_tank(item: String, fish: String) -> bool:
 ## True for a mirror hung on a wall (an item with `mirror`, the "Mirrors" bundle): a tap opens its window, where
 ## the hair and the face are changed (Placed.at_mirror); a figure in front of it is seen in it (WallMirrors).
 static func is_mirror(e: Dictionary) -> bool:
-	return not is_light(e) and (Items.get_item(e.get("item", "")).get("mirror", []) as Array).size() == 4
+	return not is_light(e) and (Items.get_item(e.get("item", "")).get("mirror", {}).get("frame", []) as Array).size() == 4
 
 
 ## The fish on trophy board `e`: {"fish": its item id, "grams", "angler"}, {} for none. Of a beast's trophy `grams` is its
@@ -1201,12 +1201,12 @@ static func is_banner(e: Dictionary) -> bool:
 
 ## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).
 static func is_chime(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("chime", 0.0) > 0.0
+	return Items.get_item(e.item).get("chime", {}).get("rate", 0.0) > 0.0
 
 
 ## Whether `e` teaches a skill by blows or shots at it (its item's `trains`: a straw dummy, a straw target).
 static func trains(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("trains", "") != ""
+	return Items.get_item(e.item).get("train", {}).get("kind", "") != ""
 
 
 ## Whether `e` is a target: shots hit it and stick in it (its item's `target`, how many).

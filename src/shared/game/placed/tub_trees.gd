@@ -47,7 +47,7 @@ var _lost := {}
 
 
 static func is_tub(e: Dictionary) -> bool:
-	return Items.get_item(str(e.get("item", ""))).get("tub", false)
+	return Items.get_item(str(e.get("item", ""))).get("tub", {}).get("here", false)
 
 
 ## The fruit of the tree seed `id` grows into in a tub, "" for what is no such seed.

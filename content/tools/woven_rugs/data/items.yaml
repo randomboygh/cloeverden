@@ -1,8 +1,8 @@
 # Items of the "Woven rugs" bundle of the "Tools and crafting" mod (backlog 2г item 25): rugs woven on the loom
 # that lie flat on the floor and are painted at a tap with the dyes' shades like the canvases of the "Paintings"
 # bundle (Picture, Placed.paint): a point a voxel, a pixel of the world. A canvas that is not `wall` lies (Picture.lies):
-# `canvas_width` × `canvas_height` points on its top face, a fringe of `canvas_fringe` at its short ends; it comes
-# woven with a pattern (`canvas_picture`, tools/art/things/painting_art.gd, tools/art/make_paintings.gd). A rug taken up keeps
+# `canvas.width` × `canvas.height` points on its top face, a fringe of `canvas.fringe` at its short ends; it comes
+# woven with a pattern (`canvas.picture`, tools/art/things/painting_art.gd, tools/art/make_paintings.gd). A rug taken up keeps
 # its pattern in the bag. Set down at a tap on the side of a wall in the build mode it hangs there as its `hangs_as`
 # (`<rug>_hung`, `wall`, never in a bag: taken down it is its `lies_as` again). The 2×2 rug is the "Furniture" one.
 - id: rug_mat

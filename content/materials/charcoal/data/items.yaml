@@ -11,7 +11,7 @@
   ink: {amount: 2, points: 350, tones: ["#221e20", "#2f2a2c", "#403a3b"]}
   fuel: true
   fuel_time: 960
-  # Hot fuel: the forge and the bloomery burn only it (hot_fuel).
+  # Hot fuel: the forge and the bloomery burn only it (fire.hot).
   hot: true
   # A tree burnt down by a forest fire leaves a piece of it by its stump.
   after_fire: 1

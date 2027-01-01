@@ -593,7 +593,7 @@ func _test_training() -> void:
 	who.at = Vector3(10.5, 1.0, 10.5) * WorldData.CELL
 	var dummy := placed.put("tools:straw_dummy", Vector3i(10, 1, 9))
 	var rec := Items.get_item("tools:straw_dummy")
-	_check(Placed.trains(dummy) and not Placed.is_target(dummy) and rec.trains == "hunt" and rec.train.share == 0.5
+	_check(Placed.trains(dummy) and not Placed.is_target(dummy) and rec.train.kind == "hunt" and rec.train.share == 0.5
 		and rec.train.until == 4, "the dummy teaches Hunting at half, up to level 4")
 	var hunt := Skills.of_role("hunt")
 	var done := actions.strike(who)

@@ -77,16 +77,16 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 	"TYPE_PACKED_STRING_ARRAY": TYPE_PACKED_STRING_ARRAY, "TYPE_PACKED_INT32_ARRAY": TYPE_PACKED_INT32_ARRAY}
 
 ## What the players carry and what stands in the yards: items with these fields (_items_with).
-const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
-	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
-	+ "bell_reach on_table on_table ladder fence wreath shutters shutters music_box canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
-	+ "sky_lantern sky_lantern sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
-	+ "rain_water fire trap refills_to ferments hive range laid laid zip sticks_as"
-const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
-	+ "door door window window window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
-	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high trellis trellis tub tub hedge hedge"
-const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
+const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel.speed book book " \
+	+ "writes_to note.to note.here dye dye fuel fuel lamp_oil insect.here pins trophy trophy_board bag_slots instrument.kind kite.line rope.length " \
+	+ "bell.reach on_table on_table ladder fence wreath shutters shutters music_box canvas.width door window hatch sign_lines fills_to empties_to casts_to " \
+	+ "sky_lantern.kind sky_lantern.kind sea_post opens.to treasure_map buries_to own_map loot storage tabletop book_spots mirror.frame durability durability tool tool tool ammo claims " \
+	+ "rain_water fire.here trap refills_to ferments.days hive.days range laid laid zip sticks_as"
+const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror.frame rain_water fire.here fire.here " \
+	+ "door door window window window hatch hive.days trap trophy_board pins tank.holds tank.holds canvas.width canvas.width target bell.reach taps ball draws_with note.here grave " \
+	+ "banner drips chime.rate melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
+	+ "seat carvings.list board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high trellis trellis tub.here tub.here hedge.bush hedge.bush"
+const SET_DOWN := "furniture storage door window hatch fire.here sign_lines canvas.width fence ladder book_spots claims rain_water trap hive.days tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
 ## the bag has besides; then a word for each argument (_mean), a type for any of it; the list may end before a word with
@@ -100,14 +100,14 @@ const MEANT := {
 	Protocol.GATHER: ["tool", "plant"],
 	Protocol.VESSEL_TAKE: ["", "vessel"],
 	Protocol.VESSEL_BOARD: ["", "vessel"],
-	Protocol.VESSEL_LAUNCH: ["vessel", "id"],
+	Protocol.VESSEL_LAUNCH: ["vessel.speed", "id"],
 	Protocol.PLANT: ["crop plant tree sow fertilises", "id"],
 	Protocol.PLANT_AT: ["crop plant tree sow fertilises", "id", "ground"],
 	Protocol.EAT: ["food", "slot"],
 	Protocol.REFUEL: ["refills_to + lamp_oil", "slot"],
-	Protocol.OPEN: ["opens_to loot treasure_map sea_post", "slot"],
+	Protocol.OPEN: ["opens.to loot treasure_map sea_post", "slot"],
 	Protocol.SEA_CAST: ["casts_to sea_post", "slot"],
-	Protocol.SKY_LANTERN: ["sky_lantern", "slot"],
+	Protocol.SKY_LANTERN: ["sky_lantern.kind", "slot"],
 	Protocol.BURY: ["buries_to + tool", "slot"],
 	Protocol.MAP_WRITE: ["own_map", "slot", "words"],
 	Protocol.MEND: ["", "crack"],
@@ -123,15 +123,15 @@ const MEANT := {
 	Protocol.PROP_PUT: [SET_DOWN, "id", "slot", "level", "turn"],
 	Protocol.PROP_PUT_AT: [SET_DOWN, "id", "above", "turn", "yes?", "-1..3?"],
 	Protocol.LIGHT_PUT: ["light", "id", "above", "level", "turn?", "0..2?"],
-	Protocol.ROPE_THROW: ["rope", "cliff"],
+	Protocol.ROPE_THROW: ["rope.length", "cliff"],
 	Protocol.ZIP_TAP: ["zip", "thing:zip_high"],
 	Protocol.ZIP_TAKE: ["", "thing:zip_high"],
 	Protocol.PROP_TAKE: ["", "thing", "id?"],
 	Protocol.PROP_MOVE: ["", "thing", "above", "turn", "-1..3?"],
-	Protocol.PROP_FIRE: ["", "thing:fire light", "yes"],
+	Protocol.PROP_FIRE: ["", "thing:fire.here light", "yes"],
 	Protocol.PROP_DRINK: ["fills_to empties_to rain_water", "thing:rain_water draws_with"],
 	Protocol.PROP_OPEN: ["wreath shutters", "thing:door window"],
-	Protocol.PROP_RING: ["", "thing:bell_reach"],
+	Protocol.PROP_RING: ["", "thing:bell.reach"],
 	Protocol.THANK: ["", "thing"],
 	Protocol.BOARD_BEGIN: ["", "thing:board_game", "0..1", "board", "0..10", "0..2"],
 	Protocol.BOARD_JOIN: ["", "thing:board_game", "0..1"],
@@ -143,7 +143,7 @@ const MEANT := {
 	Protocol.CARD_HAND: ["", "thing:card_game", "0..1"],
 	Protocol.MUSIC_BOX_WIND: ["", "thing:tabletop", "0..3", "yes"],
 	Protocol.MUSIC_BOX_PUT: ["", "thing:tabletop", "0..3", "0..3"],
-	Protocol.MUSIC_BOX_JOIN: ["instrument", "thing:tabletop", "0..3"],
+	Protocol.MUSIC_BOX_JOIN: ["instrument.kind", "thing:tabletop", "0..3"],
 	Protocol.THANKS_READ: ["", "0..5"],
 	Protocol.HOME_CHORES: [""],
 	Protocol.ERRAND_ASK: ["", "wants"],
@@ -153,16 +153,16 @@ const MEANT := {
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
-	Protocol.PROP_PLUCK: ["", "thing:target taps trellis tub"],
-	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board tank", "0..2?"],
-	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror", "looks"],
-	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
-	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
-	Protocol.PAINT: ["dye", "thing:canvas_width", "picture"],
+	Protocol.PROP_PLUCK: ["", "thing:target taps trellis tub.here"],
+	Protocol.PIN_TAP: ["insect.here trophy", "thing:pins trophy_board tank.holds", "0..2?"],
+	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror.frame", "looks"],
+	Protocol.SIGN_WRITE: ["", "thing:sign_lines note.here", "words"],
+	Protocol.SIGN_TURN: ["", "thing:sign_lines note.here"],
+	Protocol.PAINT: ["dye", "thing:canvas.width", "picture"],
 	Protocol.PHOTO_PRINT: ["photo_needs + dye", "slot", "photo"],
-	Protocol.CARVE: ["", "thing:carvings", "beasts"],
-	Protocol.HEDGE_TRIM: ["shears", "thing:hedge", "hedge form", "0..2", "yes"],
-	Protocol.PROP_DESTROY: ["", "thing:fire"],
+	Protocol.CARVE: ["", "thing:carvings.list", "beasts"],
+	Protocol.HEDGE_TRIM: ["shears", "thing:hedge.bush", "hedge form", "0..2", "yes"],
+	Protocol.PROP_DESTROY: ["", "thing:fire.here"],
 	Protocol.BOOK_WRITE: ["writes_to book", "slot", "title", "words", "nothing", "gestures", "dye"],
 	Protocol.BOOK_SHELVE: ["book", "thing:book_spots", "slot"],
 	Protocol.BOOK_TAKE: ["", "thing:book_spots", "0..2"],
@@ -170,9 +170,9 @@ const MEANT := {
 	Protocol.BOOK_SIGN: ["", "thing:book_spots", "0..2", "words", "gestures"],
 	Protocol.BOOK_COPY: ["book + writes_to", "slot"],
 	Protocol.BOOK_COPY_SHELF: [" + writes_to", "thing:book_spots", "0..2"],
-	Protocol.NOTE_WRITE: ["note_to note", "slot", "words"],
-	Protocol.NOTE_PIN: ["note", "thing:note_spots", "slot"],
-	Protocol.NOTE_UNPIN: ["", "thing:note_spots", "0..2"],
+	Protocol.NOTE_WRITE: ["note.to note.here", "slot", "words"],
+	Protocol.NOTE_PIN: ["note.here", "thing:note.spots", "slot"],
+	Protocol.NOTE_UNPIN: ["", "thing:note.spots", "0..2"],
 	Protocol.PLAN: ["place fence", "shape", "above", "near it", "1..4", "1..2", "yes", "0..8", "yes?", "yes?", "0..2?", "yes?", "tab?"],
 	Protocol.PLAN_TURN: ["", "form"],
 	Protocol.PLAN_THING: [SET_DOWN + " light", "id", "above", "turn", "yes", "-1..3"],
@@ -197,10 +197,10 @@ const MEANT := {
 	Protocol.LAND_PAINT: ["", "square", "yes"],
 	Protocol.MAP_PIECE: ["", "who", "TYPE_VECTOR2I", "TYPE_PACKED_BYTE_ARRAY"],
 	Protocol.CREW_JOIN: ["tool", "who"],
-	Protocol.PLAY_JOIN: ["instrument", "who"],
-	Protocol.PLAY_NOTE: ["instrument", "-12..24", "yes"],
-	Protocol.PLAY_MELODY: ["instrument", "0..3", "0..9"],
-	Protocol.KITE: ["kite_line"],
+	Protocol.PLAY_JOIN: ["instrument.kind", "who"],
+	Protocol.PLAY_NOTE: ["instrument.kind", "-12..24", "yes"],
+	Protocol.PLAY_MELODY: ["instrument.kind", "0..3", "0..9"],
+	Protocol.KITE: ["kite.line"],
 	Protocol.TRADE_ASK: ["", "who"],
 	Protocol.TRADE_ANSWER: ["", "who", "yes"],
 	Protocol.TRADE_PUT: ["", "0..15", "0..5"],
@@ -265,11 +265,11 @@ const MAKES := {
 	# One thing made of another: a bottle opened or filled, a lamp refilled, a plum eaten to its stone, a book or a note
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
-	Protocol.BOOK_WRITE: "book", Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
+	Protocol.BOOK_WRITE: "book", Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note.here",
 	# Grapes picked off a vine, fruit off a tree in a tub; the cutting a trellis gives back, taken down.
-	Protocol.PROP_PLUCK: "vine_grows vine tub_grows", Protocol.PROP_TAKE: "vine",
+	Protocol.PROP_PLUCK: "vine.grows vine.makes tub.grows", Protocol.PROP_TAKE: "vine.makes",
 	# The branches cut off an overgrown hedge.
-	Protocol.HEDGE_TRIM: "@hedge_gives",
+	Protocol.HEDGE_TRIM: "@hedge.gives",
 	# The map of a chest buried.
 	Protocol.BURY: "own_map",
 	# A collectible card out of the album.
@@ -294,7 +294,7 @@ const SPENDS := {
 	# Eaten, drunk, burnt; a vessel or a lamp filled or emptied is another thing. A fire put out leaves nothing, nor does a
 	# grave.
 	Protocol.EAT: "", Protocol.PROP_DRINK: "fills_to empties_to", Protocol.REFUEL: "refills_to lamp_oil @refill_with",
-	Protocol.PROP_FIRE: "fuel refills_to lamp_oil @refill_with", Protocol.PROP_DESTROY: "fire", Protocol.PROP_TAKE: "grave",
+	Protocol.PROP_FIRE: "fuel refills_to lamp_oil @refill_with", Protocol.PROP_DESTROY: "fire.here", Protocol.PROP_TAKE: "grave",
 	# What things are made, mended and dyed of. A thing laid into a station that works by itself may go on its fire, take the
 	# water out of a vessel with it and break the tool it takes.
 	Protocol.CRAFT: "", Protocol.REPAIR: "", Protocol.SHARPEN: "sharpens", Protocol.REDYE: "dye @washes",
@@ -303,8 +303,8 @@ const SPENDS := {
 	Protocol.BAG_ALL: "empties_to durability", Protocol.WORK_TURN: "empties_to durability",
 	Protocol.POT_COOK: "",
 	# One thing made of another: a bottle opened, a book or a note written, a card put into the album.
-	Protocol.OPEN: "opens_to loot treasure_map sea_post", Protocol.BOOK_WRITE: "writes_to dye", Protocol.BOOK_COPY: "writes_to",
-	Protocol.BOOK_COPY_SHELF: "writes_to", Protocol.NOTE_WRITE: "note_to", Protocol.ALBUM_PUT: "card",
+	Protocol.OPEN: "opens.to loot treasure_map sea_post", Protocol.BOOK_WRITE: "writes_to dye", Protocol.BOOK_COPY: "writes_to",
+	Protocol.BOOK_COPY_SHELF: "writes_to", Protocol.NOTE_WRITE: "note.to", Protocol.ALBUM_PUT: "card",
 	# A little chest into the ground with what is in it, by a shovel that may break.
 	Protocol.BURY: "",
 	# Sent off by sea with what is in it, thrown away for good.
@@ -870,7 +870,7 @@ func _items_with(field: String) -> Array:
 					return rec.tool == "shears"
 				"laid":
 					return Crafting.RECIPES.any(func(r: Dictionary) -> bool: return Items.alone(r.at) > 0.0 and Crafting.is_main(r, id))
-			var v: Variant = rec.get(field)
+			var v: Variant = Content.value(rec, field)
 			return (true if v else false) and not (v is String and v == "none"))
 		_check(not fields[field].is_empty(), "there are items with «%s»" % field)
 	return fields[field]
@@ -878,7 +878,7 @@ func _items_with(field: String) -> Array:
 
 ## The items that `field` of some item names.
 static func _named_by(field: String) -> Array:
-	return Array(Items.IDS).map(func(id: String) -> String: return str(Items.get_item(id).get(field, ""))).filter(Items.has) \
+	return Array(Items.IDS).map(func(id: String) -> String: return str(Content.value(Items.get_item(id), field, ""))).filter(Items.has) \
 		.map(func(id: String) -> String: return Items.get_item(id).id)
 
 
@@ -937,7 +937,7 @@ func _yard(night: bool) -> void:
 		for z in range(28, 32):
 			for y in range(FEET, FEET + 4):
 				w.set_cell(x, y, z, Mat.STONE)
-	for item: String in _items_with("vessel").slice(0, 2):
+	for item: String in _items_with("vessel.speed").slice(0, 2):
 		for by: int in [THIEF, OWNER]:
 			var boat: Dictionary = s.actions.vessels.launch(item, Vector3(2.5 if by == THIEF else 13.0, 2.0, 14.0), 0.0, by)
 			if boat.get("items") != null:
@@ -1049,7 +1049,7 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 			func(least: int, c: Vector3i) -> int: return mini(least, c.x), SIZE)
 		at.x -= west - BORDER if west < SIZE else 0
 	var e: Dictionary = s.placed.put(item, at, {"by": by, "turn": turn, "lit": rng.randf() < 0.6, "fuel": 300.0, "water": 50.0,
-		"honey": 0.5, "text": _text_of(item, by) if rec.get("note", false) else _vine_text(i) if int(rec.get("trellis", 0)) > 0 else _tree_text(i) if rec.get("tub", false) else "Mine", "stuck": [_items_with("ammo")[0]],
+		"honey": 0.5, "text": _text_of(item, by) if rec.note.here else _vine_text(i) if int(rec.get("trellis", 0)) > 0 else _tree_text(i) if rec.tub.here else "Mine", "stuck": [_items_with("ammo")[0]],
 		"books": [_text_of(_items_with("book")[0], by), _text_of(_items_with("book")[0], by)], "guest": rng.randi_range(0, 3)})
 	if e.get("items") != null:
 		if Items.alone(item) > 0.0:
@@ -1057,18 +1057,18 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 		e.items.add(_one(Array(Items.IDS)), 3)
 		e.items.add("materials:copper_bar", 5)
 	if e.get("top") != null and rng.randf() < 0.7:
-		s.placed._set_top(e, [_one(_items_with("insect" if int(rec.get("pins", 0)) > 0 else _one(["on_table", "on_table", "music_box"])))], 0)
+		s.placed._set_top(e, [_one(_items_with("insect.here" if int(rec.get("pins", 0)) > 0 else _one(["on_table", "on_table", "music_box"])))], 0)
 	spots.append(at)
 
 
 ## The text of a trellis: every other one has a ripe vine (the clock stands on a season of the harvest).
 func _vine_text(i: int) -> String:
-	return "%s|0|-1" % _items_with("vine_grows")[i % 3] if i % 2 == 0 else ""
+	return "%s|0|-1" % _items_with("vine.grows")[i % 3] if i % 2 == 0 else ""
 
 
 ## The text of a tub: every other one has a ripe tree.
 func _tree_text(i: int) -> String:
-	var fruit := _items_with("tub_grows")
+	var fruit := _items_with("tub.grows")
 	return "%s|0|-1|0" % fruit[i % fruit.size()] if i % 2 == 0 else ""
 
 
@@ -1142,7 +1142,7 @@ func _give(who, id: String) -> void:
 		var bag = who.inventory.open(i) if slot != null and slot[0] == rec.id else null
 		if bag != null:
 			if bag.is_empty():
-				var inside: String = _items_with("note")[0] if rec.get("casts_to", "") != "" else _one(Array(Items.IDS))
+				var inside: String = _items_with("note.here")[0] if rec.get("casts_to", "") != "" else _one(Array(Items.IDS))
 				bag.add(inside, 1, 0, null, Inventory.NORMAL, _text_of(inside, who.id))
 			who.inventory.close(i, bag)
 
@@ -1181,7 +1181,7 @@ func _life() -> void:
 	var now: float = thief.requests._now()
 	for l: PlayerLink in [friend, owner]:
 		s.crews.worked(l.who, _one(s.crews.KINDS), l.who.position, 5.0, now, s.players)
-	friend.who.hands = [_items_with("instrument")[0], ""]
+	friend.who.hands = [_items_with("instrument.kind")[0], ""]
 	friend.who.give(friend.who.hands[0], 1)
 	s.music.play(friend.who, 0, now)
 	match rng.randi_range(0, 9):

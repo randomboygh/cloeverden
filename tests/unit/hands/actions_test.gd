@@ -1121,7 +1121,7 @@ func _test_shellfish() -> void:
 		var got := Shellfish.at(w, 21, 1, 10, day)
 		days += 1 if got == "animals:mussel" else 0
 		other = other or (got != "" and got != "animals:mussel")
-	var chance: float = Items.get_item("animals:mussel").burrows
+	var chance: float = Items.get_item("animals:mussel").burrows.share
 	_check(not other and days > 1000 * chance * 0.3 and days < 1000 * chance * 2.5,
 		"by a lake a pearl mussel breathes there now and then, never a sea clam: %d days of 1000" % days)
 	var clock := Clock.new()

@@ -18,7 +18,7 @@
 # from the bag onto 2×2 cells (chest, workbench, kiln, forge, campfire; a mod may add its own): such
 # a thing, if it stores nothing, does what recipes.yaml points to it in `at`. What else
 # it does is by flags: storage — how many slots it holds (a chest), fire — burns (a campfire: it is put out,
-# lit with fuel, burns; fuel_max — how many seconds of burning fit in it, fuel_start —
+# lit with fuel, burns; fire.most — how many seconds of burning fit in it, fire.start —
 # how many a just-placed one has, 0 — burns forever; under the open sky rain puts it out),
 # repairs — tools are repaired at it (a workbench), serves — stations
 # it replaces (their recipes are made at it too), place_tool — the class of tool that must

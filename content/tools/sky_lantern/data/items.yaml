@@ -1,8 +1,8 @@
 # Sky lanterns (decision 403, queue 2аг line 15): paper on a ring of twig over a candle, let go from the hand or the bag under
-# the open sky (`sky_lantern`, its shape: SkyLanterns). One rises to `sky_height` world units and goes with the wind at
-# its `sky_drift`: the dome high and far, the box low and slow, the round one between (the user's pick: all three shapes,
+# the open sky (`sky_lantern.kind`, its shape: SkyLanterns). One rises to `sky_lantern.height` world units and goes with the wind at
+# its `sky_lantern.drift`: the dome high and far, the box low and slow, the round one between (the user's pick: all three shapes,
 # both ways to fly). A dye takes its paper (`cloth`). A written note put into it (`storage`) comes down with it far off as
-# `sky_lands_as` and lies there `sky_lies_days`. Fields as for the core's items (content/core/data/items.yaml).
+# `sky_lantern.lands_as` and lies there `sky_lantern.lies_days`. Fields as for the core's items (content/core/data/items.yaml).
 - id: sky_lantern
   title: "[tools.items.sky_lantern]"
   description: "[tools.items.sky_lantern.about]"

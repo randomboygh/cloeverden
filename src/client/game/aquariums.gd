@@ -148,7 +148,7 @@ func _show(t: Dictionary, now: float) -> void:
 	var turn := int(t.node.get_meta("turn", t.e.get("turn", 0)))
 	for f: Dictionary in t.fish:
 		var pace := clampf(float(f.spec.speed) * PACE_SHARE, PACE.x, PACE.y)
-		var s := swim(room, f.slot, int(item.tank), f.wide, pace, f.seed, now)
+		var s := swim(room, f.slot, int(item.tank.holds), f.wide, pace, f.seed, now)
 		var beats := maxi(1, CreaturePictures.walk_frames(f.spec))
 		var mesh := _frame(f.kind, f.spec, 1 + int(now * TAIL + f.seed * beats) % beats, s[2])
 		if mesh != null:

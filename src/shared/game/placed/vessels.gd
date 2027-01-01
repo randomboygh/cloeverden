@@ -84,7 +84,7 @@ func _hold(v: Dictionary) -> void:
 
 ## The cargo slots of vessel item `item` (its `cargo`), 0 when it carries nothing.
 static func cargo_of(item: String) -> int:
-	return int(Items.get_item(item).get("cargo", 0)) if item != "" and Items.has(item) else 0
+	return int(Items.get_item(item).get("cargo", {}).get("places", 0)) if item != "" and Items.has(item) else 0
 
 
 ## What the vessels carry spoils `days` of game time (Inventory.spoil) at the open air's
@@ -102,13 +102,13 @@ static func laden(v: Dictionary) -> bool:
 
 ## The seats of vessel `v` (its item's `seats`), 0 when its item is not loaded.
 static func seats(v: Dictionary) -> int:
-	return Items.get_item(v.get("item", "")).get("seats", 0)
+	return Items.get_item(v.get("item", "")).get("vessel", {}).get("seats", 0)
 
 
 ## The hull of vessel item `item` that must lie on open water (Body.hull): its `hull` (half
 ## the width, half the length, the bow's narrowing, cells), Body.HULL round for none.
 static func hull_of(item: String) -> Vector3:
-	var h: Array = Items.get_item(item).get("hull", []) if item != "" and Items.has(item) else []
+	var h: Array = Items.get_item(item).get("vessel", {}).get("hull", []) if item != "" and Items.has(item) else []
 	return Vector3(h[0], h[1], h[2]) if h.size() == 3 else Vector3(Body.HULL, Body.HULL, 0.0)
 
 

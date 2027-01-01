@@ -65,7 +65,7 @@ func watch(placed) -> void:
 ## of its square as Props turns it (Placed.turn_voxels), `off` from its cells (BarkHang).
 static func glass_of(e: Dictionary, off := Vector3.ZERO) -> Dictionary:
 	var item := Items.get_item(e.item)
-	var r: Array = item.mirror
+	var r: Array = item.mirror.frame
 	var side := float(Placed.size_of(e.item) * 8)
 	var at := Vector2(r[0], 2.0)
 	var right := Vector2(1.0, 0.0)

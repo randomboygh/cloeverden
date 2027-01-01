@@ -206,7 +206,7 @@ func join_box(who, at: Vector3, m: Dictionary, since: float) -> bool:
 
 ## The track of melody `m` instrument `item` plays along by: its own if the melody has one, else the tune.
 static func _part_of(item: Dictionary, m: Dictionary) -> String:
-	return item.instrument if not m.tracks.get(item.instrument, []).is_empty() else "main"
+	return item.instrument.kind if not m.tracks.get(item.instrument.kind, []).is_empty() else "main"
 
 
 ## `who` stops their melody. False when none was playing.

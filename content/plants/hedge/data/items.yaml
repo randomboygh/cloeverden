@@ -1,7 +1,7 @@
 # Items of the "Living hedge" bundle of the "Plants" mod: hedges of the wild bushes (`hedge`, docs/systems/crafting/hedges.md),
 # planted in a line in the build mode as a fence is (`fence`: joined to wickets, gates and fences beside them), in soil only. A piece
-# grows up in `hedge_grows` days of the game and goes shaggy every `hedge_shags`; shears trim it and give it its form and
-# height. All three are drawn with the small leaves of the blueberry (`hedge_leaf`) in their own bush's colours. Fields are as
+# grows up in `hedge.grows` days of the game and goes shaggy every `hedge.shags`; shears trim it and give it its form and
+# height. All three are drawn with the small leaves of the blueberry (`hedge.leaf`) in their own bush's colours. Fields are as
 # for the core items (content/core/data/items.yaml).
 - id: shrub_hedge
   title: "[plants.items.shrub_hedge]"

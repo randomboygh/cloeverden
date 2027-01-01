@@ -69,7 +69,7 @@ var _pollen := {}
 
 ## Whether thing `e` is a beehive (its item's `hive`).
 static func is_hive(e: Dictionary) -> bool:
-	return e.get("items") != null and float(Items.get_item(e.get("item", "")).get("hive", 0.0)) > 0.0
+	return e.get("items") != null and float(Items.get_item(e.get("item", "")).get("hive", {}).get("days", 0.0)) > 0.0
 
 
 ## Whether bees live in hive `e` (its item's `hive.bees` in it).
@@ -121,7 +121,7 @@ func grow(e: Dictionary, days: float, share: float) -> bool:
 	if combs >= most:
 		e.honey = 0.0
 		return false
-	e.honey = float(e.get("honey", 0.0)) + days * float(rec.hive) * bloom * share
+	e.honey = float(e.get("honey", 0.0)) + days * float(rec.hive.days) * bloom * share
 	var made := false
 	while e.honey >= 1.0 and combs < most:
 		if e.items.add(comb, 1) < 1:

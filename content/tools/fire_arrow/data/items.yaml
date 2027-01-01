@@ -1,6 +1,6 @@
 # Items of the "Fire arrows" bundle: an arrow with a rag soaked in tar round its head. It takes light as the bow is
-# drawn, flies burning and burns `burning_shot` seconds where it falls (ActionsFight.shoot); any bow shoots it
-# in place of a plain arrow (`stands_for`) while the other hand holds it, hits harder by its burn (`shot_power`), and
+# drawn, flies burning and burns `shot.burning` seconds where it falls (ActionsFight.shoot); any bow shoots it
+# in place of a plain arrow (`stands_for`) while the other hand holds it, hits harder by its burn (`shot.power`), and
 # what is left of it is a plain arrow (`spent`).
 - id: fire_arrow
   title: "[tools.items.fire_arrow]"

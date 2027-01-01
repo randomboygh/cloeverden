@@ -62,7 +62,7 @@ var currents = null
 
 ## The share of the walking pace vessel item `id` goes at, 0 for a thing that is no vessel.
 static func vessel_of(id: String) -> float:
-	return float(Items.get_item(id).get("vessel", 0.0)) if id != "" and Items.has(id) else 0.0
+	return float(Items.get_item(id).get("vessel", {}).get("speed", 0.0)) if id != "" and Items.has(id) else 0.0
 
 
 ## The id of the vessel `who` sits in, 0 on foot (or for one who cannot ride).
@@ -361,7 +361,7 @@ func boat(who) -> Dictionary:
 ## Seconds of the hands a launch, a boarding or a step ashore of vessel item `item` takes
 ## (its `vessel.board_swing`).
 static func board_swing(item: String) -> float:
-	return Items.get_item(item).get("vessel", {}).get("board_swing", ContentSchema.default_of("items", "board_swing"))
+	return Items.get_item(item).get("vessel", {}).get("board_swing", ContentSchema.default_of("items", "vessel.board_swing"))
 
 
 ## Puts vessel `item` out of `who`'s bag on the water at `at`, turned along `dir`, and

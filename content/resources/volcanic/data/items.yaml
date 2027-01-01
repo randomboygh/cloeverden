@@ -2,7 +2,7 @@
 # (content/core/data/items.yaml). None of it comes to a poor tool, as an iron pickaxe or shovel is the least and for
 # obsidian a steel pickaxe (the `hardness` of the cells and of the deposits, data/materials.yaml, data/plants.yaml).
 # Obsidian: off the slopes, and a find in the rock of a lava cave (deepstone, content/resources/caves), only under a
-# steel pickaxe there too (found_power).
+# steel pickaxe there too (found.power).
 - id: obsidian
   title: "[resources.items.obsidian]"
   description: "[resources.items.obsidian.about]"

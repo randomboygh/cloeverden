@@ -836,7 +836,7 @@ func _update_marks() -> void:
 			if s == null:
 				continue
 			var item: Dictionary = Items.get_item(s[0])
-			if not item.get("compass", false):
+			if not item.get("compass", {}).get("points", false):
 				continue
 			found = true
 			rose = rose or item.get("compass", {}).get("rose", true)

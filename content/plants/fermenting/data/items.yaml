@@ -1,6 +1,6 @@
 # Items of the "Fermenting" bundle of the "Plants" mod (decision 210, backlog 2в.7): the fermenting barrel, a tall
 # barrel of planks on willow hoops with a lid and a stone on it (prop: fermenting_barrel, one cell), a chest of
-# `storage` slots in which what has `ferments` turns into its `ferments_to` after that many game days
+# `storage` slots in which what has `ferments` turns into its `ferments.to` after that many game days
 # (Inventory.ferment; out of the barrel it waits, and spoils as food). What is set to ferment (worts, juice,
 # vegetables in brine) is made by hand or at a campfire; what comes of it keeps long. `strong`: a drink that makes
 # one a little drunk, each mug adds that much (Vitals.drink_strong). Fields as for the core's items.

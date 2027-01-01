@@ -1,7 +1,7 @@
 # Items of the "Mirrors" bundle of the "Tools and crafting" mod: mirrors hung on a wall (`wall`) as a canvas is. A
 # figure standing in front of one is seen in it (src/client/view/models/wall_mirrors.gd), and a tap opens the mirror's window,
 # where the hair and the face are changed (Looks.MIRROR). `mirror`: the glass in the model's voxels [left, bottom,
-# width, height] on its front face, `mirror_round` an oval glass, `mirror_tint` the colour the glass tints what it
+# width, height] on its front face, `mirror.round` an oval glass, `mirror.tint` the colour the glass tints what it
 # shows (a polished bronze warm and dim, silver pale, glass clear).
 - id: mirror_bronze
   title: "[tools.items.mirror_bronze]"

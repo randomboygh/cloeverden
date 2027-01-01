@@ -96,7 +96,7 @@ device's time, the season by the calendar and real weather.
   `content/tools/weather_vane`) turns its arrow (`Props._turn_vanes`, the model's `_arrow` form) to where the wind
   comes from, and a tap tells the wind and a storm ahead in game hours (`Gathering.vane_reading`, a toast). The
   wind chime (an item's `chime`, `content/tools/wind_chime`) swings its tubes away from the wind and rings near the
-  player (12 cells), from `chime_calm` to `chime_gale` rings a minute as `storm_wind` grows, silent in still air; a
+  player (12 cells), from `chime.calm` to `chime.gale` rings a minute as `storm_wind` grows, silent in still air; a
   sundial (`sundial`, `content/tools/sundial`, 2×2, never turned) turns its shadow along `Sky.to_sun` and lengthens it
   as the sun goes down, none at night or under clouds of `GardenDecor.THICK_CLOUDS`; a tap tells the hour
   (`Gathering.sundial_reading`); a tall clock (`strikes`, `content/tools/mahogany`) swings its pendulum and strikes as the
@@ -106,9 +106,9 @@ device's time, the season by the calendar and real weather.
   `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it is
   a light body of its own (`KiteView`, a child of each figure, `top_level`; every client moves its own, `_step`): the wind carries
   it, the cord (off the reel in the hand, `Player._reel_at` by `SpriteSheet.grips`) only keeps it from going farther; held against the wind by a
-  taut cord it rises, its cord the steeper the stronger the wind it feels (`kite_low` → `kite_high` from `kite_lift` to
-  `kite_full`), with the wind of its own way added, so one who runs in still air pulls it up behind them; a gale over
-  `kite_full` presses it down to `kite_gale` and thrashes it about; now and then a gust tugs it. In too little wind, or under a roof
+  taut cord it rises, its cord the steeper the stronger the wind it feels (`kite.low` → `kite.high` from `kite.lift` to
+  `kite.full`), with the wind of its own way added, so one who runs in still air pulls it up behind them; a gale over
+  `kite.full` presses it down to `kite.gale` and thrashes it about; now and then a gust tugs it. In too little wind, or under a roof
   (`KiteView.air_at` of its flyer, `_roofed` of its own place), it falls and lies where it fell until its cord drags it, kept out of the walls (`_land`).
   Launched it takes the cord off the reel, reeled in it comes back to the hand. It is drawn at the angle it leans at (`picture`, made as first
   needed), at night dim as the sky, its cord lit by the lamps near as a fishing line is (`fishing_line.gdshader`) and drawn before its figure near the

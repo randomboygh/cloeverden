@@ -15,7 +15,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   every thing of the game into the bag, made wider for them by rows of 8 through `Inventory.grow`, the request
   `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`),
   `time_of(r)` and `blow_of(r)` (a job at a lit station near with bellows beside it, the item's `blows`, goes
-  `blow_pace` times faster: `Placed.blow_pace`, `Placed.blower_of` within `BLOW_REACH`); the signals `changed`, `made`.
+  `bellows.pace` times faster: `Placed.blow_pace`, `Placed.blower_of` within `BLOW_REACH`); the signals `changed`, `made`.
 - Where what is made goes (`Workshop._receive`, decision 236, backlog 2у item 2; the materials a cancel gives back
   too): into the bag; what does not fit into the ordinary chests near that the crafter may open
   (`Placed.stores_near` with `plain`, within `CHEST_REACH`): first the nearest where such a thing lies, then the
@@ -37,9 +37,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   «погас» when out) and a button that takes what is ready (`bag_all`). Jobs of these recipes queued in an older save
   still finish in the queue, standing by the station.
 - Recipes that lay a thing into a store (decision 230, backlog 2с item 2, «положить в станок»): made from the data
-  by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments_to`) at a store that
-  `brews` and takes it (`Items.ferments_at`: the fermenting barrel, for a young cheese the cheese press), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
-  `hive_bees` and the bait of the animals a trap catches (their `trap_bait`, else `tame_food`, as
+  by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments.to`) at a store that
+  `brews` and takes it (`Items.ferments_at`: the fermenting barrel, for a young cheese the cheese press), for a fish trap's `fish_trap.bait`, a crayfish trap's `night_catch.bait`, a hive's
+  `hive.bees` and the bait of the animals a trap catches (their `trap_bait`, else `tame_food`, as
   `ActionsTame.trap_takes` picks them), named `<mod>:put_<item>` (`_in_<store>` for a second store), with `puts`
   true. One at a store that brews is called and drawn as what the thing turns into (`shows`, `Crafting.shows`: «Сидр»
   for juice, the user's pick of 2026-12-21), any other «<thing> → <store>» (`[put_s_into_s]`). They live in `Crafting.PUTS` and `BY_ID`, not in

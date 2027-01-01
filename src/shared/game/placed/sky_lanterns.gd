@@ -1,5 +1,5 @@
 extends RefCounted
-## Sky lanterns (an item with `sky_lantern`, content/tools/sky_lantern; decision 403): let go from the hand or from the bag
+## Sky lanterns (an item with `sky_lantern.kind`, content/tools/sky_lantern; decision 403): let go from the hand or from the bag
 ## under the open sky (`let_go`, Protocol.SKY_LANTERN) one rises, is carried off by the wind and burns out. Its way
 ## (`at`) comes of where and when it was let go, its number and the wind of that moment alone, so the server tells it
 ## once (Session.lantern_flew) and every client near draws it alike (client/view/effects/sky_lantern_view.gd). Let go in the
@@ -17,7 +17,7 @@ const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-## The shapes a lantern may have (`sky_lantern`), in the order of the pictures.
+## The shapes a lantern may have (`sky_lantern.kind`), in the order of the pictures.
 const FORMS: Array[String] = ["dome", "round", "box"]
 ## How long one burns (seconds), and over how many of the last it dies down.
 const BURNS := 95.0
@@ -46,7 +46,7 @@ const DRY := 12
 
 ## Whether item `id` is a sky lantern.
 static func is_lantern(id: String) -> bool:
-	return id != "" and Items.get_item(id).get("sky_lantern", "") != ""
+	return id != "" and Items.get_item(id).get("sky_lantern", {}).get("kind", "") != ""
 
 
 ## The slot of `who`'s bag the lantern in the hand in use is let go from: one with no note in it before one with; -1 for none.
@@ -122,7 +122,7 @@ static func let_go(who, i: int, world, clock) -> Array:
 		var ends := lasts(wet)
 		var to := at(item, flight[1], wind, flight[3], ends, wet)
 		var due: float = clock.now() + clock.days(ends)
-		world.sky_post.append({"item": Items.get_item(item.sky_lands_as).id, "text": SeaPost.seal(held), "by": SeaPost._id(who),
+		world.sky_post.append({"item": Items.get_item(item.sky_lantern.lands_as).id, "text": SeaPost.seal(held), "by": SeaPost._id(who),
 			"x": floori(to.x / WorldData.CELL), "z": floori(to.z / WorldData.CELL), "due": due, "until": due + float(item.sky_lantern.lies_days)})
 	inv.take_slot(i, 1)
 	return flight

@@ -138,7 +138,7 @@ func _strike_dummy(who, way: Vector2, reach: float) -> Dictionary:
 	var arm := Tools.weapon(who.held())
 	if e.is_empty() or arm.is_empty() and who.tool().tool != "hand":
 		return {}
-	var role: String = Items.get_item(e.item).trains
+	var role: String = Items.get_item(e.item).train.kind
 	if not who.act("swing", role):
 		return {}
 	var t: Dictionary = arm if not arm.is_empty() else who.tool()
@@ -171,9 +171,9 @@ func _dummy_ahead(at: Vector3, way: Vector2, reach: float) -> Dictionary:
 static func train(who, e: Dictionary, seconds: float) -> bool:
 	var rec := Items.get_item(e.item)
 	var sk = who.get("skills")
-	if sk == null or rec.get("trains", "") == "" or sk.level_of(rec.trains) >= int(rec.get("train", {}).get("until", 0)):
+	if sk == null or rec.get("train", {}).get("kind", "") == "" or sk.level_of(rec.train.kind) >= int(rec.get("train", {}).get("until", 0)):
 		return false
-	sk.gain(rec.trains, seconds * float(rec.get("train", {}).get("share", 0.0)))
+	sk.gain(rec.train.kind, seconds * float(rec.get("train", {}).get("share", 0.0)))
 	return true
 
 
@@ -583,7 +583,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
 		land = fall_through(_cell_at(end))
 	# What is left of a shot that burns lies there (`spent`: a plain arrow), and what it fell on takes light.
-	var left: String = ammo if not burns else shot_item.get("spent", "")
+	var left: String = ammo if not burns else shot_item.get("shot", {}).get("spent", "")
 	if left != "" and (target.is_empty() or ammo == item.id or not placed.stick(target, left)):
 		world.add_drop(left, land, Dice.angle(), data)
 		drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))

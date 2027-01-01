@@ -1,5 +1,5 @@
 # The dishes a pot over the fire makes of any products (Dishes, decision 401; docs/systems/crafting/own-dish.md). Which one
-# comes of a pot is told by `pot_has` and `pot_tastes`, the first by `pot_rank`; how filling a bowl is and what it gives follows
+# comes of a pot is told by `meal.has` and `meal.tastes`, the first by `meal.rank`; how filling a bowl is and what it gives follows
 # from the products in it (their `pot`, the numbers in content/core/data/pot_kinds.yaml), on top of its own `warms` and
 # `drink`. `food` is that of a bowl nobody knows the products of. Keeps two days, as the stews do.
 - id: pot_odd

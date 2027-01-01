@@ -18,7 +18,7 @@ const FOOT := 2
 
 ## The beasts item `item` is carved with, to pick from; empty for one that is no carved pole.
 static func beasts(item: String) -> Array:
-	return Items.get_item(item).get("carvings", [])
+	return Items.get_item(item).get("carvings", {}).get("list", [])
 
 
 ## A carved pole, or a stone statue (Statues): what is cut on it is picked at a tap.

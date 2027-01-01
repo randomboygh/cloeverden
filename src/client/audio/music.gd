@@ -59,8 +59,8 @@ func _init(g) -> void:
 	_instruments = instrument_voices()
 
 
-## How the instruments' notes are played, from the items that have them (note_sound,
-## note_octave, note_hold): {note: {"octave": .., "hold": ..}}.
+## How the instruments' notes are played, from the items that have them (`instrument`: sound,
+## octave, hold): {note: {"octave": .., "hold": ..}}.
 static func instrument_voices() -> Dictionary:
 	var out := {}
 	for it: Dictionary in Content.records("items"):

@@ -1,7 +1,7 @@
 # Items of the "Mosaic floors" bundle of the "Tools and crafting" mod (backlog 2ад item 6): tiles of cut stone laid into the
 # top of any floor, flush with it (`mosaic`, Placed.ON_FLOOR: things stand on them), and the pebbles their pictures are laid of.
-# A tile is a canvas (Picture) of `canvas_width` × `canvas_height` pebbles, a pebble a voxel, a pixel of the world; bare it
-# shows its mortar. `canvas_patterns` are the ready pictures of its window, written by tools/art/things/mosaic_patterns.py.
+# A tile is a canvas (Picture) of `canvas.width` × `canvas.height` pebbles, a pebble a voxel, a pixel of the world; bare it
+# shows its mortar. `canvas.patterns` are the ready pictures of its window, written by tools/art/things/mosaic_patterns.py.
 - id: mosaic_small
   title: "[tools.items.mosaic_small]"
   description: "[tools.items.mosaic_small.about]"

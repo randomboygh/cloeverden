@@ -3692,7 +3692,7 @@ func _test_compass_homes() -> void:
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
 	# The water compass keeps only the bed and the fire, and shows no rose (`compass.keeps`, `compass.rose`).
 	var water := Items.get_item("tools:water_compass")
-	_check(water.get("compass", false) and water.get("compass", {}).get("keeps", []) == ["bed", "fire"] and not water.get("compass", {}).get("rose", true)
+	_check(water.get("compass", {}).get("points", false) and water.get("compass", {}).get("keeps", []) == ["bed", "fire"] and not water.get("compass", {}).get("rose", true)
 		and Items.get_item("tools:compass").get("compass", {}).get("keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
 	mm.set_compass(true, ["bed", "fire"], false)
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")

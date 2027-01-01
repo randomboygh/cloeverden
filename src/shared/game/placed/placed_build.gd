@@ -272,8 +272,8 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	var inv = who.inventory
 	if not _may_stand(who, item.id, spot, turn):
 		return false
-	# A crayfish trap (`night_catch`) catches in fresh water only: not set down in the sea's.
-	if item.get("night_catch", "") != "" and world.sea(spot.x, spot.y, spot.z):
+	# A crayfish trap (`night_catch.item`) catches in fresh water only: not set down in the sea's.
+	if item.get("night_catch", {}).get("item", "") != "" and world.sea(spot.x, spot.y, spot.z):
 		who.nag("put", "[needs_fresh_water_not_the_sea]")
 		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
@@ -437,7 +437,7 @@ func take_up(who, e: Dictionary) -> bool:
 
 ## `who` digs away the home of a beast (is_lair) that nobody lives in, with a shovel in the hand.
 func _dig_away(who, e: Dictionary) -> bool:
-	if float(Items.get_item(e.item).get("web", 0.0)) > 0.0:
+	if float(Items.get_item(e.item).get("web", {}).get("share", 0.0)) > 0.0:
 		return _clear_web(who, e)
 	if float(e.get("empty", 0.0)) <= 0.0:
 		who.nag("take", "[somebody_lives_here]")

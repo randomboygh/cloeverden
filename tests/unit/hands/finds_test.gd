@@ -313,7 +313,7 @@ func _test_pan() -> void:
 	who.hands = ["tools:gold_pan", ""]
 	while who.inventory.add("tools:stone_axe", 1) > 0:
 		pass
-	for id: String in Items.get_item("tools:gold_pan").pans:
+	for id: String in Items.get_item("tools:gold_pan").pan.finds:
 		who.finds.left[id] = 0.0 if id == FLINT else Finds.MOST
 	actions.act_in_front(who, 40)
 	_check(who.inventory.count(FLINT) == 0 and who.finds.left[FLINT] == 0.0, "a full bag takes no flint out of the pan")

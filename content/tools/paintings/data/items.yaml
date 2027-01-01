@@ -1,8 +1,8 @@
 # Items of the "Paintings" bundle of the "Tools and crafting" mod (decision 210, backlog 2в item 10): canvases of
 # ten sizes stretched on plank frames, hung on a wall (`wall`) and painted there at a tap with the shades of the
 # dyes (the dyes bundle of "Plants"): a point a voxel, a pixel of the world (src/shared/game/people/picture.gd,
-# Placed.paint). `canvas_width` × `canvas_height` points, the picture's bottom row at voxel level `canvas_at`. A
-# painting taken down keeps its picture in the bag, as a sign keeps its words. `canvas_frames`: the colours its frame
+# Placed.paint). `canvas.width` × `canvas.height` points, the picture's bottom row at voxel level `canvas.at`. A
+# painting taken down keeps its picture in the bag, as a sign keeps its words. `canvas.frames`: the colours its frame
 # may be chosen in (walnut, oak, birch, black, red, gold, green, blue), free. `photo_needs`: what putting a picture of
 # the photo mode on it takes (PhotoPrint).
 - id: canvas_small

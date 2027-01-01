@@ -1,7 +1,7 @@
 # Items of the "Donkeys" bundle: what is put on a tame animal with the action button (Riding). Packs (`pack_slots`) go on a donkey's
 # bare back (`packs` of its species) or on a saddled horse in the place of the saddlebags; a `cart` behind one that `draws`, and
 # its owner sits on it and drives or walks ahead with the animal after them. What they hold weighs on the animal, not on its owner: a
-# laden one is slower at the run (`cargo_slow` less at `cargo_full` kg). A cart's parts seen behind the animal are the models
+# laden one is slower at the run (`cargo.slow` less at `cargo.full` kg). A cart's parts seen behind the animal are the models
 # `<model>_body`, `_wheel` and `_load_1` to `_load_3` (src/client/game/carts.gd). Fields as for the core's items.
 - id: packs
   title: "[animals.items.packs]"

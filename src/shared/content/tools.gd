@@ -122,11 +122,11 @@ static func use_of(id: String) -> String:
 		return "play"
 	if item.get("kite", {}).get("line", 0.0) > 0.0:
 		return "kite"
-	if item.get("sky_lantern", "") != "":
+	if item.get("sky_lantern", {}).get("kind", "") != "":
 		return "sky_lantern"
 	if item.get("bird_call", 0) > 0:
 		return "bird_call"
-	if int(item.get("rope", 0)) > 0:
+	if int(item.get("rope", {}).get("length", 0)) > 0:
 		return "rope"
 	if int(item.get("zip", 0)) > 0:
 		return "zip"

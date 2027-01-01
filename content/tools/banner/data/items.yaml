@@ -1,7 +1,7 @@
 # Items of the "Team banner" bundle of the "Tools and crafting" mod (backlog 2г item 26; user's picks 2026-12-17: three
 # sizes, the small one on a wall, cloths come bare): cloths on poles (props `banner`, `banner_large`) set down on land
 # their setter may build on, and a small flag on a rod out of a wall (`wall`), painted at a tap with the dyes' shades
-# as a canvas is (`canvas_width`, `canvas_height`, Picture, Placed.paint). The cloth blows out with the wind and waves
+# as a canvas is (`canvas.width`, `canvas.height`, Picture, Placed.paint). The cloth blows out with the wind and waves
 # the more the harder it blows (`banner`, hung from `banner_hoist`; BannerModel, GardenDecor). A banner on its land
 # shows on the map in its team's colour. Fields as for the canvases (content/tools/paintings/data/items.yaml).
 - id: banner_small

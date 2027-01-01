@@ -37,7 +37,7 @@ func run() -> void:
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
-## they make nothing; the kiln is lit for a branch, the forge only for charcoal (hot_fuel); put
+## they make nothing; the kiln is lit for a branch, the forge only for charcoal (fire.hot); put
 ## out it is cold again, and its model's coals with it (VoxelModel.cold).
 func _test_furnaces() -> void:
 	var w := _flat(40)
@@ -681,7 +681,7 @@ func _test_station_flags() -> void:
 	Content.refresh()
 	Mods.activate(Mods.all() + ["_k"])
 	var said := "\n".join(Content.problems + Items.check() + Crafting.check())
-	_check("_k:odd.tool: expected a lowercase word" in said and "`_k:odd`.fire: only a thing set down" in said
+	_check("_k:odd.tool: expected a lowercase word" in said and "`_k:odd`.fire.here: only a thing set down" in said
 		and "`_k:shelf`.serves: `_k:crate` is no other station" in said and "`_k:shelf`.place_tool: no item is a `saw`" in said
 		and "_k:crate.at: `_k:crate` is no station" in said,
 		"a class is a lowercase word, flags are a thing's set down, a thing serves stations and is set down with a tool some item is; what stores is no station: %s" % said)

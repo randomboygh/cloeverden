@@ -13,7 +13,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   walls, ghosts of the blueprint, a light's cell) ← `placed_build.gd` (set down, take up, move, openings cut
   into walls) ← `placed_fires.gd` (fires and fuel, rain, rain catchers, melting, spoiling, `step`) ←
   `placed.gd` (doors, bells — `ring`: a touch where the land lets one open doors, not again within `BELL_GAP`, told by
-  `rang` to the server, which tells the players within the item's `bell_reach` which `bell_sound` it is — signs, crosses, beds, seats).
+  `rang` to the server, which tells the players within the item's `bell.reach` which `bell.sound` it is — signs, crosses, beds, seats).
 - The index (`placed_store.gd`, GAME-2): what names a thing → it (`by_key`), the
   north-west cell → its things (`cornered`, `at`, `light_at`), the chunk of
   `INDEX_CHUNK` cells → its things (`near(lo, hi)`: those whose square may cover the columns, by `widest`), and
@@ -39,10 +39,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   they hold, all of them): crafting, building and fires take from everything that stores (`Stock.of`), but where the
   player did not name the store things go only into an ordinary chest (`Requests._plain_chests`, `Workshop._receive`;
   decision 236); `burns`; a campfire burns
-  on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
-  placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag, or when it has none from
+  on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fire.most`, a new one is
+  placed with `fire.start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag, or when it has none from
   the chests near (`_take_fuel`, `Stock.of`, decision 236; `fuel_for`: the
-  shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the
+  shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `fire.hot` — the forge, the
   bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot); a light set down burns
   `burnt` up to its `burns` and is gone, a lantern or an oil lamp (`burns_to`) stands empty in its place and `refuel_light` fills it
   there, hanging as it hung, with one `lamp_oil` (tar, fat) from the bag, or with its `refill_with` (a candle into an empty pumpkin lantern); a light
@@ -56,7 +56,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   record and `FIRE_TIMES`): a client is not told them, a fire moved in the build mode keeps them, one moved to another world begins anew. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
   fully at `Body.WIND_FULL`) burns up to `WIND_BURN` faster and a downpour wets it up to `WIND_WET` faster (a hearth
   keeps the wind off); a forge or a bloomery with bellows beside it (`blower_of`: an item whose `blows` names
-  it, within `BLOW_REACH`) burns its fuel at the bellows' `blow_fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it
+  it, within `BLOW_REACH`) burns its fuel at the bellows' `bellows.fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it
   (`Effects.fan_fires`, `FAN_LEAN`, `FAN_BRIGHT`). The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
   lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens
   its slots, where food cooks by itself ([station-loads.md](station-loads.md), «A campfire and a fireplace»); how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the
@@ -64,11 +64,11 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve
   below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag or the chests near, in
-  the hint — how much longer to burn). A hearth of a stone that takes the heat in (`keeps_heat`: the soapstone stove)
-  gathers in its record's `warm` `STONE_TAKES` seconds for each it burns, up to `keeps_heat`, and its fire out it goes on
+  the hint — how much longer to burn). A hearth of a stone that takes the heat in (`fire.keeps_heat`: the soapstone stove)
+  gathers in its record's `warm` `STONE_TAKES` seconds for each it burns, up to `fire.keeps_heat`, and its fire out it goes on
   warming while they run down (`_cool_stone`, `stone_warmth`, `Warmth.strength`): saved, told with the fuel (`fuel_changed`),
   shown dim on the button's strip and in its hint. The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
-  own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
+  own (`is_hearth`), set down cold (`fire.start` 0): only while one burns is anything made at it
   (`works_at`, which `stations_near` asks, wants it `lit`), of what is laid into it (`left_at`, [station-loads.md](station-loads.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them and `light_out` before them, a fireplace's before its mouth, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
   PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
@@ -146,20 +146,20 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   at a time), a lattice on a wall (`wall`) and an arbour walked under (`arch`). A tap on a bare one with a cutting in the hand (`vine`; off
   the wild vine of the leafy woods and the floodplains) plants it (`Vines.tap`, the request `prop_pluck`, paced; the «build» right; soil
   under it, not in winter); the record's `text` is then "<grape>|<day planted>|<day last picked, -1>". All else is worked out from it
-  and the clock (`stage`), so nothing is told as it grows: grown in the grape's `vine_grows` days, ripe from the middle of summer to the end
-  of autumn, again `vine_ripens` days after a picking, bare in winter, alive again in spring, with no watering. A tap on a ripe one picks
-  `vine_gives` bunches for each harvest it bears (`trellis`; the «harvest» right), the farming skill adds one now and then and betters them;
+  and the clock (`stage`), so nothing is told as it grows: grown in the grape's `vine.grows` days, ripe from the middle of summer to the end
+  of autumn, again `vine.ripens` days after a picking, bare in winter, alive again in spring, with no watering. A tap on a ripe one picks
+  `vine.gives` bunches for each harvest it bears (`trellis`; the «harvest» right), the farming skill adds one now and then and betters them;
   with a knife, a sickle or shears in the hand a cutting comes too. A trellis with a vine is not moved; taken down, it gives the cutting back.
   Drawn as the model `<model><stage's end>.png` (`Vines.ENDS`, the ripe ones in the grape's colour): `src/client/game/vines_view.gd` looks
   at the planted ones once a second and has those that changed drawn anew (`Props.look_changed`). Juice turns to wine in the fermenting
   barrel and wine to aged wine as cider does (`ferments`). Tests: `vines_test.gd`, `security_test.gd` (`_test_trellis`).
 - Little fruit trees in tubs (`tub`, `plants/tub_tree`): `src/shared/game/placed/tub_trees.gd`. A tap on an empty tub (of planks with iron
-  hoops, of clay or a plank box, 2 by 2 cells) with a fruit's seed or pit in the hand or the bag (`tub_fruit`) plants it (`TubTrees.tap`, the
+  hoops, of clay or a plank box, 2 by 2 cells) with a fruit's seed or pit in the hand or the bag (`tub.fruit`) plants it (`TubTrees.tap`, the
   request `prop_pluck`; the «build» right), at any time of the year and on any floor; the record's `text` is then
   "<fruit>|<day planted>|<day last picked, -1>|<1 in a shut room>", and the stage is worked out from it and the clock, as a vine's: grown in
-  the fruit's `tub_grows` days with no watering. Outside it blooms in spring, bears from the middle of summer to the middle of autumn (a
-  `tub_evergreen` lemon till winter), sleeps in winter and wakes in spring; in a shut room it blooms and bears all year, again
-  `tub_ripens` days after each picking (`tub_gives` pieces; the «harvest» right). Which trees stand in a shut room only the server
+  the fruit's `tub.grows` days with no watering. Outside it blooms in spring, bears from the middle of summer to the middle of autumn (a
+  `tub.evergreen` lemon till winter), sleeps in winter and wakes in spring; in a shut room it blooms and bears all year, again
+  `tub.ripens` days after each picking (`tub.gives` pieces; the «harvest» right). Which trees stand in a shut room only the server
   knows: the session's step looks at each every 2 seconds by `Rooms` and changes the record when one comes home or has been out for
   some five minutes. The tub is moved and taken up with its tree: the text goes with it through the bag. Drawn as the tub's model with the
   tree's, `tub_tree_<fruit><TubTrees.ENDS>.png` in the tubs' bundle, put into it (`VinesView.in_tub`). Tests: `tub_trees_test.gd`,
@@ -196,18 +196,18 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   the caret, switching the tab; [ui.md](../ui.md)). The test setting «Key log» («Debug», off by default) outputs
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
 - Paintings (backlog 2в item 10, decision 210, the bundle `tools/paintings`: canvases 8×8, 16×8, 8×16, 16×16, 32×16,
-  16×24, 32×24, 48×32, 32×48 and 64×40 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
+  16×24, 32×24, 48×32, 32×48 and 64×40 points) — things with `canvas.width`/`canvas.height` hung on a wall as a board is (`wall`; a canvas
   wider than a cell lies along the wall: `_backed` picks the turn with the most solid cells behind it), the
-  picture's bottom row at voxel level `canvas_at` of the model. The picture is the record's `text`
+  picture's bottom row at voxel level `canvas.at` of the model. The picture is the record's `text`
   (`src/shared/game/people/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen,
-  then `;` and the frame's letter when it is not the first of the item's `canvas_frames`; a point is 1 + 3 × the
+  then `;` and the frame's letter when it is not the first of the item's `canvas.frames`; a point is 1 + 3 × the
   dye's place + its shade, so at most `MOST_DYES` 21 dyes; `Picture.clean` reads it and writes it back, a letter
   that is no point, a dye there is not or a frame the canvas has not is bare or the first; `Placed.sign_text`
   hands a canvas's text to it). A dye paints in its `paint` shades (plain red, pink, yellow for a picture),
   else in its `dye` ones; the palette lies greys first, then the colours round the wheel. `Placed.paint` (the request `paint`, `Requests.PAINT_MAX`, paced) — by the right «build»; a portion of
   each dye the new picture paints with and the old one did not is taken from the bag (the user's picks 3А, 5А),
   a missing one is told (`[paint_needs_dye]`) and nothing changes; the canvas is placed anew as a sign is. A
-  canvas comes from the workbench painted with its `canvas_picture` (`Picture.made`, `Workshop._receive`; drawn in
+  canvas comes from the workbench painted with its `canvas.picture` (`Picture.made`, `Workshop._receive`; drawn in
   `tools/art/things/painting_art.gd` as letter grids, a letter a dye shade, redrawn in more detail 2026-12-18; written into the data by `tools/art/make_paintings.gd`; user 2026-12-16: cleared and
   painted anew at will). Taken down it keeps its picture in the bag like a sign's words (`Inventory.TEXT_MOST` holds the largest). A point
   is a voxel and a pixel of the world: `src/client/view/models/painting_model.gd` lays the picture on the linen's face
@@ -233,10 +233,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`Picture.untouched`: bare or as the workbench made it). On the wall `Placed.paint` lets its frame be changed and the photo wiped
   off, no new colour of its own come (`PaintWindow.photo`: the grid shown, the frames, the bin, «Сохранить»).
 - Woven rugs (backlog 2г item 25, the bundle `tools/woven_rugs` and the 2×2 `rug` of `tools/furniture`: rugs
-  16×16, 16×8, 24×16, 32×24 and a runner 32×8 points, cloth at the loom) — canvases with `canvas_fringe` and no `wall`:
+  16×16, 16×8, 24×16, 32×24 and a runner 32×8 points, cloth at the loom) — canvases with `canvas.fringe` and no `wall`:
   they lie on the floor (`Picture.lies`), the picture on the model's top face, row 0 at its north edge, and
   `PaintingModel` draws a fringe at their short ends instead of a frame. They come woven with a pattern
-  (`canvas_picture`, `tools/art/things/painting_art.gd`) and are painted as a canvas is. A bare rug's text is ";"
+  (`canvas.picture`, `tools/art/things/painting_art.gd`) and are painted as a canvas is. A bare rug's text is ";"
   (`Picture.clean`): a rug text with no ";" is an old rug's from before rugs were canvases (user's pick 5Б), "" or
   the dye a vat dyed it, and it gets its pattern with that dye for the pattern's first. In the build mode a rug
   tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
@@ -251,7 +251,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   out. Each step looks at a few of them (`_fall_tiles`): one whose floor is gone lies there to be picked up, its picture kept.
   A tile is a canvas whose picture is laid of pebbles (`Picture.is_mosaic`, items with `pebbles`), not of dyes: a handful a
   colour, the shade of each pebble goes by its place (`Picture.pebble_shade`), the text names the middle one. Its ready patterns
-  are `canvas_patterns` (`tools/art/things/mosaic_patterns.py`). In the build mode a tile held opens the menu, its first row the
+  are `canvas.patterns` (`tools/art/things/mosaic_patterns.py`). In the build mode a tile held opens the menu, its first row the
   pattern (`PaintWindow`); with anything but a tile in the hand it is plain floor, and out of the build mode a tap walks over it.
   The next tiles of the kind a player lays bare get the pattern they gave the last one, its pebbles taken from the bag
   (`Placed.floor_patterns`, not saved).
@@ -293,7 +293,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   ordinary one: a larger one of its kind takes its place, another kind's always does; its own model for the board, `<model>_mounted`
   (`tools/art/voxels/voxel_trophy_art.gd`), is stood up over the plate. A case or a frame for insects takes them as well (`Specimens.pinned`). Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
 - Aquariums (backlog 2ад line 9, decision 409, bundle `tools/aquarium`) — a thing with `tank` (how many fish it holds) keeps
-  them in its `top`, a place an id; `tank_most` is the heaviest kind let in (kg, 0 any), `tank_room` the box of the model the
+  them in its `top`, a place an id; `tank.most` is the heaviest kind let in (kg, 0 any), `tank.room` the box of the model the
   fish swim in, in its voxels [left, right, lowest, highest, back, front]. A tap (request `PIN_TAP` [cell], the same as a
   case's, paced, `Placed.tap_tank`, where the land lets the tapper build) with a fish in the hand lets one live fish in
   (`is_tank_fish`: a swimming catch of the group `fish`, so no crayfish; `Fishing.live_slot`: caught within `ALIVE_DAYS`, as
@@ -306,7 +306,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `aquariums-turn`, `aquariums-night` (`places.tank_room`).
 - Mirrors (the bundle `tools/mirrors`: bronze, an oval, and silver from two bars by a smith, glass from glass and planks,
   all at the workbench; user's picks 1А 2Б 3Г 4Б 5А, 2026-12-20) — an item with `mirror` [left, bottom, width, height] of
-  its glass in the model's voxels on its front face (`mirror_round` an oval, `mirror_tint` what the glass tints), hung
+  its glass in the model's voxels on its front face (`mirror.round` an oval, `mirror.tint` what the glass tints), hung
   on a wall like a canvas (`wall`; `Placed.is_mirror`). `src/client/view/models/wall_mirrors.gd` draws the player and the other
   players standing within `REACH` in front of a mirror near the view on its glass (at most `MOST`): a copy of the sprite
   with `shaders/sprite_wall_mirror.gdshader`, the frame of the way the figure faces turned back across the glass and
@@ -321,7 +321,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   client gets it in `YOU`, the others in `PERSON`. Shot flags `mirror-room`, `mirror-room-far`, `mirror-room-turn`
   (`places.mirror_room`), `mirror-window`, `mirror-window-nodye` (`mirror_window`).
 - The carved pole (the bundle `tools/carved_pole`, by hand of six logs, Chopping 9; user's picks 1Б 2А 3Б 4А, 2026-12-29) —
-  an item with `carvings` (the beasts to pick from), `carving_titles` (their names) and `carved_most`. What is cut on it is its
+  an item with `carvings` (the beasts to pick from), `carvings.titles` (their names) and `carvings.most`. What is cut on it is its
   text, as a sign's words are, so it goes with it into the bag, the chest and a save: the beasts from the lowest up and
   `|plain` for bare wood ("bear,owl|plain", "" the first beasts painted; `src/shared/game/people/carvings.gd`). The model is
   put together of parts, `<model>_foot`, `_<beast>` or `_<beast>_painted` and `_cap` (`src/client/view/models/pole_model.gd`,
@@ -347,7 +347,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `src/shared/game/people/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
   [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`
   item, its text the slot's (`Books.SEP` between cover's dye, author's number and name, title ≤ `TITLE_MOST`, the
-  text, the cover's Picture text of the book's `canvas_width` × `canvas_height`). The text is the writers' parts
+  text, the cover's Picture text of the book's `canvas.width` × `canvas.height`). The text is the writers' parts
   (`Books.PART`/`PART_MARK`: number, name, text; `parts_of`, at most `PARTS_MOST`, `BODY_MOST` letters in all):
   whoever holds the book writes and changes only their own part, added at the end; the author (who wrote it first)
   alone names it, draws and recolours its cover (free, as a painting's frame) and takes others' parts away. A new
@@ -375,8 +375,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   used up; nothing else is paid (`Books.copy`, requests `book_copy` [slot] and `book_copy_shelf` [cell, place], paced;
   on a shelf anyone near may, it stays there; `Placed.copy_book`).
 - Notes of one's own (backlog 2о item 4, `src/shared/game/people/notes.gd`, `src/client/ui/things/own_note_window.gd`): a blank note
-  (`note_to`, two by hand of a paper and a charcoal) is written in its window (request `note_write` [slot, words],
-  paced): up to `note_letters` letters in `note_lines` lines, signed with the writer's number and name by itself; it
+  (`note.to`, two by hand of a paper and a charcoal) is written in its window (request `note_write` [slot, words],
+  paced): up to `note.letters` letters in `note.lines` lines, signed with the writer's number and name by itself; it
   becomes the `note` item, its text `by␞author␞words` (`Notes.make`). Only its writer changes it; anyone reads it (in
   the bag «Читать», the narrow button beside it hangs it). Dropped, it keeps its text, glints (`glint`) and is never
   picked up by the feet or with a thing tapped beside it (`ActionsGather.pick_up_near`, `pick_up`): a tap opens it,
@@ -385,10 +385,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Снять» by whoever may build there and by its writer even on another's land (`Placed.take_up`). It lies rolled up
   (`model`) and hangs flat (`placed_model`: `VoxelProps.prop` and the boxes read that model). Shots `notes-*`.
 - Boards for notes (backlog 2о item 9, the "Notes" bundle: `tools:note_board` on two posts, `tools:wall_note_board` on a
-  wall): an item with `note_spots` (x, y, width, height of each sheet on the model, at depth `note_front`) keeps a note's
+  wall): an item with `note.spots` (x, y, width, height of each sheet on the model, at depth `note.front`) keeps a note's
   text a place in its record as `notes` ("" an empty place, so the rest stay where they hang). Requests `note_pin` [cell,
   slot] and `note_unpin` [cell, place], paced (`Placed.pin_note`, `unpin_note`): whoever may build there pins any written
-  note while there is room, a passer-by on another's land only their own, `note_each` at once (`Placed.notes_left`); a
+  note while there is room, a passer-by on another's land only their own, `note.each` at once (`Placed.notes_left`); a
   note is taken off by its writer and by whoever may build there. The sheets are drawn into the board's model by
   `Props._with_notes` (a model a set of places); a tap opens `src/client/ui/things/note_board_window.gd`, a note there
   `own_note_window.gd` (`on_board`). Tests: `signs_test` `_test_note_board`, `security_test`; shots `note-board*`.
@@ -440,18 +440,18 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
 
 Beehives (backlog 2в.11, bundle `plants/beekeeping`): a store whose item has `hive` is indexed in `Placed.hives`
 and grown by `src/shared/game/beasts/hives.gd`, a step of the session every `Hives.EVERY` seconds. An empty hive takes
-a swarm (`hive_bees`, the colony item put into it) in spring and summer with the chance `1 − exp(−days /
-hive_settle)` while the bloom around it is at least `hive_bloom`; a settled one adds `hive` combs (`hive_comb`) a
-day times the bloom and the season (`SEASON_BLOOM`) up to `hive_holds`, the part of a comb kept in the thing's
+a swarm (`hive.bees`, the colony item put into it) in spring and summer with the chance `1 − exp(−days /
+hive.settle)` while the bloom around it is at least `hive.bloom`; a settled one adds `hive.days` combs (`hive.comb`) a
+day times the bloom and the season (`SEASON_BLOOM`) up to `hive.holds`, the part of a comb kept in the thing's
 `honey` (saved). The bloom (`bloom`, saved) is the `nectar` of flowering plants (`Grass.plants_on`) and blooming
-trees within `hive_reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and anew each `BLOOM_DAYS`. Opening a
+trees within `hive.reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and anew each `BLOOM_DAYS`. Opening a
 settled hive (`Requests._bag`) calls `Hives.disturb`: outside winter, without a `calms_bees` item in the hands (a
-light only lit), it stings with `hive_sting`: a wound and the illness `hive_stung`, once in `STING_GAP` seconds.
-The bees of a settled hive pollinate what grows within its `hive_reach` (backlog 2и.6): each look
+light only lit), it stings with `hive.sting`: a wound and the illness `hive.stung`, once in `STING_GAP` seconds.
+The bees of a settled hive pollinate what grows within its `hive.reach` (backlog 2и.6): each look
 (`Hives.index_pollen`) lists the settled hives by the chunks their reach comes into, and `Hives.pollen_at(col)` (through
-`ActionsGather.pollen_at`, the session sets `actions.hives`) gives the most `hive_crop` and `hive_fruit` of the hives
-reaching a column. `ActionsFarm.reap` gives `hive_crop` more of a bed's harvest (0.25 in both hives); a fruit
-shaken off a tree (`_from_tree`) or fallen by itself (`drop_fruit`) comes with `hive_fruit` (0.5) of a fruit more
+`ActionsGather.pollen_at`, the session sets `actions.hives`) gives the most `hive.crop` and `hive.fruit` of the hives
+reaching a column. `ActionsFarm.reap` gives `hive.crop` more of a bed's harvest (0.25 in both hives); a fruit
+shaken off a tree (`_from_tree`) or fallen by itself (`drop_fruit`) comes with `hive.fruit` (0.5) of a fruit more
 (`pollen_more`), not counted off the tree, so the fruit the client draws on the crown stays right.
 The client draws bees round settled hives near the player by day (`src/client/game/bees.gd`, owned by `Props`:
 a slow cloud at the entrance, a few flying to flowers on 20-second trips in steady colours, timed by the game's

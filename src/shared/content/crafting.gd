@@ -79,7 +79,7 @@ static func put_ins() -> Array:
 	var out := []
 	var fermenting: Array = Items.IDS.duplicate()
 	fermenting = fermenting.filter(func(id: String) -> bool:
-		return Items.get_item(id).get("ferments", {}).get("to", "") != "" and float(Items.get_item(id).get("ferments", 0.0)) > 0.0)
+		return Items.get_item(id).get("ferments", {}).get("to", "") != "" and float(Items.get_item(id).get("ferments", {}).get("days", 0.0)) > 0.0)
 	# (Those for large beasts after the others: a food's recipe for the trap it was first for keeps its name.)
 	var stores: Array = []
 	for large in [false, true]:

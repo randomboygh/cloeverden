@@ -8,6 +8,16 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   - `content_schema.gd` — `SCHEMAS` of all kinds (the fields of each in its own file, `src/shared/content/schema/<kind>_schema.gd`), the common fields `COMMON` (the dictionary of links
     `RELATIONS` and actions `ACTIONS` is in `content_links.gd`, which the game does not load), `MOD_SCHEMA`, `BUNDLE_SCHEMA`; `schema`, `refs` / `target` / `named`
     (a kind's reference fields and what a record names by them), `qualify`.
+    **Groups of fields** (2027-01-01): a mechanic of three item fields or more is one field of type `group`
+    (`hive: {days: 0.5, reach: 8}`; 35 groups, `schema/items_schema.gd`), a record keeps it as a dictionary: the code
+    reads `item.hive.reach`. A group the record does not write is one dictionary of the defaults for all the records,
+    read only. Whatever goes over the fields one by one (references, `content_ways.gd` `LINKS`, the graph, the editor)
+    names them with a dot, `hive.reach`: `fields(kind)`, `value(record, key)`, `put_value`, `default_of`. Every field of a
+    group has a `default` and its flat name of before, `old`: a mod that still writes `hive_reach: 8` or `hive: 0.5` (the
+    field that had the group's name), in a record or in a patch, is read the same (`grouped`); the editor's phrases keep the old name too
+    (`[field.items.hive_reach]`). A new mechanic of three fields gets a group; a new field of a group gets an `old` too, `<group>_<field>`.
+    Code asks `item.get("hive", {}).get("days", 0.0)` only where the item may be none: `item.get("hive")` alone is
+    a dictionary, true for every item.
   - `content_fields.gd` — reading a YAML file (from the build's cache `PARSED` or by parsing), checking a
     record's fields against the schema and conversion into the engine's types (`_check_fields`, `_convert`),
     `problems`.

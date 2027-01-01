@@ -1491,7 +1491,7 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 	_batch.disabled = shop.why_not(r) != ""
 	var days: float = shop.left_days(r, {}, n)
 	var wait := StationWork.wait(game, r.at, days)
-	var burns: bool = Items.get_item(r.at).fire
+	var burns: bool = Items.get_item(r.at).fire.here
 	if Items.quick(r.at):
 		_batch.tooltip_text = Lang.f("[lay_a_slot_on_the_fire]", [wait])
 		return [[UiStyle.icon("clock"), wait, false, Lang.t("[cooks_itself_hint]")]]

@@ -117,16 +117,16 @@ func _test_swim() -> void:
 	for id: String in [TANK, BOWL, LARGE]:
 		var item := Items.get_item(id)
 		var room: Array = item.tank.room
-		for slot in int(item.tank):
+		for slot in int(item.tank.holds):
 			for wide in [10, 12, 14, 18]:
 				if wide > room[1] - room[0] + 1:
 					continue
 				var ways := {}
 				var jump := 0.0
 				var out := false
-				var was: Vector3 = Aquariums.swim(room, slot, item.tank, wide, 3.0, 0.3, 0.0)[0]
+				var was: Vector3 = Aquariums.swim(room, slot, item.tank.holds, wide, 3.0, 0.3, 0.0)[0]
 				for i in 1200:
-					var s: Array = Aquariums.swim(room, slot, item.tank, wide, 3.0, 0.3, i / 20.0)
+					var s: Array = Aquariums.swim(room, slot, item.tank.holds, wide, 3.0, 0.3, i / 20.0)
 					var at: Vector3 = s[0]
 					ways[s[1]] = true
 					jump = maxf(jump, at.distance_to(was))

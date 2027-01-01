@@ -1152,7 +1152,7 @@ func _test_sown_wild() -> void:
 			continue
 		if p.gives.keys().any(func(item: String) -> bool: return float(Items.get_item(item).get("climbs", 0.0)) > 0.0):
 			continue  # ivy is planted by its cuttings, at a wall
-		if p.gives.keys().any(func(item: String) -> bool: return Items.get_item(item).get("vine", "") != ""):
+		if p.gives.keys().any(func(item: String) -> bool: return Items.get_item(item).get("vine", {}).get("makes", "") != ""):
 			continue  # so is the wild vine, at a trellis
 		if p.gives.keys().any(func(item: String) -> bool: return float(Items.get_item(item).get("tub", {}).get("grows", 0.0)) > 0.0):
 			continue  # and the wild lemon by its seeds, in a tub

@@ -1646,7 +1646,7 @@ func _test_requests_bell() -> void:
 		if msg.size() == 2 and msg[0] == Protocol.RANG:
 			told.append(msg[1])
 	_check(told.size() == 1 and told[0][0] == p[0].placed.center(bell) and told[0][2] == 60.0,
-		"its ringer hears it and sees it on the minimap for its bell_call: %s" % [told])
+		"its ringer hears it and sees it on the minimap for its bell.call: %s" % [told])
 	_check(req._rule(Protocol.PROP_RING, [bell.cell]) == false, "not again while it still sounds")
 	_check(req.SPARING.has(Protocol.PROP_RING), "bells rung over and over are spared, told far")
 
@@ -1748,7 +1748,7 @@ func _test_requests_music() -> void:
 	a.hands = ["tools:drum", ""]
 	_check(req._rule(Protocol.PLAY_NOTE, [-1, true]) == false and req._rule(Protocol.PLAY_NOTE, [25, true]) == false
 		and req._rule(Protocol.PLAY_NOTE, [24, true]) == true and req._rule(Protocol.PLAY_NOTE, [24, false]) == true,
-		"a drum keeps to its own keys (note_lowest, note_highest)")
+		"a drum keeps to its own keys (lowest, highest)")
 	a.inventory.remove("tools:drum", 1)
 	a.hands = ["tools:pipe", ""]
 	req._sparing_times.clear()

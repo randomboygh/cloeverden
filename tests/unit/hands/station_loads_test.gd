@@ -40,7 +40,7 @@ func run() -> void:
 ## the workshop].
 func _by(item: String, who) -> Array:
 	var placed := _placed(_flat(48))
-	var e := placed.put(item, Vector3i(20, 1, 20), {"fuel": 3000.0} if Items.get_item(item).fire else {})
+	var e := placed.put(item, Vector3i(20, 1, 20), {"fuel": 3000.0} if Items.get_item(item).fire.here else {})
 	who.position = Placed.center(e) + Vector3(0.0, 0.0, 1.0)
 	return [placed, e, Workshop.new(who, placed, Rules.new())]
 

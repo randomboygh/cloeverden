@@ -20,7 +20,7 @@ const CELL := WorldData.CELL
 
 ## Whether item `id` is a rope with a hook.
 static func is_rope_item(id: String) -> bool:
-	return id != "" and int(Items.get_item(id).get("rope", 0)) > 0
+	return id != "" and int(Items.get_item(id).get("rope", {}).get("length", 0)) > 0
 
 
 ## The rope `who` holds in the hand in use and has in the bag, "" for none.
@@ -34,7 +34,7 @@ static func held_rope(who) -> String:
 ## cell its hook lies in, on the cliff's top}; or {"why": the player's text} when it cannot be thrown there.
 static func spot(world, feet: Vector3, aim: Vector3i, id: String) -> Dictionary:
 	var item := Items.get_item(id)
-	var length := int(item.get("rope", 0))
+	var length := int(item.get("rope", {}).get("length", 0))
 	var reach := float(item.get("rope", {}).get("reach", 3.0))
 	var f := Vector3i((feet / CELL).floor())
 	if length <= 0:

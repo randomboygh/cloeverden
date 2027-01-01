@@ -305,7 +305,7 @@ func _test_ivory() -> void:
 	_check(Items.with_tool("knife") == "tools:flint_knife" and Items.with_tool("axe") == "tools:stone_axe",
 		"a recipe asking for a knife shows the simplest one: %s, %s" % [Items.with_tool("knife"), Items.with_tool("axe")])
 	var flute := Items.get_item("tools:ivory_flute")
-	_check(flute.instrument == "pipe" and flute.instrument.sound != Items.get_item("tools:pipe").instrument.sound
+	_check(flute.instrument.kind == "pipe" and flute.instrument.sound != Items.get_item("tools:pipe").instrument.sound
 		and FileAccess.file_exists("res://content/tools/ivory/sounds/%s_1.wav" % flute.instrument.sound), "the flute plays the pipe's part with a voice of its own")
 
 

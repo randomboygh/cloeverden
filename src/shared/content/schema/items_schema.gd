@@ -39,10 +39,10 @@ const FIELDS := {
 	# A dish (cooked, dried, salted, a jam, a bread; not a raw find nor a drink): different
 	# ones eaten within a game day make a hearty table (Vitals.eat_dish, backlog 2n item 5).
 	"dish": {"type": "bool", "default": false},
-	# Cooking out of anything (Dishes): an item with a `pot` kind goes into a pot over the fire, `pot_amount` of them
-	# at once, as filling as `pot_food` each (0: as its `food`). An item with `pot_dish` is what a pot makes of them: the
-	# first by `pot_rank` whose kinds `pot_has` and tastes `pot_tastes` are all in it, `pot_bowls` of it in `pot_time`
-	# seconds at `pot_at` with a tool `pot` and `pot_water`, from level `pot_level` of cooking on; it is `pot_share`
+	# Cooking out of anything (Dishes): an item with a `pot` kind goes into a pot over the fire, `pot.amount` of them
+	# at once, as filling as `pot.food` each (0: as its `food`). An item with `meal.made` is what a pot makes of them: the
+	# first by `meal.rank` whose kinds `meal.has` and tastes `meal.tastes` are all in it, `meal.bowls` of it in `meal.time`
+	# seconds at `meal.at` with a tool `pot` and `meal.water`, from level `meal.level` of cooking on; it is `meal.share`
 	# times as filling as what went in says, and its `warms` and `drink` are what the kinds add to. Its own `food` is
 	# that of a bowl nobody knows the products of.
 	"pot": {"type": "group", "fields": {
@@ -68,9 +68,9 @@ const FIELDS := {
 	}},
 	# A drink that makes one a little drunk: each one drunk adds this much (Vitals.drink_strong;
 	# past a few the walk sways for a while). Fermenting (the "Fermenting" bundle): set in a
-	# store with `brews` (a fermenting barrel), it turns into `ferments_to` after `ferments`
+	# store with `brews` (a fermenting barrel), it turns into `ferments.to` after `ferments.days`
 	# game days there (Inventory.ferment); elsewhere it waits, and spoils as food. One that names
-	# its store in `ferments_in` (a young cheese its press) ripens there alone, and a store that is
+	# its store in `ferments.inside` (a young cheese its press) ripens there alone, and a store that is
 	# `brews_picky` works on nothing but what names it (Items.ferments_at), as a snare is picky.
 	"strong": {"type": "float", "min": 0.0, "max": 5.0, "default": 0.0},
 	"ferments": {"type": "group", "fields": {
@@ -135,7 +135,7 @@ const FIELDS := {
 		"power": {"type": "int", "old": "shot_power", "min": 0, "max": 20, "default": 0},
 		"spent": {"type": "ref:items", "old": "spent", "default": "", "rel": "becomes"},
 		# A thing thrown for fun (a snowball): it breaks up into bits of this material where it meets something, hurts no
-		# one and leaves nothing lying there; another player hit is wet by `hit_wets` (0..1) and loses `hit_chills` of the
+		# one and leaves nothing lying there; another player hit is wet by `shot.wets` (0..1) and loses `shot.chills` of the
 		# body's warmth, never past what a game may do to them (Character.pelted).
 		"bursts": {"type": "ref:materials", "old": "bursts", "soft": true, "default": "", "rel": "becomes"},
 		"wets": {"type": "float", "old": "hit_wets", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -192,10 +192,10 @@ const FIELDS := {
 	"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 	"fire": {"type": "group", "fields": {
 		"here": {"type": "bool", "old": "fire", "default": false},
-		# A fire (`fire`) burns on fuel: it holds at most `fuel_max` seconds of burning and
-		# a new one is set down with `fuel_start` of them (`fuel_max` 0 burns for ever;
-		# `fuel_start` 0 is set down cold, a fireplace). Fuel (`fuel`) lights a fire and
-		# feeds it `fuel_time` seconds. A fire with `hot_fuel` (a forge, a bloomery) burns only
+		# A fire (`fire`) burns on fuel: it holds at most `fire.most` seconds of burning and
+		# a new one is set down with `fire.start` of them (`fire.most` 0 burns for ever;
+		# `fire.start` 0 is set down cold, a fireplace). Fuel (`fuel`) lights a fire and
+		# feeds it `fuel_time` seconds. A fire with `fire.hot` (a forge, a bloomery) burns only
 		# hot fuel (`hot`: charcoal); while no loaded item is hot, any fuel (Items.feeds).
 		"most": {"type": "float", "old": "fuel_max", "min": 0.0, "default": 0.0},
 		"start": {"type": "float", "old": "fuel_start", "min": 0.0, "default": 0.0},
@@ -215,7 +215,7 @@ const FIELDS := {
 	# is not the craft (the forge, the bloomery, the anvil: smith; Crafting.work_role).
 	"skill": {"type": "enum", "values": ["", "craft", "smith"], "default": ""},
 	# Bellows: set down beside a station it names (BLOW_REACH, Placed.blower_of), what is made
-	# there takes `blow_pace` times less time and its fire burns its fuel at `blow_fuel` of the pace.
+	# there takes `bellows.pace` times less time and its fire burns its fuel at `bellows.fuel` of the pace.
 	"bellows": {"type": "group", "fields": {
 		"stations": {"type": "list", "old": "blows", "of": "ref:items", "default": [], "rel": "blows"},
 		"pace": {"type": "float", "old": "blow_pace", "min": 1.0, "max": 4.0, "default": 1.0},
@@ -272,8 +272,8 @@ const FIELDS := {
 	# pieces on it is drawn as the next model, `models/<model>_2.png`, `_3`, … (Props.heap_look).
 	"heap_models": {"type": "list", "of": "int", "min": 2, "default": []},
 	# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
-	# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
-	# its picture's bottom row at voxel level `canvas_at` of its model.
+	# shades, a point a voxel (Picture, Placed.paint): `canvas.width` × `canvas.height` points,
+	# its picture's bottom row at voxel level `canvas.at` of its model.
 	"canvas": {"type": "group", "fields": {
 		"width": {"type": "int", "old": "canvas_width", "min": 0, "max": 64, "default": 0},
 		"height": {"type": "int", "old": "canvas_height", "min": 0, "max": 64, "default": 0},
@@ -293,7 +293,7 @@ const FIELDS := {
 	"photo_needs": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "consumes"},
 	# A mosaic tile (backlog 2ад item 6): a canvas laid into the floor, flush with it (Placed.ON_FLOOR): its cells are the
 	# solid cells of the floor, things stand on it. Its picture is laid of pebbles (`pebbles`), not of dyes;
-	# `canvas_patterns` are the pictures its window offers ready (tools/art/make_mosaics.gd writes them).
+	# `canvas.patterns` are the pictures its window offers ready (tools/art/make_mosaics.gd writes them).
 	"mosaic": {"type": "bool", "default": false},
 	# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
 	# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
@@ -307,7 +307,7 @@ const FIELDS := {
 	"bare_model": {"type": "string", "default": ""},
 	"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 	# Books of one's own (backlog 2г item 27, Books): a blank book is written into the item its `writes_to`
-	# names, a written book has `book` (its text a slot's, a page of `canvas_width` × `canvas_height` points
+	# names, a written book has `book` (its text a slot's, a page of `canvas.width` × `canvas.height` points
 	# drawn on) and `cover`, the three colours of its picture its cover's dye repaints (as `cloth` does on a
 	# thing that can be dyed). A bookcase holds a book on each spot of `book_spots`, four numbers a spot:
 	# x, y (the lowest voxel) and z (the front) of its spine in the unturned model, and its height in voxels.
@@ -329,15 +329,15 @@ const FIELDS := {
 	"statue_longer": {"type": "list", "of": "ref:items", "default": [], "rel": "becomes"},
 	"note": {"type": "group", "fields": {
 		"here": {"type": "bool", "old": "note", "default": false},
-		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
-		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
-		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
+		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note.to`,
+		# a written note has `note` (its words and writer a slot's text), at most `note.letters` letters in
+		# `note.lines` lines; written, it is read by anyone, changed only by its writer.
 		"to": {"type": "ref:items", "old": "note_to", "default": "", "rel": "becomes"},
 		# How many notes of their own one who may not build there hangs on the board at once (0: as many as fit).
 		"each": {"type": "int", "old": "note_each", "min": 0, "max": 64, "default": 0},
 		"front": {"type": "int", "old": "note_front", "min": 0, "max": 31, "default": 0},
 		# A notice board for anyone's notes (backlog 2о item 9, Placed.pin_note): a place for each four numbers of
-		# `note_spots`: x, y (the lowest voxel), width and height in voxels of a sheet on the unturned model, `note_front`
+		# `note.spots`: x, y (the lowest voxel), width and height in voxels of a sheet on the unturned model, `note.front`
 		# its z.
 		"spots": {"type": "list", "old": "note_spots", "of": "int", "min": 0, "max": 31, "default": []},
 		"letters": {"type": "int", "old": "note_letters", "min": 20, "max": 600, "default": 300},
@@ -384,7 +384,7 @@ const FIELDS := {
 	# What is played for at cards: one of it is one chip (CardGames.chip, the first item with 1).
 	"chip": {"type": "int", "min": 0, "max": 1, "default": 0},
 	# A music box (`on_table`, MusicBoxes): wound up, it plays its melody once, this one until a player puts one of
-	# their own in, its notes `box_sound` (moved `note_octave` octaves, as an instrument's); while it plays it is drawn
+	# their own in, its notes `box_sound` (moved `instrument.octave` octaves, as an instrument's); while it plays it is drawn
 	# as its model's form `_open`, the form `_turns` turning over it.
 	"music_box": {"type": "ref:melodies", "default": "", "rel": "requires"},
 	"box_sound": {"type": "sound", "default": ""},
@@ -393,12 +393,12 @@ const FIELDS := {
 	"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 	# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a
 	# tool of class `net`); held, the action button lets it go, and a tap on a case (`pins`) pins it there.
-	# `insect_of` names the creature the net catches as it (its id, "animals:butterfly"), in its tint
-	# `insect_tint` (-1 any); else `insect_in` where a sweep of the net may find it ("grass": tall grass or a
-	# flower in front, "flowers": a flower, "water": over water), in `insect_seasons` ([] all year), by
-	# `insect_time` ("day", "night", "any"), at each sweep with the chance `insect_chance`.
+	# `insect.of` names the creature the net catches as it (its id, "animals:butterfly"), in its tint
+	# `insect.tint` (-1 any); else `insect.where` where a sweep of the net may find it ("grass": tall grass or a
+	# flower in front, "flowers": a flower, "water": over water), in `insect.seasons` ([] all year), by
+	# `insect.time` ("day", "night", "any"), at each sweep with the chance `insect.chance`.
 	"insect": {"type": "group", "fields": {
-		"here": {"type": "bool", "old": "insect", "default": false, "way": {"via": "net", "from": "creatures.@insect_of", "tool": "net"}},
+		"here": {"type": "bool", "old": "insect", "default": false, "way": {"via": "net", "from": "creatures.@insect.of", "tool": "net"}},
 		"of": {"type": "string", "old": "insect_of", "default": ""},
 		"tint": {"type": "int", "old": "insect_tint", "min": -1, "max": 15, "default": -1},
 		"where": {"type": "enum", "old": "insect_in", "values": ["none", "grass", "flowers", "water"], "default": "none"},
@@ -423,7 +423,7 @@ const FIELDS := {
 	"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
 	"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 	"trophy_board": {"type": "bool", "default": false},
-	# An aquarium (Placed.tap_tank): `tank` live fish, none heavier than `tank_most` kg (0 any), swim in `tank_room`, voxels
+	# An aquarium (Placed.tap_tank): `tank.holds` live fish, none heavier than `tank.most` kg (0 any), swim in `tank.room`, voxels
 	# of its model: [left, right, lowest, highest, back, front] (docs/systems/crafting/placed.md «Aquariums»).
 	"tank": {"type": "group", "fields": {
 		"holds": {"type": "int", "old": "tank", "min": 0, "max": 6, "default": 0},
@@ -432,7 +432,7 @@ const FIELDS := {
 	}},
 	# A mirror hung on a wall (`wall`): the glass on its model's front face, in voxels [left, bottom, width,
 	# height]; a figure in front of it is seen there (WallMirrors), a tap opens the mirror's window (Looks.MIRROR).
-	# `mirror_round`: an oval glass; `mirror_tint`: the colour the glass tints what it shows.
+	# `mirror.round`: an oval glass; `mirror.tint`: the colour the glass tints what it shows.
 	"mirror": {"type": "group", "fields": {
 		"frame": {"type": "list", "old": "mirror", "of": "int", "len": 4, "min": 0, "max": 32, "default": []},
 		"round": {"type": "bool", "old": "mirror_round", "default": false},
@@ -521,7 +521,7 @@ const FIELDS := {
 		"flower": {"type": "color", "old": "hedge_flower", "default": null},
 		"gives": {"type": "ref:items", "old": "hedge_gives", "default": "", "rel": "drops", "via": "gather"},
 	}},
-	# A tub for a little fruit tree (TubTrees). The seed planted in it names in `tub_fruit` its fruit; the fruit says in how many
+	# A tub for a little fruit tree (TubTrees). The seed planted in it names in `tub.fruit` its fruit; the fruit says in how many
 	# days of the game its tree grows up (0: no tree of a tub) and bears again once picked, how many it gives (from, to) and
 	# whether it keeps its leaves all year. The trees' models are the tub's bundle's, `tub_tree_<fruit><TubTrees.ENDS>`.
 	"tub": {"type": "group", "fields": {
@@ -610,9 +610,9 @@ const FIELDS := {
 	"catch_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 	# A gold pan (a tool of class `pan`, backlog 2г item 31): held over a river, the action button washes the
 	# bed's sand in it (WorldActions.pan_wash); each wash finds each item of `pans` by its chance (more with
-	# Digging's `yield`). `pan_lode` (one of `pans`) is the river's rare find: its chance doubles where the
-	# water stands `pan_rise` cells over the sea, halves at the sea's level, and a stretch of river
-	# (ActionsWater.PAN_STRETCH cells square) gives no more than `pan_spot` of it a game day.
+	# Digging's `yield`). `pan.lode` (one of `pan.finds`) is the river's rare find: its chance doubles where the
+	# water stands `pan.rise` cells over the sea, halves at the sea's level, and a stretch of river
+	# (ActionsWater.PAN_STRETCH cells square) gives no more than `pan.spot` of it a game day.
 	"pan": {"type": "group", "fields": {
 		"finds": {"type": "shares", "old": "pans", "of": "ref:items", "soft": true, "default": {}, "rel": "produces"},
 		"lode": {"type": "ref:items", "old": "pan_lode", "soft": true, "default": "", "rel": "produces"},
@@ -643,13 +643,13 @@ const FIELDS := {
 	# it moored; it goes back into the bag only empty (ActionsBoat.take_vessel).
 	"cargo": {"type": "group", "fields": {
 		"places": {"type": "int", "old": "cargo", "min": 0, "max": 32, "default": 0},
-		# What it carries slows it (Character.cargo_slow): by `cargo_slow` of its pace at
-		# `cargo_full` kg and past it, in even steps below.
+		# What it carries slows it (Character.cargo_slow): by `cargo.slow` of its pace at
+		# `cargo.full` kg and past it, in even steps below.
 		"full": {"type": "float", "old": "cargo_full", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"slow": {"type": "float", "old": "cargo_slow", "min": 0.0, "max": 0.9, "default": 0.0},
 	}},
 	# Put on a tame animal that is ridden (a creature's `rides`, Riding): a `saddle` lets one ride it, saddlebags on a
-	# saddled one hold `pack_slots` slots of things, which slow its gallop by `cargo_slow` at `cargo_full` kg. A `cart`
+	# saddled one hold `pack_slots` slots of things, which slow its gallop by `cargo.slow` at `cargo.full` kg. A `cart`
 	# is drawn by one that `draws`: it holds `pack_slots` slots too, and one who sits on it drives.
 	"saddle": {"type": "bool", "default": false},
 	"pack_slots": {"type": "int", "min": 0, "max": 48, "default": 0},
@@ -673,9 +673,9 @@ const FIELDS := {
 	"in_water": {"type": "bool", "default": false},
 	# A fish trap (ActionsTame.step_fish_traps, backlog 2b.13): set down in water, it calls
 	# the fish (swimmers with a `catch`) from this many cells, and one that swims into it
-	# stays in it as its `catch`, `fish_holds` at most. With `fish_bait` in it a fish comes
+	# stays in it as its `catch`, `fish_trap.holds` at most. With `fish_trap.bait` in it a fish comes
 	# FISH_LURE of the times, without FISH_BARE (one bait eaten a fish); far from every
-	# player one of the fish of the water's biome is caught on average once in `fish_days`
+	# player one of the fish of the water's biome is caught on average once in `fish_trap.days`
 	# days with bait, FISH_BARE_DAYS times as long without.
 	"fish_trap": {"type": "group", "fields": {
 		"chance": {"type": "float", "old": "fish_trap", "min": 0.0, "default": 0.0},
@@ -684,9 +684,9 @@ const FIELDS := {
 		"bait": {"type": "ref:items", "old": "fish_bait", "soft": true, "default": "", "rel": "consumes"},
 	}},
 	# A crayfish trap (ActionsTame.step_night_traps, backlog 2г.17): set down in fresh water (never the
-	# sea's), its `night_catch` crawls into it in the dark hours by itself, on average `night_mean` in a
-	# whole night with one of `night_bait` in it (one eaten a catch), `night_bare` of that without;
-	# `night_holds` at most. Frozen over, it catches nothing.
+	# sea's), its `night_catch.item` crawls into it in the dark hours by itself, on average `night_catch.mean` in a
+	# whole night with one of `night_catch.bait` in it (one eaten a catch), `night_catch.bare` of that without;
+	# `night_catch.holds` at most. Frozen over, it catches nothing.
 	"night_catch": {"type": "group", "fields": {
 		"item": {"type": "ref:items", "old": "night_catch", "soft": true, "default": "", "rel": "produces", "via": "trap"},
 		"mean": {"type": "float", "old": "night_mean", "min": 0.0, "default": 2.0},
@@ -695,11 +695,11 @@ const FIELDS := {
 		"bait": {"type": "list", "old": "night_bait", "of": "ref:items", "soft": true, "default": [], "rel": "consumes"},
 	}},
 	# A beehive (Hives, backlog 2в.11): a store set down that bees settle in by themselves in spring and
-	# summer (its `hive_bees` put in a slot) on average in `hive_settle` days, where the flowers round it
-	# within `hive_reach` cells (plants' and trees' `nectar`) come to at least `hive_bloom` of the full
-	# bloom; settled, it fills with `hive_comb` at `hive` a day in full bloom in spring and summer (a share
-	# of it in autumn, none in winter), `hive_holds` at most. Opened in a warm season without something that
-	# `calms_bees` in the hand, the bees sting one at `hive_sting` of the times (the illness `hive_stung`).
+	# summer (its `hive.bees` put in a slot) on average in `hive.settle` days, where the flowers round it
+	# within `hive.reach` cells (plants' and trees' `nectar`) come to at least `hive.bloom` of the full
+	# bloom; settled, it fills with `hive.comb` at `hive.days` a day in full bloom in spring and summer (a share
+	# of it in autumn, none in winter), `hive.holds` at most. Opened in a warm season without something that
+	# `calms_bees` in the hand, the bees sting one at `hive.sting` of the times (the illness `hive.stung`).
 	"hive": {"type": "group", "fields": {
 		"days": {"type": "float", "old": "hive", "min": 0.0, "default": 0.0},
 		"holds": {"type": "int", "old": "hive_holds", "min": 1, "default": 4},
@@ -710,17 +710,17 @@ const FIELDS := {
 		"bees": {"type": "ref:items", "old": "hive_bees", "soft": true, "default": "", "rel": "produces"},
 		"sting": {"type": "float", "old": "hive_sting", "min": 0.0, "max": 1.0, "default": 0.0},
 		"stung": {"type": "ref:illnesses", "old": "hive_stung", "soft": true, "default": "", "rel": "produces"},
-		# Settled, its bees pollinate what grows within `hive_reach`: a bed reaped there gives `hive_crop` more of
-		# its harvest, a fruit tree `hive_fruit` more of each fruit shaken or fallen off it (shares, 0.25 a quarter).
+		# Settled, its bees pollinate what grows within `hive.reach`: a bed reaped there gives `hive.crop` more of
+		# its harvest, a fruit tree `hive.fruit` more of each fruit shaken or fallen off it (shares, 0.25 a quarter).
 		"crop": {"type": "float", "old": "hive_crop", "min": 0.0, "max": 4.0, "default": 0.0},
 		"fruit": {"type": "float", "old": "hive_fruit", "min": 0.0, "max": 4.0, "default": 0.0},
 	}},
 	# Held in the hand, it keeps the bees of a hive opened from stinging (a smoker, a burning torch).
 	"calms_bees": {"type": "bool", "default": false},
 	# A wasp nest (Wasps, backlog 2г.2): the chance a shake of a tree in leaf outside winter drops it
-	# instead of nothing (ActionsGather._from_tree); fallen, its swarm is out `swarm_time` seconds, chasing
-	# the nearest one near the nest and stinging one it reaches once in `swarm_gap` seconds: `swarm_hurt`
-	# health and the illness `swarm_stung`.
+	# instead of nothing (ActionsGather._from_tree); fallen, its swarm is out `swarm.time` seconds, chasing
+	# the nearest one near the nest and stinging one it reaches once in `swarm.gap` seconds: `swarm.hurt`
+	# health and the illness `swarm.stung`.
 	"shaken_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0, "way": {"via": "gather", "from": "trees.leaves:broad", "act": "gather"}},
 	"swarm": {"type": "group", "fields": {
 		"time": {"type": "float", "old": "swarm_time", "min": 0.0, "default": 0.0},
@@ -786,9 +786,9 @@ const FIELDS := {
 		# the last minute shows, dotted).
 		"trail": {"type": "float", "old": "compass_trail", "min": 0.0, "max": 1800.0, "default": 600.0},
 	}},
-	# Set down, or on a table (`on_table`), a touch rings it with `bell_sound` (a bell, Placed.ring, tap_top): every
+	# Set down, or on a table (`on_table`), a touch rings it with `bell.sound` (a bell, Placed.ring, tap_top): every
 	# player within this many cells hears it, the farther the quieter, and the ringer and their team see where it rang
-	# at the edge of the minimap for `bell_call` seconds.
+	# at the edge of the minimap for `bell.call` seconds.
 	"bell": {"type": "group", "fields": {
 		"reach": {"type": "float", "old": "bell_reach", "min": 0.0, "default": 0.0},
 		"sound": {"type": "sound", "old": "bell_sound", "default": ""},
@@ -796,11 +796,11 @@ const FIELDS := {
 	}},
 	# A musical instrument (decision 210, Music): held, «Play» opens the music window. `instrument` is the
 	# melody's track it plays along to someone who started (Melody.TRACKS, "" none); a note of row r is
-	# `note_sound` played at the pitch of r's semitones over C4 (Melody.semi_of) times `note_bend`, moved
-	# `note_octave` octaves (the sample's own note: 0 for C4); with `note_high` the rows from the octave's
+	# `instrument.sound` played at the pitch of r's semitones over C4 (Melody.semi_of) times `instrument.bend`, moved
+	# `instrument.octave` octaves (the sample's own note: 0 for C4); with `instrument.high` the rows from the octave's
 	# top C up play that sound, each half counting its semitones from its own C (a drum's low and high
-	# strokes). `note_hold`: the sound is cut at the note's end (a pipe's breath), else it rings out.
-	# `note_lowest`, `note_highest`: the keys played live, in semitones over C4 (the piano scrolls to them).
+	# strokes). `instrument.hold`: the sound is cut at the note's end (a pipe's breath), else it rings out.
+	# `instrument.lowest`, `instrument.highest`: the keys played live, in semitones over C4 (the piano scrolls to them).
 	"instrument": {"type": "group", "fields": {
 		"kind": {"type": "enum", "old": "instrument", "values": ["", "pipe", "gusli", "drum", "flute", "kalimba", "lyre", "bells"], "default": ""},
 		# The figure's animation while it plays (player.yaml `animations`, shown as a gesture: Gestures.of).
@@ -861,7 +861,7 @@ const FIELDS := {
 	"glint": {"type": "int", "min": 0, "max": 16, "default": 0},
 	# A shellfish in the sand (Shellfish): the chance a cell of wet sand at the water's edge
 	# breathes bubbles with one of it on a given game day, dug up with the sand; it lives by
-	# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.
+	# the water `burrows.by`, the sea's or a lake's and a river's (fresh); 0: none.
 	"burrows": {"type": "group", "fields": {
 		"share": {"type": "float", "old": "burrows", "min": 0.0, "max": 0.5, "default": 0.0, "way": {"via": "dig", "from": "materials.role:beach"}},
 		"by": {"type": "enum", "old": "burrows_by", "values": ["sea", "fresh"], "default": "sea"},
@@ -872,8 +872,8 @@ const FIELDS := {
 	# of itself; none: it is not opened.
 	"opens": {"type": "group", "fields": {
 		"to": {"type": "amounts", "old": "opens_to", "of": "ref:items", "default": {}, "rel": "becomes", "via": "open"},
-		# A thing opened from the bag gives, by `opens_or_chance`, `opens_or` in the place of the
-		# note with words among its `opens_to` (a sheet of notes instead of a traveller's note).
+		# A thing opened from the bag gives, by `opens.other_chance`, `opens.other` in the place of the
+		# note with words among its `opens.to` (a sheet of notes instead of a traveller's note).
 		"other": {"type": "ref:items", "old": "opens_or", "soft": true, "default": "", "rel": "becomes", "via": "open"},
 		"other_chance": {"type": "float", "old": "opens_or_chance", "min": 0.0, "max": 1.0, "default": 0.0},
 	}},
@@ -903,11 +903,11 @@ const FIELDS := {
 	"sails_days": {"type": "float", "min": 0.0, "max": 60.0, "default": 3.0},
 	"sails_home_days": {"type": "float", "min": 0.0, "max": 200.0, "default": 20.0},
 	# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
-	# put into it; opened it gives them and its `opens_to` (the empty bottle).
+	# put into it; opened it gives them and its `opens.to` (the empty bottle).
 	"sea_post": {"type": "bool", "default": false},
 	# A sky lantern (SkyLanterns): its shape ("" for none); how high it climbs over where it was let go and how fast it
 	# goes in the wind (world units; a share of the wind's pace). A written note put into it (its `storage`) comes down as
-	# `sky_lands_as` (`sea_post` too, and `sky_post`: the sea does not take it back) and lies `sky_lies_days`. Its `cloth`
+	# `sky_lantern.lands_as` (`sea_post` too, and `sky_post`: the sea does not take it back) and lies `sky_lantern.lies_days`. Its `cloth`
 	# is its paper's colour.
 	"sky_lantern": {"type": "group", "fields": {
 		"kind": {"type": "enum", "old": "sky_lantern", "values": ["", "dome", "round", "box"], "default": ""},
@@ -934,7 +934,7 @@ const FIELDS := {
 	# A dye vat's reach in cells: the things set down that can be dyed (furniture, a stool) this near it are
 	# dyed anew or washed where they stand (Workshop.placed_to_redye).
 	"dye_reach": {"type": "float", "min": 0.0, "max": 16.0, "default": 6.0},
-	# A fire (`fuel_max`) that burns down to the end leaves these on its cell (ash;
+	# A fire (`fire.most`) that burns down to the end leaves these on its cell (ash;
 	# WorldActions.leave_ashes); one put out by rain or a hand leaves none.
 	"ashes": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "burn"},
 	# A thing of snow set down (a snowman): it melts these many days in air of
@@ -970,17 +970,17 @@ const FIELDS := {
 	# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
 	# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
 	"vane": {"type": "bool", "default": false},
-	# A wind chime set down: heard within this many cells (0: none) as the wind rings it, from `chime_calm`
-	# rings a minute in a light breeze to `chime_gale` in a gale (Clock.storm_wind; WindChimes).
+	# A wind chime set down: heard within this many cells (0: none) as the wind rings it, from `chime.calm`
+	# rings a minute in a light breeze to `chime.gale` in a gale (Clock.storm_wind; WindChimes).
 	"chime": {"type": "group", "fields": {
 		"rate": {"type": "float", "old": "chime", "min": 0.0, "default": 0.0},
 		"calm": {"type": "float", "old": "chime_calm", "min": 0.0, "default": 3.0},
 		"gale": {"type": "float", "old": "chime_gale", "min": 0.0, "default": 30.0},
 	}},
 	# A kite held in the hand in use: it flies on a cord this long (world units; 0: not a kite) downwind of
-	# the one holding it, once the wind (Clock.storm_wind) reaches `kite_lift`, its cord at `kite_low` degrees
-	# over the ground, steeper with the wind up to `kite_high` at `kite_full`, pressed down to `kite_gale` by a gale; in still air or under a roof it
-	# falls (KiteView). Two of its panels are of its `cloth` (dyed as a cloth thing is), two of `kite_trim`.
+	# the one holding it, once the wind (Clock.storm_wind) reaches `kite.lift`, its cord at `kite.low` degrees
+	# over the ground, steeper with the wind up to `kite.high` at `kite.full`, pressed down to `kite.gale` by a gale; in still air or under a roof it
+	# falls (KiteView). Two of its panels are of its `cloth` (dyed as a cloth thing is), two of `kite.trim`.
 	"kite": {"type": "group", "fields": {
 		"line": {"type": "float", "old": "kite_line", "min": 0.0, "default": 0.0},
 		"lift": {"type": "float", "old": "kite_lift", "min": 0.0, "default": 0.25},
@@ -992,7 +992,7 @@ const FIELDS := {
 	}},
 	# A rope with a grappling hook held in the hand in use (backlog 2к item 10): a tap on a cliff throws its hook
 	# onto the edge and the rope hangs down the face at most this many cells (0: not a rope), climbed like a
-	# ladder (Ropes); it hangs at most `rope_reach` cells across from the thrower.
+	# ladder (Ropes); it hangs at most `rope.reach` cells across from the thrower.
 	"rope": {"type": "group", "fields": {
 		"length": {"type": "int", "old": "rope", "min": 0, "max": 16, "default": 0},
 		"reach": {"type": "float", "old": "rope_reach", "min": 0.0, "default": 3.0},
@@ -1017,8 +1017,8 @@ const FIELDS := {
 	# heard within this many cells (0: no clock; the client's GardenDecor).
 	"strikes": {"type": "float", "min": 0.0, "default": 0.0},
 	# A training thing set down (a straw dummy, a straw target): a blow at it (a dummy) or a shot that hits it (a
-	# target) teaches the skill of this work role ("": none) `train_share` of what the same at a beast would, only
-	# while that skill is below level `train_until` (Training).
+	# target) teaches the skill of this work role ("": none) `train.share` of what the same at a beast would, only
+	# while that skill is below level `train.until` (Training).
 	"train": {"type": "group", "fields": {
 		"kind": {"type": "word", "old": "trains", "default": ""},
 		"share": {"type": "float", "old": "train_share", "min": 0.0, "max": 1.0, "default": 0.5},
