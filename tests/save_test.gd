@@ -6491,6 +6491,26 @@ func _own_dish(main: Node) -> void:
 		bag._fold(false, pot.KEY)
 		bag.tap_slot(at.call(meat))
 		await _frames(2)
+		bag.tap_slot(0, bag.chests.find(bag.chest_entry))
+		await _frames(2)
+		_check(bag._use.tooltip_text == "[take_out_ready]" and not bag._use.disabled, "what is ready is taken out: %s" % bag._use.tooltip_text)
+		inv.add("resources:log", 2)
+		await _frames(2)
+		for lit: bool in [false, true]:
+			fire.lit = lit
+			fire.fuel = 0.0
+			main.placed.at(fire.cell).lit = lit
+			main.placed.at(fire.cell).fuel = 0.0
+			bag.let_go()
+			bag.tap_slot(at.call("resources:log"))
+			await _frames(2)
+			_check(bag._use.tooltip_text == ("[add_fuel]" if lit else "[light_the_fire]") and not bag._use.disabled,
+				"a log feeds the fire or lights it: %s" % bag._use.tooltip_text)
+		inv.remove("resources:log", 2)
+		await _frames(2)
+		bag.let_go()
+		bag.tap_slot(at.call(meat))
+		await _frames(2)
 		_check(not pot.open() and bag._use.tooltip_text == "[lay_into_the_station]", "folded, the pot leaves the meat to the fire: %s" % bag._use.tooltip_text)
 		bag._fold(true, pot.KEY)
 		bag.let_go()
