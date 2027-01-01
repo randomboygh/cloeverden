@@ -173,6 +173,11 @@ static func resolve(on: Array, owned: Array = []) -> Dictionary:
 	return Content.resolve(on, owned)
 
 
+## What goes out of the set `on` with each bundle of it: bundle -> {bundle: true}, itself too (see Content.leaving).
+static func leaving(on: Array) -> Dictionary:
+	return Content.leaving(on)
+
+
 ## Why `bundle` is left out of a set, out of `dropped` of `resolve`: what it needs, then
 ## what that one needs in turn while it is left out too, to the one not in the set at all
 ## (switched off, or not there): ["materials/cord", "resources/fiber"]. Empty when it is in.

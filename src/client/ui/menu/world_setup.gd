@@ -234,19 +234,22 @@ func _build_rows() -> void:
 ## The rows of the mods page, one per mod besides the base game («выкл», «вкл» or how
 ## many of its bundles are on, with a button to its page when it has several), or of a
 ## mod's page, one per bundle (under one left out for want of another, which, and what
-## that one wants in turn: _why_line). A world is made with what is switched on and keeps
+## that one wants in turn: _why_line; under one others need, how many go with it: _goes_line). A world is made with what is switched on and keeps
 ## it (a saved world's set cannot change here).
 func _mod_rows(s) -> void:
 	var state: Dictionary = Mods.resolve(s.world_mods_on())
 	var on: Array = state.order
+	var leaving := Mods.leaving(on)
 	if _page == "mods":
 		for mod: String in Mods.available():
 			if mod != "core":
 				_whole_mod_row(s, mod, on, Mods.bundles(mod).size() > 1)
+				_goes_line(Mods.bundles(mod), leaving, state.dropped)
 		return
 	var mod := _page.trim_prefix("mod:")
 	# First the mod as a whole, as on the mods page: it switches all its bundles.
 	_whole_mod_row(s, mod, on, false)
+	_goes_line(Mods.bundles(mod), leaving, state.dropped)
 	# The bundles by their names, so the player reads a list, not the folders' order.
 	var bundles: Array = Mods.bundles(mod).duplicate()
 	bundles.sort_custom(func(a: String, b: String) -> bool: return Mods.title(a).naturalnocasecmp_to(Mods.title(b)) < 0)
@@ -256,6 +259,7 @@ func _mod_rows(s) -> void:
 			func() -> int: return 1 if b in on else 0,
 			func(i: int) -> void: s.set_world_mod(b, i == 1), {"direct": true})
 		_why_line(Mods.why(bundle, state.dropped))
+		_goes_line([bundle], leaving, state.dropped)
 
 
 ## The row of mod `mod` as a whole: on when all its bundles are (of those switched on,
@@ -281,7 +285,31 @@ func _why_line(chain: Array) -> void:
 	var parts: PackedStringArray = []
 	for need: String in chain:
 		parts.append(Lang.f("[needs]" if parts.is_empty() else "[and_it_needs]", [Mods.title(need)]))
-	var label := UiStyle.label(", ".join(parts), UiStyle.MUTED)
+	_under_row(", ".join(parts))
+
+
+## A line under the row of bundles `these` (one, or a whole mod's): how many others go out with them (Mods.leaving), or,
+## switched off, how many are out for want of them; none when no other needs them.
+func _goes_line(these: Array, leaving: Dictionary, dropped: Dictionary) -> void:
+	var goes := {}
+	for b: String in these:
+		goes.merge(leaving.get(b, {}))
+	# A mod partly on: its switch turns the rest of it on, nothing goes out.
+	if not goes.is_empty() and not these.all(func(b: String) -> bool: return leaving.has(b)):
+		return
+	var out := goes.is_empty()
+	if out and not these.any(func(b: String) -> bool: return dropped.has(b)):
+		for b: String in dropped:
+			if Mods.why(b, dropped).back() in these:
+				goes[b] = true
+	for b: String in these:
+		goes.erase(b)
+	if not goes.is_empty():
+		_under_row(Lang.f("[without_it_off_too]" if out else "[goes_out_with_it]", [goes.size()]))
+
+
+func _under_row(text: String) -> void:
+	var label := UiStyle.label(text, UiStyle.MUTED)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Indented, and further from the next row than from its own.
 	var box := MarginContainer.new()

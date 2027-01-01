@@ -433,6 +433,39 @@ static func closure(bundle: String, all: Array = []) -> Array:
 	return resolve(set.keys()).order
 
 
+## The bundles of the set `on` that go out with each one of it, those it holds up in turn too: bundle -> {bundle: true},
+## itself among them. Worked out for the whole set at once: a resolve for each would hold a page of them for a second.
+static func leaving(on: Array) -> Dictionary:
+	universe()
+	var kept := {}
+	for b in on:
+		kept[b] = true
+	var held := {}
+	for b: String in on:
+		var u: Dictionary = _universe[b]
+		var needs := {}
+		for key in u.hard:
+			var owners: Array = _owners.get(key, []).filter(func(o: String) -> bool: return kept.has(o))
+			if owners.size() == 1 and not u.owns.has(key):
+				needs[owners[0]] = true
+		for need in u.requires:
+			for nb in _expand_need(need):
+				needs[nb] = true
+		for need: String in needs:
+			held.get_or_add(need, []).append(b)
+	var out := {}
+	for b: String in on:
+		var goes := {b: true}
+		var stack := [b]
+		while not stack.is_empty():
+			for next: String in held.get(stack.pop_back(), []):
+				if not goes.has(next):
+					goes[next] = true
+					stack.append(next)
+		out[b] = goes
+	return out
+
+
 ## The bundles loaded that `bundle` loads after (see _deps).
 static func deps(bundle: String) -> Array:
 	var kept := {}
