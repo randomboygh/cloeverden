@@ -2813,9 +2813,42 @@ func _test_glint_lines() -> void:
 		"a window over a window is lit by itself")
 	GlintLines._shown = []
 	GlintLines._lines = []
+	_test_glint_alone()
 	UiLight.place = light[0]
 	UiLight.rise = light[1]
 	UiLight.side = light[2]
+
+
+## The state's panel comes up level with the top buttons as the bag opens: the buttons' streak stays where it was.
+func _test_glint_alone() -> void:
+	var kept := [GlintLines._standing, GlintLines._passing, GlintLines._alone]
+	var screen := Control.new()
+	var column := Control.new()
+	screen.add_child(column)
+	var state := _glint_frame(Rect2(8, 8, 216, 40))
+	var book := _glint_frame(Rect2(260, 8, 40, 40))
+	var bag := _glint_frame(Rect2(306, 8, 40, 40))
+	GlintLines.set_screen([screen], [], [column])
+	for f: GlintLines.Frame in [state, book, bag]:
+		f.item = Control.new()
+		(column if f == state else screen).add_child(f.item)
+		f.place = GlintLines._place_in(f.item.get_parent(), {})
+	var lit := func(shown: Array[GlintLines.Frame]) -> Array:
+		GlintLines._shown = shown
+		GlintLines._lines = []
+		GlintLines._sort(shown)
+		GlintLines._put()
+		return [book.across.duplicate(), bag.across.duplicate()]
+	var before: Array = lit.call([book, bag] as Array[GlintLines.Frame])
+	var after: Array = lit.call([state, book, bag] as Array[GlintLines.Frame])
+	_check(before == after and before != [[], []] and not state.across.is_empty(),
+		"the state's panel has a streak of its own and leaves the buttons' where it was: %s, %s" % [before, after])
+	screen.free()
+	GlintLines._standing = kept[0]
+	GlintLines._passing = kept[1]
+	GlintLines._alone = kept[2]
+	GlintLines._shown = []
+	GlintLines._lines = []
 
 
 ## A frame that catches the light at `rect` of the screen.

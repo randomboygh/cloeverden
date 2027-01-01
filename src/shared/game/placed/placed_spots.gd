@@ -50,7 +50,7 @@ func _grave_fits(c: Vector3i, people: Array) -> bool:
 ## how many levels high it stands ({"high"}).
 func _shape_of(item: String, turn: int) -> Dictionary:
 	var probe := {"item": item, "cell": Vector3i.ZERO, "turn": turn}
-	var high := 1
+	var high: int = highs.get(Items.get_item(item).get("prop", ""), 1)
 	for box in boxes_of(probe):
 		for b: AABB in (box if box is Array else [box]):
 			high = maxi(high, ceili(b.end.y - 0.01))
