@@ -1270,11 +1270,11 @@ func _show_head() -> void:
 	_fire.visible = fire
 	_fire_pair.visible = fire
 	_destroy.visible = fire and not _station.lit and not hearth and not shared
-	var burns: bool = fire and Items.get_item(_station.item).fuel_max > 0.0
+	var burns: bool = fire and Items.get_item(_station.item).fire.most > 0.0
 	_feed.visible = burns
 	if burns:
 		var left := roundi(float(_station.get("fuel", 0.0))) if _station.lit else 0
-		var room: bool = Items.get_item(_station.item).fuel_max - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
+		var room: bool = Items.get_item(_station.item).fire.most - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
 		var has := Items.fuel_in(game.workshop.stock(), _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
 		# The seconds the stone of a stove gone out warms on (Placed.stone_warmth).
@@ -1287,7 +1287,7 @@ func _show_head() -> void:
 		_fire.disabled = shared and _station.lit
 		_fire.icon = UiStyle.icon("put_out" if _station.lit else "light")
 		_fire.tooltip_text = "[put_out_the_fire]" if _station.lit else ("[light_it_charcoal]"
-			if Items.get_item(_station.item).get("hot_fuel", false) else "[light_it_a_branch_or]")
+			if Items.get_item(_station.item).get("fire", {}).get("hot", false) else "[light_it_a_branch_or]")
 
 
 ## The fire's charge along the bottom of the feed button; the fire out, what warmth its stone still holds

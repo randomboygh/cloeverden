@@ -29,9 +29,7 @@
   stack: 20
   icon: butterfly_white
   model: butterfly_white
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 0
+  insect: {here: true, of: animals:butterfly, tint: 0}
 - id: butterfly_yellow
   title: "[animals.items.butterfly_yellow]"
   description: "[animals.items.butterfly_yellow.about]"
@@ -40,9 +38,7 @@
   stack: 20
   icon: butterfly_yellow
   model: butterfly_yellow
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 1
+  insect: {here: true, of: animals:butterfly, tint: 1}
 - id: butterfly_orange
   title: "[animals.items.butterfly_orange]"
   description: "[animals.items.butterfly_orange.about]"
@@ -51,9 +47,7 @@
   stack: 20
   icon: butterfly_orange
   model: butterfly_orange
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 2
+  insect: {here: true, of: animals:butterfly, tint: 2}
 - id: butterfly_blue
   title: "[animals.items.butterfly_blue]"
   description: "[animals.items.butterfly_blue.about]"
@@ -62,9 +56,7 @@
   stack: 20
   icon: butterfly_blue
   model: butterfly_blue
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 3
+  insect: {here: true, of: animals:butterfly, tint: 3}
 - id: butterfly_purple
   title: "[animals.items.butterfly_purple]"
   description: "[animals.items.butterfly_purple.about]"
@@ -73,9 +65,7 @@
   stack: 20
   icon: butterfly_purple
   model: butterfly_purple
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 4
+  insect: {here: true, of: animals:butterfly, tint: 4}
 - id: ladybird
   title: "[animals.items.ladybird]"
   description: "[animals.items.ladybird.about]"
@@ -84,10 +74,7 @@
   stack: 20
   icon: ladybird
   model: ladybird
-  insect: true
-  insect_in: grass
-  insect_seasons: [spring, summer, autumn]
-  insect_chance: 0.12
+  insect: {here: true, where: grass, seasons: [spring, summer, autumn], chance: 0.12}
 - id: stag_beetle
   title: "[animals.items.stag_beetle]"
   description: "[animals.items.stag_beetle.about]"
@@ -96,11 +83,7 @@
   stack: 20
   icon: stag_beetle
   model: stag_beetle
-  insect: true
-  insect_in: grass
-  insect_seasons: [summer]
-  insect_time: any
-  insect_chance: 0.04
+  insect: {here: true, where: grass, seasons: [summer], time: any, chance: 0.04}
 - id: rose_chafer
   title: "[animals.items.rose_chafer]"
   description: "[animals.items.rose_chafer.about]"
@@ -109,10 +92,7 @@
   stack: 20
   icon: rose_chafer
   model: rose_chafer
-  insect: true
-  insect_in: flowers
-  insect_seasons: [spring, summer]
-  insect_chance: 0.12
+  insect: {here: true, where: flowers, seasons: [spring, summer], chance: 0.12}
 - id: grasshopper
   title: "[animals.items.grasshopper]"
   description: "[animals.items.grasshopper.about]"
@@ -121,10 +101,7 @@
   stack: 20
   icon: grasshopper
   model: grasshopper
-  insect: true
-  insect_in: grass
-  insect_seasons: [summer, autumn]
-  insect_chance: 0.15
+  insect: {here: true, where: grass, seasons: [summer, autumn], chance: 0.15}
 - id: dragonfly
   title: "[animals.items.dragonfly]"
   description: "[animals.items.dragonfly.about]"
@@ -133,10 +110,7 @@
   stack: 20
   icon: dragonfly
   model: dragonfly
-  insect: true
-  insect_in: water
-  insect_seasons: [summer]
-  insect_chance: 0.2
+  insect: {here: true, where: water, seasons: [summer], chance: 0.2}
 - id: insect_case
   title: "[animals.items.insect_case]"
   description: "[animals.items.insect_case.about]"

@@ -16,9 +16,7 @@
   furniture: true
   wall: true
   category: decor
-  mirror: [3, 4, 10, 16]
-  mirror_round: true
-  mirror_tint: "#d8a868"
+  mirror: {frame: [3, 4, 10, 16], round: true, tint: "#d8a868"}
 - id: mirror_silver
   title: "[tools.items.mirror_silver]"
   description: "[tools.items.mirror_silver.about]"
@@ -32,8 +30,7 @@
   furniture: true
   wall: true
   category: decor
-  mirror: [3, 3, 10, 18]
-  mirror_tint: "#d4dce4"
+  mirror: {frame: [3, 3, 10, 18], tint: "#d4dce4"}
 - id: mirror_glass
   title: "[tools.items.mirror_glass]"
   description: "[tools.items.mirror_glass.about]"
@@ -47,5 +44,4 @@
   furniture: true
   wall: true
   category: decor
-  mirror: [3, 2, 10, 20]
-  mirror_tint: "#f4fbff"
+  mirror: {frame: [3, 2, 10, 20], tint: "#f4fbff"}

@@ -167,13 +167,13 @@ func _dummy_ahead(at: Vector3, way: Vector2, reach: float) -> Dictionary:
 
 
 ## `who` trains at thing `e` (Placed.trains) for `seconds` of the same work at a beast: its skill gets its item's
-## `train_share` of them, only while below level `train_until`. False when it teaches nothing now.
+## `train.share` of them, only while below level `train.until`. False when it teaches nothing now.
 static func train(who, e: Dictionary, seconds: float) -> bool:
 	var rec := Items.get_item(e.item)
 	var sk = who.get("skills")
-	if sk == null or rec.get("trains", "") == "" or sk.level_of(rec.trains) >= int(rec.get("train_until", 0)):
+	if sk == null or rec.get("trains", "") == "" or sk.level_of(rec.trains) >= int(rec.get("train", {}).get("until", 0)):
 		return false
-	sk.gain(rec.trains, seconds * float(rec.get("train_share", 0.0)))
+	sk.gain(rec.trains, seconds * float(rec.get("train", {}).get("share", 0.0)))
 	return true
 
 
@@ -449,7 +449,7 @@ static func shot_power(item: Dictionary, share: float) -> int:
 ## A shot of the weapon in hand (a spear thrown, a stone from a sling, an arrow from a
 ## bow) toward `aim` (world units; the way `who` faces when not finite), drawn `share` of the whole (draw_share by
 ## default: as long as `who` drew it): it flies within the wedge of `spread` round that way (more often near its
-## middle) as far as `shot_reach`, and hits with `shot_power` the first animal or player one may hit whose body its
+## middle) as far as `shot_reach`, and hits with `shot.power` the first animal or player one may hit whose body its
 ## line passes (up a tree too), unless a solid cell stops it first (a crown's leaves do not, nor the trunk the
 ## animal sits on), or a straw target on the way takes it; what was shot lies where it ended up, to be picked up
 ## again. A shot of another kind (a fire arrow) is taken when the other hand holds it (Tools.shot_of). Nothing to
@@ -491,7 +491,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# Where in the wedge it flies: two dice, so the middle is likelier than the edges.
 	var dir := aimed.rotated(spread(who, share) * (Dice.unit() + Dice.unit() - 1.0))
 	var reach := shot_reach(item, share)
-	var burns: bool = shot_item.get("burning_shot", 0.0) > 0.0
+	var burns: bool = shot_item.get("shot", {}).get("burning", 0.0) > 0.0
 	if (burns or ropes) and aim.is_finite():
 		# A burning shot comes down where it was aimed (a press on the ground), not as far as it flies.
 		var off := Vector2(aim.x - at.x, aim.z - at.z).length()
@@ -571,7 +571,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
-	var power := shot_power(item, share) + int(shot_item.get("shot_power", 0))
+	var power := shot_power(item, share) + int(shot_item.get("shot", {}).get("power", 0))
 	if a != null:
 		_wound(who, a, _blow(who, "hunt", power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, power, at, item.id)

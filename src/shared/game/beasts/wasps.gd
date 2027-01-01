@@ -1,9 +1,9 @@
 extends RefCounted
 ## Wasps (backlog 2г.2): a nest shaken off a tree (an item that is `shaken_off`, ActionsGather._shake_tree)
-## lets its swarm out, once it has landed (WAKE), for its item's `swarm_time` seconds. The swarm flies from the nest at the nearest one
+## lets its swarm out, once it has landed (WAKE), for its item's `swarm.time` seconds. The swarm flies from the nest at the nearest one
 ## within CHASE of the nest who is alive and not swimming, a little slower than one walks (SPEED), and stings
-## one it reaches (within REACH) once in its item's `swarm_gap` seconds: `swarm_hurt` health and its
-## `swarm_stung` illness. One who runs past CHASE or swims leaves it behind: it whirls back over its nest.
+## one it reaches (within REACH) once in its item's `swarm.gap` seconds: `swarm.hurt` health and its
+## `swarm.stung` illness. One who runs past CHASE or swims leaves it behind: it whirls back over its nest.
 ## The flight is a pure function of where the swarm is, its nest and the bodies round it (`fly`), so the
 ## client's copy (src/client/game/wasps.gd) flies its own swarm the same way from the nests it sees lying.
 ## A rule of the server: it takes the one acting as `who` and tells what changed by its signals.
@@ -37,9 +37,9 @@ var swarms: Array = []
 var _t := 0.0
 
 
-## Whether item `id` lets a swarm out when it falls (its `swarm_time`).
+## Whether item `id` lets a swarm out when it falls (its `swarm.time`).
 static func swarming(id: String) -> bool:
-	return float(Items.get_item(id).get("swarm_time", 0.0)) > 0.0
+	return float(Items.get_item(id).get("swarm", {}).get("time", 0.0)) > 0.0
 
 
 ## A nest of item `id` fell at `nest` (world units, on the ground): its swarm comes out.
@@ -49,7 +49,7 @@ func stir(id: String, nest: Vector3) -> void:
 	if swarms.size() >= MOST:
 		swarms.pop_front()
 	swarms.append({"id": id, "nest": nest, "at": nest + Vector3(0.0, OVER_NEST, 0.0),
-		"left": float(Items.get_item(id).swarm_time), "wake": WAKE, "stung": {}})
+		"left": float(Items.get_item(id).swarm.time), "wake": WAKE, "stung": {}})
 
 
 ## Where the swarm at `at` of the nest at `nest` is `d` seconds later, flying at the nearest of `bodies`
@@ -105,12 +105,12 @@ func step(d: float, players: Array) -> void:
 func _sting(s: Dictionary, who) -> void:
 	var rec := Items.get_item(s.id)
 	var key: int = who.get_instance_id()
-	if _t - float(s.stung.get(key, -INF)) < float(rec.get("swarm_gap", 3.0)):
+	if _t - float(s.stung.get(key, -INF)) < float(rec.get("swarm", {}).get("gap", 3.0)):
 		return
 	s.stung[key] = _t
 	if "vitals" in who:
-		who.vitals.wound(float(rec.get("swarm_hurt", 2.0)), "wasps")
-		var ill := Illnesses.get_record(rec.get("swarm_stung", ""))
+		who.vitals.wound(float(rec.get("swarm", {}).get("hurt", 2.0)), "wasps")
+		var ill := Illnesses.get_record(rec.get("swarm", {}).get("stung", ""))
 		if not ill.is_empty():
 			who.vitals.fall_ill(ill.id, float(ill.time), float(ill.hunger), float(ill.effort))
 	who.say("[wasps_stung]")

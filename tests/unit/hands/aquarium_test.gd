@@ -116,7 +116,7 @@ func _test_kept() -> void:
 func _test_swim() -> void:
 	for id: String in [TANK, BOWL, LARGE]:
 		var item := Items.get_item(id)
-		var room: Array = item.tank_room
+		var room: Array = item.tank.room
 		for slot in int(item.tank):
 			for wide in [10, 12, 14, 18]:
 				if wide > room[1] - room[0] + 1:
@@ -152,7 +152,7 @@ func _test_every_fish() -> void:
 			odd.append([id, "no picture"])
 			continue
 		for tank: String in [TANK, BOWL, LARGE]:
-			var room: Array = Items.get_item(tank).tank_room
+			var room: Array = Items.get_item(tank).tank.room
 			if Placed.goes_in_tank(tank, id) and tex.get_width() / int(spec.frames) > room[1] - room[0] + 1:
 				odd.append([id, tank])
 	_check(not Placed.is_tank_fish("tools:crayfish") and not Placed.is_tank_fish(""), "aquarium: a crayfish is no fish")

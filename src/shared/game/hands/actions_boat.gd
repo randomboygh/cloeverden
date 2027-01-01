@@ -359,9 +359,9 @@ func boat(who) -> Dictionary:
 
 
 ## Seconds of the hands a launch, a boarding or a step ashore of vessel item `item` takes
-## (its `board_swing`).
+## (its `vessel.board_swing`).
 static func board_swing(item: String) -> float:
-	return Items.get_item(item).get("board_swing", ContentSchema.default_of("items", "board_swing"))
+	return Items.get_item(item).get("vessel", {}).get("board_swing", ContentSchema.default_of("items", "board_swing"))
 
 
 ## Puts vessel `item` out of `who`'s bag on the water at `at`, turned along `dir`, and

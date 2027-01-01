@@ -264,7 +264,7 @@ func _item_card(id: String) -> void:
 	if not led.is_empty():
 		_note(Lang.f("[book_tool_skill_s]", [Lang.t(led.title)]))
 	_ways_rows(id)
-	var deep: int = Items.get_item(id).get("found_below", 0)
+	var deep: int = Items.get_item(id).get("found", {}).get("below", 0)
 	if deep > 0:
 		var metres := deep * WorldData.CELL
 		_note(Lang.f("[only_deep_underground_s_m]", [str(int(metres)) if is_equal_approx(metres, roundf(metres)) else str(metres)]))

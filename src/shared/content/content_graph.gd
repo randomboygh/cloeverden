@@ -26,7 +26,7 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 ## The fields that say what an item is for besides being used up: an item with none of
 ## them set that no recipe needs and nothing mends with is a dead end.
 ## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door), `shutters` (hung on a window), `compass` (kept in the bag),
-## `fertilises` (put on a bed, compost), `keeps_wet` (put in a bed, pumice), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
+## `fertilises` (put on a bed, compost), `keeps_wet` (put in a bed, pumice), `instrument.sound` (a musical instrument, Music), `ferments.to` (set in a fermenting barrel),
 ## `hive` (a beehive, Hives), `calms_bees` (held at a hive), `bird_call` (blown to call a flock down).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "vine", "tub_fruit", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
 	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "music_box", "casts_to", "sky_lantern", "buries_to", "own_map", "sharpens", "bird_call", "rope", "zip", "sticks_as", "masks"]

@@ -35,7 +35,7 @@ var _tile_next := 0
 ## Those who copy the world learn what a fire has left this often, in seconds of it
 ## (fuel_changed), besides when it is fed.
 const FUEL_TELL := 10.0
-## A hearth of a stone that takes the heat in (an item with `keeps_heat`: a soapstone stove) gathers this many seconds of
+## A hearth of a stone that takes the heat in (an item with `fire.keeps_heat`: a soapstone stove) gathers this many seconds of
 ## warming on with no fire for each second it burns (_burn_fire, stone_warmth).
 const STONE_TAKES := 2.0
 ## Water (Vitals units) a rain catcher (an item with `rain_water`) under the open sky
@@ -171,14 +171,14 @@ func _kindle(e: Dictionary) -> void:
 
 
 ## `who` puts one piece of fuel on campfire `e` that burns (see _take_fuel): it burns
-## that much longer, up to its `fuel_max`; true if it was fed. One put out is lit (see
+## that much longer, up to its `fire.most`; true if it was fed. One put out is lit (see
 ## light).
 func feed(who, e: Dictionary) -> bool:
 	if not is_fire(e):
 		return false
 	if not e.lit:
 		return light(who, e)
-	var most: float = Items.get_item(e.item).fuel_max
+	var most: float = Items.get_item(e.item).fire.most
 	if most <= 0.0:
 		return false
 	if most - e.fuel < FUEL_ROOM:
@@ -200,7 +200,7 @@ func feed_from(who, e: Dictionary, from, i: int) -> int:
 	if not is_fire(e) or s == null or not Items.feeds(s[0], e.item):
 		return 0
 	var fuel: String = s[0]
-	var most: float = Items.get_item(e.item).fuel_max
+	var most: float = Items.get_item(e.item).fire.most
 	if e.lit and most - e.get("fuel", 0.0) < FUEL_ROOM:
 		who.nag("fuel", "[the_campfire_is_already_burning]")
 		return 0
@@ -248,11 +248,11 @@ func refuel_light(who, e: Dictionary) -> bool:
 
 ## True for fire `e` that burns only hot fuel (Items.feeds: a forge, charcoal).
 static func _hot(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("hot_fuel", false)
+	return Items.get_item(e.item).get("fire", {}).get("hot", false)
 
 
 func _add_fuel(e: Dictionary, fuel: String) -> void:
-	var most: float = Items.get_item(e.item).fuel_max
+	var most: float = Items.get_item(e.item).fire.most
 	if most > 0.0:
 		e.fuel = minf(most, float(e.get("fuel", 0.0)) + Items.fuel_time(fuel))
 		fuel_changed.emit(e)
@@ -666,17 +666,17 @@ func draw_from_well(who, e: Dictionary) -> bool:
 ## beside it (a forge's), which make it last longer.
 func _fuel_rate(e: Dictionary) -> float:
 	var blower := blower_of(e)
-	return 1.0 if blower.is_empty() else float(blower.blow_fuel)
+	return 1.0 if blower.is_empty() else float(blower.bellows.fuel)
 
 
 ## The seconds fire `e` burns on with the fuel it holds, out of the wind and the rain; INF for one that
 ## burns for ever.
 func burns_on(e: Dictionary) -> float:
-	return e.fuel / _fuel_rate(e) if Items.get_item(e.item).fuel_max > 0.0 else INF
+	return e.fuel / _fuel_rate(e) if Items.get_item(e.item).fire.most > 0.0 else INF
 
 
 func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
-	if Items.get_item(e.item).fuel_max <= 0.0:
+	if Items.get_item(e.item).fire.most <= 0.0:
 		return
 	var fan := clampf((wind - Body.WIND_FELT) / (Body.WIND_FULL - Body.WIND_FELT), 0.0, 1.0)
 	if fan > 0.0 and (is_hearth(e) or not _in_rain(e)):
@@ -684,7 +684,7 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	var was: float = e.fuel
 	e.fuel = maxf(0.0, was - delta * _fuel_rate(e) * (1.0 + WIND_BURN * fan))
 	if e.has("warm"):
-		e.warm = minf(Items.get_item(e.item).keeps_heat, e.warm + delta * STONE_TAKES)
+		e.warm = minf(Items.get_item(e.item).fire.keeps_heat, e.warm + delta * STONE_TAKES)
 	var share := _rain_share(e)
 	if rain * share >= RAIN_HEAVY and _in_rain(e):
 		# In the thick of a front it goes out as much sooner.

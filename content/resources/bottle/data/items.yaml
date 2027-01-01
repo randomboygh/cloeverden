@@ -17,9 +17,7 @@
   washes_up: 0.0006
   washed_days: 6
   glint: 3
-  opens_to: {glass_bottle: 1, traveller_note: 1, treasure_map: 1}
-  opens_or: sea_tune
-  opens_or_chance: 0.33
+  opens: {to: {glass_bottle: 1, traveller_note: 1, treasure_map: 1}, other: sea_tune, other_chance: 0.33}
 - id: glass_bottle
   title: "[resources.items.glass_bottle]"
   description: "[resources.items.glass_bottle.about]"
@@ -99,5 +97,5 @@
   sprite: message_bottle
   washed_days: 6
   glint: 3
-  opens_to: {glass_bottle: 1}
+  opens: {to: {glass_bottle: 1}}
   sea_post: true

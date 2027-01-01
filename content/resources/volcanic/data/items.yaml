@@ -12,8 +12,7 @@
   icon: obsidian
   prop: obsidian
   furniture: true
-  found_in: [biomes:lava_cave]
-  found_power: 6
+  found: {lands: [biomes:lava_cave], power: 6}
 - id: basalt
   title: "[resources.items.basalt]"
   description: "[resources.items.basalt.about]"

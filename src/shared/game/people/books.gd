@@ -9,8 +9,8 @@ extends RefCounted
 ##
 ## A book's text: its fields joined by SEP (a control mark no typed text keeps, Protocol.clean_text): the
 ## cover's dye id ("" its own colours), the writer's player number, the writer's name, the title, the text
-## (lines joined by "\n") and the page's picture (Picture text of the book's item, its `canvas_width` ×
-## `canvas_height`). What does not read (an old or a broken text) reads as empty fields.
+## (lines joined by "\n") and the page's picture (Picture text of the book's item, its `canvas.width` ×
+## `canvas.height`). What does not read (an old or a broken text) reads as empty fields.
 ## A rule of the server: it takes the one acting as `who`; what changes is told by the bag's own signal.
 
 const Items := preload("res://src/shared/content/items.gd")

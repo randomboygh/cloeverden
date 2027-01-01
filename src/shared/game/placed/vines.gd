@@ -1,8 +1,8 @@
 extends RefCounted
 ## Grape vines on trellises (backlog 2ад item 12, content/plants/grapes): a thing set down whose item has `trellis` stands
 ## bare till a cutting (an item's `vine`, the grape it bears) is planted at its foot, in soil. The vine grows up in its grape's
-## `vine_grows` days of the game and lives on year after year: leaves in spring, green bunches in summer, ripe ones from
-## the middle of summer to the end of autumn, new ones `vine_ripens` days after each picking, bare wood in winter. Its record's
+## `vine.grows` days of the game and lives on year after year: leaves in spring, green bunches in summer, ripe ones from
+## the middle of summer to the end of autumn, new ones `vine.ripens` days after each picking, bare wood in winter. Its record's
 ## `text` says it all, "<grape>|<day planted>|<day last picked, -1 never>", "" for no vine; the rest is worked out from
 ## that and the clock by whoever asks (stage), so nothing is told as it grows. A tap plants and picks (tap). Rules of the server; the
 ## client reads the look (look).
@@ -52,7 +52,7 @@ static func clean(text: String) -> String:
 	if parts.size() != 3 or not parts[1].is_valid_int() or not parts[2].is_valid_int():
 		return ""
 	var grape := Items.canon(parts[0])
-	if not Items.has(grape) or float(Items.get_item(grape).get("vine_grows", 0.0)) <= 0.0:
+	if not Items.has(grape) or float(Items.get_item(grape).get("vine", {}).get("grows", 0.0)) <= 0.0:
 		return ""
 	return "%s|%d|%d" % [Items.get_item(grape).id, maxi(-1, parts[1].to_int()), maxi(-1, parts[2].to_int())]
 
@@ -71,15 +71,15 @@ static func stage(e: Dictionary, today: int, season: int, part: float) -> int:
 	var rec := Items.get_item(grape)
 	var planted := str(e.text).get_slice("|", 1).to_int()
 	var picked := str(e.text).get_slice("|", 2).to_int()
-	if planted >= 0 and planted <= today and today - planted < float(rec.vine_grows):
+	if planted >= 0 and planted <= today and today - planted < float(rec.vine.grows):
 		if season == WINTER:
 			return YOUNG_WINTER
-		return PLANTED if today - planted < float(rec.vine_grows) * CUTTING else YOUNG
+		return PLANTED if today - planted < float(rec.vine.grows) * CUTTING else YOUNG
 	if season == WINTER:
 		return SLEEPS
 	if season == SPRING:
 		return LEAVES
-	var ripe := (season == AUTUMN or part >= RIPE_FROM) and (picked < 0 or picked > today or today - picked >= float(rec.vine_ripens))
+	var ripe := (season == AUTUMN or part >= RIPE_FROM) and (picked < 0 or picked > today or today - picked >= float(rec.vine.ripens))
 	if season == AUTUMN and part >= GOLD_FROM:
 		return RIPE_GOLD if ripe else GOLD
 	return RIPE if ripe else GREEN
@@ -107,7 +107,7 @@ static func looks() -> Array[String]:
 			out.append(ENDS[at])
 			continue
 		for id: String in Items.IDS:
-			if float(Items.get_item(id).get("vine_grows", 0.0)) > 0.0:
+			if float(Items.get_item(id).get("vine", {}).get("grows", 0.0)) > 0.0:
 				out.append(ENDS[at] + id.get_slice(":", 1))
 	return out
 
@@ -130,7 +130,7 @@ static func tap(things, who, e: Dictionary, clock) -> bool:
 	var rec := Items.get_item(grape)
 	var n := 0
 	for i in bears(e):
-		n += int(rec.vine_gives[0]) + Dice.below(int(rec.vine_gives[1]) - int(rec.vine_gives[0]) + 1)
+		n += int(rec.vine.gives[0]) + Dice.below(int(rec.vine.gives[1]) - int(rec.vine.gives[0]) + 1)
 	var nudge := 0.0
 	var skills = who.get("skills")
 	if skills != null:
@@ -141,7 +141,7 @@ static func tap(things, who, e: Dictionary, clock) -> bool:
 	things.set_text(e, "%s|%s|%d" % [grape, str(e.text).get_slice("|", 1), clock.day])
 	Inventory.give_or_lay(who, grape, n, 0, Quality.crop(roundi(Quality.NORMAL + nudge), Dice.unit() * 2.0 - 1.0))
 	if blade:
-		Inventory.give_or_lay(who, rec.vine_cutting, 1)
+		Inventory.give_or_lay(who, rec.vine.cutting, 1)
 	return true
 
 
@@ -168,4 +168,4 @@ static func _plant(things, who, e: Dictionary, clock) -> bool:
 ## The cutting trellis `e` gives back as it is taken down, "" for no vine on it.
 static func cutting_on(e: Dictionary) -> String:
 	var grape := grape_on(e) if is_trellis(e) else ""
-	return str(Items.get_item(grape).get("vine_cutting", "")) if grape != "" else ""
+	return str(Items.get_item(grape).get("vine", {}).get("cutting", "")) if grape != "" else ""

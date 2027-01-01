@@ -446,7 +446,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			main.session.placed.put(main.session.placed.CAMPFIRE, spot)
 		for e: Dictionary in main.session.placed.things:
 			if main.session.placed.is_fire(e):
-				e.fuel = Items.get_item(e.item).fuel_max * float(shot.fuel)
+				e.fuel = Items.get_item(e.item).fire.most * float(shot.fuel)
 				main.session.placed.fuel_changed.emit(e)
 		await create_timer(1.5).timeout
 	if shot.get("vane_toast", false):

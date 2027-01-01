@@ -91,7 +91,7 @@ func _test_who_asks() -> void:
 func _test_lands() -> void:
 	var k := _who([])
 	var chalk := WayWords.hint("materials:chalk", k)
-	var only: Array = Items.get_item("materials:chalk").found_in
+	var only: Array = Items.get_item("materials:chalk").found.lands
 	_check(only.size() > 1 and only.all(func(b: String) -> bool: return _title("biomes", b) in chalk) and chalk.ends_with(")"),
 		"a find of some lands alone is told with them: %s" % chalk)
 	var ways := ContentWays.shared()

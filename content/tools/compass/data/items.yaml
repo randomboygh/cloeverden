@@ -10,7 +10,7 @@
   stack: 1
   category: tools
   icon: compass
-  compass: true
+  compass: {points: true}
 # The water compass, of the first era (backlog 2к item 2): a sliver of lodestone ("Materials", the "Finds" bundle)
 # floating in a wooden bowl of water. It keeps only the bearer's own bed and fire at the minimap's edge, the way home
 # in the first days, and shows no wind rose (`compass_keeps`, `compass_rose`).
@@ -22,6 +22,4 @@
   stack: 1
   category: tools
   icon: water_compass
-  compass: true
-  compass_keeps: [bed, fire]
-  compass_rose: false
+  compass: {points: true, keeps: [bed, fire], rose: false}

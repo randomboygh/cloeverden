@@ -2142,7 +2142,7 @@ func _test_crayfish_trap(w: WorldData) -> void:
 	_check(actions.night_in(trap) == 0, "by day none crawls in")
 	clock.day += 10
 	actions.step_night_traps(traps)
-	var most: int = Items.get_item("tools:crayfish_trap").night_holds
+	var most: int = Items.get_item("tools:crayfish_trap").night_catch.holds
 	_check(actions.night_in(trap) == most and trap.items.count("tools:bait") == 20 - most,
 		"over nights it fills up to what it holds, a bait eaten each (%d crayfish, %d bait)" % [actions.night_in(trap), trap.items.count("tools:bait")])
 	trap.items.remove("tools:crayfish", most)

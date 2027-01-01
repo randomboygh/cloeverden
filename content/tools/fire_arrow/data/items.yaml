@@ -10,6 +10,4 @@
   model: fire_arrow
   icon: fire_arrow
   stands_for: arrow
-  burning_shot: 7
-  shot_power: 2
-  spent: arrow
+  shot: {burning: 7, power: 2, spent: arrow}

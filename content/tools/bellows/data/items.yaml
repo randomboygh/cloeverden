@@ -12,6 +12,4 @@
   weathers: []
   # Beside a forge or a bloomery (a side or a corner touching): what is made there goes blow_pace times
   # faster, and its charcoal burns at blow_fuel of its pace.
-  blows: [forge, bloomery]
-  blow_pace: 1.5
-  blow_fuel: 0.75
+  bellows: {stations: [forge, bloomery], pace: 1.5, fuel: 0.75}

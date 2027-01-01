@@ -73,7 +73,7 @@ static func spec(things, e: Dictionary, today: int) -> Dictionary:
 		sides[i] = _level(Hedges.read(n).form if Hedges.age(n, today) >= 1.0 else "", Hedges.high(n, today), c)
 	var straight: bool = joined.size() == 2 and (joined[0] + 2 == joined[1])
 	var rec := Items.get_item(e.item)
-	return {"kind": rec.hedge, "leaf": rec.hedge_leaf if rec.hedge_leaf != "" else rec.hedge, "form": form,
+	return {"kind": rec.hedge, "leaf": rec.hedge.leaf if rec.hedge.leaf != "" else rec.hedge, "form": form,
 		"high": _level(form, Hedges.high(e, today), e.cell), "shag": Hedges.shag(e, today), "stage": stage, "sides": sides,
 		"phase": phase if form == "wave" else 0, "top": form in ["balls", "cones"] and (not straight or phase % EVERY == 0),
 		"variant": posmod(hash(e.cell), VARIANTS)}

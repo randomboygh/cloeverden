@@ -1,9 +1,9 @@
 extends RefCounted
 ## Little fruit trees in tubs (backlog 2ад item 14, content/plants/tub_tree): a thing set down whose item has `tub` stands empty till
-## a fruit's seed (an item's `tub_fruit`) is planted in it. The tree grows up in the fruit's `tub_grows` days of the game with no
+## a fruit's seed (an item's `tub.fruit`) is planted in it. The tree grows up in the fruit's `tub.grows` days of the game with no
 ## watering and lives on year after year. Under the open sky it goes by the seasons: blossom in spring, green fruit in
 ## summer, ripe one from the middle of summer to the middle of autumn (an evergreen's till winter), asleep in winter. In a shut
-## room (Rooms) it knows no winter: blossom and ripe fruit again `tub_ripens` days after each picking, all year. Its record's `text`
+## room (Rooms) it knows no winter: blossom and ripe fruit again `tub.ripens` days after each picking, all year. Its record's `text`
 ## says it all, "<fruit>|<day planted>|<day last picked, -1 never>|<1 in a shut room>", "" for no tree; the rest is worked out
 ## from that and the clock by whoever asks (stage). Only the server knows the rooms: its step tells the text anew when a tree comes
 ## home or is out in the open. The tub is carried with its tree, the text goes with it through the bag. A tap plants and
@@ -52,7 +52,7 @@ static func is_tub(e: Dictionary) -> bool:
 
 ## The fruit of the tree seed `id` grows into in a tub, "" for what is no such seed.
 static func fruit_of(id: String) -> String:
-	return str(Items.get_item(id).get("tub_fruit", "")) if id != "" else ""
+	return str(Items.get_item(id).get("tub", {}).get("fruit", "")) if id != "" else ""
 
 
 ## The seed `who` (its hand and its bag) would plant now: the one in the hand, else the first in the bag; "" for none.
@@ -71,7 +71,7 @@ static func clean(text: String) -> String:
 	if parts.size() != 4 or not parts[1].is_valid_int() or not parts[2].is_valid_int() or not parts[3] in ["0", "1"]:
 		return ""
 	var fruit := Items.canon(parts[0])
-	if not Items.has(fruit) or float(Items.get_item(fruit).get("tub_grows", 0.0)) <= 0.0:
+	if not Items.has(fruit) or float(Items.get_item(fruit).get("tub", {}).get("grows", 0.0)) <= 0.0:
 		return ""
 	return told(Items.get_item(fruit).id, maxi(-1, parts[1].to_int()), maxi(-1, parts[2].to_int()), parts[3] == "1")
 
@@ -100,24 +100,24 @@ static func stage(e: Dictionary, today: int, season: int, part: float) -> int:
 	if fruit == "":
 		return BARE
 	var rec := Items.get_item(fruit)
-	var evergreen: bool = rec.get("tub_evergreen", false)
+	var evergreen: bool = rec.get("tub", {}).get("evergreen", false)
 	var home := at_home(e)
 	var planted := _day(e, 1)
 	var picked := _day(e, 2)
-	if planted >= 0 and planted <= today and today - planted < float(rec.tub_grows):
+	if planted >= 0 and planted <= today and today - planted < float(rec.tub.grows):
 		if season == WINTER and not home and not evergreen:
 			return YOUNG_WINTER
-		return PLANTED if today - planted < float(rec.tub_grows) * SEEDLING else YOUNG
+		return PLANTED if today - planted < float(rec.tub.grows) * SEEDLING else YOUNG
 	var since := INF if picked < 0 or picked > today else float(today - picked)
 	if home:
-		return RIPE if since >= float(rec.tub_ripens) else (BLOOM if since < float(rec.tub_ripens) * BLOOMS else GREEN)
+		return RIPE if since >= float(rec.tub.ripens) else (BLOOM if since < float(rec.tub.ripens) * BLOOMS else GREEN)
 	if season == WINTER:
 		return SLEEPS
 	if season == SPRING:
 		return BLOOM
 	if season == AUTUMN and part >= GOLD_FROM and not evergreen:
 		return GOLD
-	return RIPE if (season == AUTUMN or part >= RIPE_FROM) and since >= float(rec.tub_ripens) else GREEN
+	return RIPE if (season == AUTUMN or part >= RIPE_FROM) and since >= float(rec.tub.ripens) else GREEN
 
 
 ## The same by clock `clock`.
@@ -135,10 +135,10 @@ static func looks() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in Items.IDS:
 		var rec := Items.get_item(id)
-		if float(rec.get("tub_grows", 0.0)) <= 0.0:
+		if float(rec.get("tub", {}).get("grows", 0.0)) <= 0.0:
 			continue
 		for at in range(PLANTED, ENDS.size()):
-			if not (rec.get("tub_evergreen", false) and at in [YOUNG_WINTER, GOLD]):
+			if not (rec.get("tub", {}).get("evergreen", false) and at in [YOUNG_WINTER, GOLD]):
 				out.append("_" + id.get_slice(":", 1) + ENDS[at])
 	return out
 
@@ -154,7 +154,7 @@ static func tap(things, who, e: Dictionary, clock) -> bool:
 		return false
 	var fruit := fruit_on(e)
 	var rec := Items.get_item(fruit)
-	var n: int = int(rec.tub_gives[0]) + Dice.below(int(rec.tub_gives[1]) - int(rec.tub_gives[0]) + 1)
+	var n: int = int(rec.tub.gives[0]) + Dice.below(int(rec.tub.gives[1]) - int(rec.tub.gives[0]) + 1)
 	var nudge := 0.0
 	var skills = who.get("skills")
 	if skills != null:

@@ -8,7 +8,7 @@ extends "res://src/shared/game/placed/placed_fires.gd"
 ## or jump on them, and a burning fire burns a body that touches it (see burns). A thing
 ## that stores is taken up with what it holds; a fire cannot be carried, but it can be put
 ## out, lit again for a branch, and destroyed, what cooked at it left beside. A fire burns on fuel (its
-## item's `fuel_max`, see step): fed with branches, logs and the like, it goes out once
+## item's `fire.most`, see step): fed with branches, logs and the like, it goes out once
 ## they have burned, or in a downpour under the open sky; put out, it keeps what it has
 ## left. The rules take the one acting as `who` (see WorldActions) and tell what changed through signals: the
 ## client draws the things (Props) and rebuilds the chunks.
@@ -464,7 +464,7 @@ func at_mirror(who, e: Dictionary, wanted: Variant) -> bool:
 
 ## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
 ## use and a slot there empty (the lowest, Placed.top_slot_for), it is set there; else the highest thing there:
-## one that rings (`bell_reach`) does, whoever taps it (ring, at `now` seconds), one with `top_light` is lit or put out,
+## one that rings (`bell.reach`) does, whoever taps it (ring, at `now` seconds), one with `top_light` is lit or put out,
 ## another goes back into the bag. The table is set down anew with it, so every copy hears of it (removed, added). True if
 ## anything changed.
 func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
@@ -474,7 +474,7 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 	var putting: bool = held != "" and Items.get_item(held).get("on_table", false)
 	var slot := top_slot_for(e, c, true) if putting else -1
 	var there := top_thing(e, top_slot_for(e, c, false)) if slot < 0 else ""
-	if there != "" and Items.get_item(there).get("bell_reach", 0.0) > 0.0:
+	if there != "" and Items.get_item(there).get("bell", {}).get("reach", 0.0) > 0.0:
 		return ring(who, e, now, there)
 	if not lets(who, e, "build"):
 		return false
@@ -627,10 +627,10 @@ func sign_book(who, e: Dictionary, k: int, body: String, drop: Array = []) -> bo
 	return true
 
 
-## A board for notes (backlog 2о item 9): an item with `note_spots` holds a written note (Notes) in each of its places,
+## A board for notes (backlog 2о item 9): an item with `note.spots` holds a written note (Notes) in each of its places,
 ## kept in its record as `notes` (their texts, "" an empty place, so the others stay where they hang), drawn as sheets
 ## (Props). Anyone near reads them and pins notes there: whoever may build there any written one while there is room, a
-## passer-by only their own, the board's `note_each` at once (the user's pick 2026-12-27, 2Б). A note is taken off by its
+## passer-by only their own, the board's `note.each` at once (the user's pick 2026-12-27, 2Б). A note is taken off by its
 ## writer and by whoever may build there.
 
 ## `who`, near, pins the written note in slot `i` of their bag on board `e`, in its first empty place. The board is set
@@ -661,10 +661,10 @@ func pin_note(who, e: Dictionary, i: int) -> bool:
 	return true
 
 
-## How many more notes writer `by`, who may not build there, may pin on board `e` (its `note_each`, its empty places).
+## How many more notes writer `by`, who may not build there, may pin on board `e` (its `note.each`, its empty places).
 static func notes_left(e: Dictionary, by: int) -> int:
 	var notes: Array = e.get("notes", [])
-	var most: int = Items.get_item(e.item).get("note_each", 0)
+	var most: int = Items.get_item(e.item).get("note", {}).get("each", 0)
 	var theirs := notes.filter(func(t: String) -> bool: return t != "" and Notes.read(t).by == by).size()
 	return mini(notes.count(""), most - theirs) if most > 0 else notes.count("")
 

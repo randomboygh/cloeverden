@@ -22,9 +22,7 @@
   swing: 0.5
   range: 14
   draw: 0.4
-  bursts: snow
-  hit_wets: 0.06
-  hit_chills: 2
+  shot: {bursts: snow, wets: 0.06, chills: 2}
 # Ice in the bag: placed as an ice cell; carved with a knife ("Tools", the "Ice carving" bundle).
 - id: ice
   title: "[resources.items.ice]"
@@ -43,8 +41,7 @@
   stack: 4
   model: mammoth_tusk
   icon: mammoth_tusk
-  found_in: [biomes:glacier]
-  found_power: 6
+  found: {lands: [biomes:glacier], power: 6}
 - id: soapstone
   title: "[resources.items.soapstone]"
   description: "[resources.items.soapstone.about]"
@@ -72,9 +69,7 @@
   model: cloudberry
   icon: cloudberry
   anim: eat
-  pot: core:berry
-  pot_amount: 3
-  pot_color: "#f0a040"
+  pot: {kind: core:berry, amount: 3, color: "#f0a040"}
 - id: cloudberry_seeds
   title: "[resources.items.cloudberry_seeds]"
   description: "[resources.items.cloudberry_seeds.about]"

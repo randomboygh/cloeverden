@@ -6,8 +6,8 @@ extends RefCounted
 ## rain it gets wet, goes out and comes down in a few seconds.
 ##
 ## One with a written note put into it (its `storage`, as a bottle for the sea) comes down where the wind has carried it
-## (WorldData.sky_post, saved with the world) as its `sky_lands_as`, whose slot's text keeps the note as a sealed bottle's
-## does (SeaPost), and lies there `sky_lies_days` for whoever comes upon it. One without a note leaves nothing.
+## (WorldData.sky_post, saved with the world) as its `sky_lantern.lands_as`, whose slot's text keeps the note as a sealed bottle's
+## does (SeaPost), and lies there `sky_lantern.lies_days` for whoever comes upon it. One without a note leaves nothing.
 ## A rule of the server: it takes the one acting as `who`.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -30,7 +30,7 @@ const HANDS := 0.9
 ## How soon it climbs to its height (seconds: two thirds of it), and for how long the wind by the ground holds it back.
 const CLIMB := 14.0
 const LAZY := 7.0
-## How fast it goes in still air and how much more in a wind of 1 (shares of its `sky_drift`), and the strongest wind it
+## How fast it goes in still air and how much more in a wind of 1 (shares of its `sky_lantern.drift`), and the strongest wind it
 ## feels.
 const STILL := 0.2
 const BY_WIND := 2.0
@@ -123,7 +123,7 @@ static func let_go(who, i: int, world, clock) -> Array:
 		var to := at(item, flight[1], wind, flight[3], ends, wet)
 		var due: float = clock.now() + clock.days(ends)
 		world.sky_post.append({"item": Items.get_item(item.sky_lands_as).id, "text": SeaPost.seal(held), "by": SeaPost._id(who),
-			"x": floori(to.x / WorldData.CELL), "z": floori(to.z / WorldData.CELL), "due": due, "until": due + float(item.sky_lies_days)})
+			"x": floori(to.x / WorldData.CELL), "z": floori(to.z / WorldData.CELL), "due": due, "until": due + float(item.sky_lantern.lies_days)})
 	inv.take_slot(i, 1)
 	return flight
 
@@ -142,10 +142,10 @@ static func lasts(wet: float) -> float:
 ## `lasts`.
 static func at(item: Dictionary, from: Vector3, wind: Vector2, number: int, t: float, wet := -1.0) -> Vector3:
 	var k := float(number % 1000) * 0.0131
-	var high: float = float(item.sky_height) * (1.0 + 0.15 * sin(k * 5.0)) * (1.0 - exp(-t / CLIMB))
+	var high: float = float(item.sky_lantern.height) * (1.0 + 0.15 * sin(k * 5.0)) * (1.0 - exp(-t / CLIMB))
 	if wet >= 0.0:
 		high = lerpf(high, -HANDS, smoothstep(wet, wet + WET_FALLS, t))
-	var run: float = float(item.sky_drift) * (t - LAZY * (1.0 - exp(-t / LAZY)))
+	var run: float = float(item.sky_lantern.drift) * (t - LAZY * (1.0 - exp(-t / LAZY)))
 	var blow := wind.length()
 	var way := wind / blow if blow > 0.001 else Vector2.RIGHT.rotated(k)
 	var side := (sin(t * 0.31 + k) - sin(k)) * 0.55 + (sin(t * 0.13 + k * 2.0) - sin(k * 2.0)) * 0.8

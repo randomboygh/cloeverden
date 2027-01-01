@@ -17,5 +17,4 @@
   icon: saddlebags
   model: saddlebags
   pack_slots: 16
-  cargo_full: 80
-  cargo_slow: 0.3
+  cargo: {full: 80, slow: 0.3}

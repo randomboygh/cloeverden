@@ -275,12 +275,12 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	# Bellows: how much faster the station beside them works and how much longer its coal lasts.
 	if not it.get("blows", []).is_empty():
 		var at := Lang.t(Items.title(it.blows[0]))
-		groups.append(["[blowing]", [[UiStyle.icon("hammer"), "×%s" % snappedf(it.blow_pace, 0.1), false, Lang.f("[work_at_s_beside_goes_faster]", [at])],
-			[UiStyle.icon("feed"), "-%d%%" % roundi((1.0 - it.blow_fuel) * 100.0), false, Lang.f("[the_coal_of_s_beside_burns_slower]", [at])]]])
+		groups.append(["[blowing]", [[UiStyle.icon("hammer"), "×%s" % snappedf(it.bellows.pace, 0.1), false, Lang.f("[work_at_s_beside_goes_faster]", [at])],
+			[UiStyle.icon("feed"), "-%d%%" % roundi((1.0 - it.bellows.fuel) * 100.0), false, Lang.f("[the_coal_of_s_beside_burns_slower]", [at])]]])
 	# A bell: how far its peal is heard (metres) and how long the team sees where it rang (Placed.ring).
-	if it.get("bell_reach", 0.0) > 0.0:
-		groups.append(["[peal]", [[UiStyle.icon("speaker"), Lang.f("[m]", [roundi(it.bell_reach * WorldData.CELL)]), false, "[heard_this_far_metres]"],
-			[UiStyle.icon("team"), Lang.f("[s]", [roundi(it.get("bell_call", 0.0))]), false, "[your_team_sees_where_it_rang]"]]])
+	if it.get("bell", {}).get("reach", 0.0) > 0.0:
+		groups.append(["[peal]", [[UiStyle.icon("speaker"), Lang.f("[m]", [roundi(it.bell.reach * WorldData.CELL)]), false, "[heard_this_far_metres]"],
+			[UiStyle.icon("team"), Lang.f("[s]", [roundi(it.get("bell", {}).get("call", 0.0))]), false, "[your_team_sees_where_it_rang]"]]])
 	# What one lies or sits on: how many times faster sleep and strength come back.
 	if it.get("bedding", 1.0) > 1.0:
 		groups.append(["[field.items.bedding]", [[ItemIcons.picture("sleep"), "×%s" % _short(it.bedding), false, "[field.items.bedding.about]"]]])
@@ -309,8 +309,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	if it.get("bursts", "") != "":
 		# A snowball has no power: how far it flies and what it does to the one it hits.
 		groups.append(["[tool]", [[UiStyle.icon("target"), str(it.range), false, "[reach_cells]"],
-			[ItemIcons.picture("drop"), "+%d%%" % roundi(it.hit_wets * 100.0), false, "[field.items.hit_wets]"],
-			[ItemIcons.picture("thermo"), "-%d" % roundi(it.hit_chills), false, "[field.items.hit_chills]"]]])
+			[ItemIcons.picture("drop"), "+%d%%" % roundi(it.shot.wets * 100.0), false, "[field.items.hit_wets]"],
+			[ItemIcons.picture("thermo"), "-%d" % roundi(it.shot.chills), false, "[field.items.hit_chills]"]]])
 	elif it.get("guard", 0.0) > 0.0:
 		# A shield strikes nothing: what it takes of a blow and what holding one off costs.
 		groups.append(["[tool.shield]", [[UiStyle.icon("shield"), "%d%%" % roundi(it.guard * 100.0), false, "[takes_of_a_blow_from_before]"],
@@ -345,10 +345,10 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			light.append([ItemIcons.picture("sleep"), "×%d" % int(Vitals.SCENTED), false, "[the_rested_morning_lasts_longer]"])
 		groups.append(["[light]", light])
 	# A hearth (a fireplace, a stove): how long it burns full, and how long its stone warms on after that (Placed.stone_warmth).
-	if it.get("fire", false) and it.get("model", "") != "" and it.get("fuel_max", 0.0) > 0.0:
-		var hearth := [[UiStyle.icon("light"), _minutes(it.fuel_max), false, "[full_it_burns_for_min_s]"]]
-		if it.get("keeps_heat", 0.0) > 0.0:
-			hearth.append([ItemIcons.picture("thermo"), _minutes(it.keeps_heat), false, "[its_stone_warms_on_for_min_s]"])
+	if it.get("fire", false) and it.get("model", "") != "" and it.get("fire", {}).get("most", 0.0) > 0.0:
+		var hearth := [[UiStyle.icon("light"), _minutes(it.fire.most), false, "[full_it_burns_for_min_s]"]]
+		if it.get("fire", {}).get("keeps_heat", 0.0) > 0.0:
+			hearth.append([ItemIcons.picture("thermo"), _minutes(it.fire.keeps_heat), false, "[its_stone_warms_on_for_min_s]"])
 		groups.append(["[hearth_group]", hearth])
 	# A crystal pendant: a faint glow round the one wearing it (Character.light_worn).
 	if it.get("worn_light", 0.0) > 0.0:

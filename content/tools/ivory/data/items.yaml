@@ -132,9 +132,10 @@
   stack: 1
   category: music
   icon: ivory_flute
-  play_anim: play_pipe
-  instrument: pipe
-  # Recorded at C5: an octave down plays the grid's C4.
-  note_sound: ivory_note
-  note_octave: -1
-  note_hold: true
+  instrument:
+    anim: play_pipe
+    kind: pipe
+    # Recorded at C5: an octave down plays the grid's C4.
+    sound: ivory_note
+    octave: -1
+    hold: true

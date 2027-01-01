@@ -75,9 +75,9 @@ static func glass_of(e: Dictionary, off := Vector3.ZERO) -> Dictionary:
 		right = Vector2(-right.y, right.x)
 		out = Vector2(-out.y, out.x)
 	var origin := Vector3(e.cell) * CELL + off
-	var tint: Variant = item.get("mirror_tint")
+	var tint: Variant = item.get("mirror", {}).get("tint")
 	return {"e": e, "at": origin + Vector3(at.x, float(r[1]), at.y) / VOXELS, "right": Vector3(right.x, 0.0, right.y),
-		"out": Vector3(out.x, 0.0, out.y), "size": Vector2(r[2], r[3]) / VOXELS, "round": item.get("mirror_round", false),
+		"out": Vector3(out.x, 0.0, out.y), "size": Vector2(r[2], r[3]) / VOXELS, "round": item.get("mirror", {}).get("round", false),
 		"tint": tint if tint is Color else Color.WHITE}
 
 

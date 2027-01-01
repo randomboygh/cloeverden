@@ -64,9 +64,9 @@ func _init(g) -> void:
 static func instrument_voices() -> Dictionary:
 	var out := {}
 	for it: Dictionary in Content.records("items"):
-		var note: String = it.get("note_sound", "")
+		var note: String = it.get("instrument", {}).get("sound", "")
 		if note != "" and not out.has(note):
-			out[note] = {"octave": int(it.get("note_octave", 0)), "hold": bool(it.get("note_hold", false))}
+			out[note] = {"octave": int(it.get("instrument", {}).get("octave", 0)), "hold": bool(it.get("instrument", {}).get("hold", false))}
 	return out
 
 

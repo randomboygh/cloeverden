@@ -61,7 +61,7 @@ const LINKS := {
 	"cards.ways.biome": "picture", "cards.ways.creature": "picture", "cards.ways.item": "picture",
 	"cards.ways.tree": "picture", "cards.ways.plant": "picture", "cards.ways.phenomenon": "picture", "cards.ways.blueprint": "picture",
 	"skills.item": "picture",
-	# What a pot takes and makes is told by `pot_dish` (its `way`).
+	# What a pot takes and makes is told by `meal.made` (its `way`).
 	"items.pot": "use", "items.pot_has": "use", "items.pot_at": "use", "items.pot_water": "use",
 }
 ## The links by which a record uses an item (see uses).
@@ -201,7 +201,7 @@ static func takes(w: Dictionary) -> Array:
 
 ## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
 ## hands (Tools, as WorldActions asks them): a cell is dug by what digs it (what comes of it, `to`, may need a stronger
-## tool: its `found_power`), a deposit broken off by what breaks it; its own top is
+## tool: its `found.power`), a deposit broken off by what breaks it; its own top is
 ## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
 ## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
 ## gathered by hand.
@@ -211,7 +211,7 @@ func can_do(act: String, t: Dictionary, from: String, to := "") -> bool:
 		"dig":
 			if from.begins_with("plants/"):
 				return Tools.can_break(t, r)
-			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found_power", 0))
+			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found", {}).get("power", 0))
 		"mow":
 			if from.begins_with("materials/"):
 				return r.mow != "" and Tools.mows_low(t)
@@ -341,7 +341,8 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 	for r: Dictionary in Content.records(kind).slice(first, first + PART):
 		# Most records leave most fields empty: skipped before their ids are read.
 		var v: Variant = r.get(top)
-		if v == null or (v is String and v == "") or ((v is Array or v is Dictionary) and v.is_empty()):
+		if v == null or (v is String and v == "") or ((v is Array or v is Dictionary) and v.is_empty()) \
+				or (v is Dictionary and v.is_read_only()):
 			continue
 		var from := "%s/%s" % [kind, r.id]
 		for id: String in Content.named(r, ref[0]):
@@ -380,10 +381,10 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 				"rots":
 					_way(to, "spoil", from)
 				"ferments":
-					if r.ferments_in == "":
+					if r.ferments.inside == "":
 						_way(to, "ferment", from, _with("brews"))
 					else:
-						_way(to, "ripen", from, ["placed/" + str(r.ferments_in)])
+						_way(to, "ripen", from, ["placed/" + str(r.ferments.inside)])
 				"hives":
 					_way(to, "hive", "placed/" + r.id)
 				"settles":
@@ -419,7 +420,7 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 ## in the hand (a pail that `milks`).
 func _with(field: String, had := "placed/") -> Array:
 	for r: Dictionary in Content.records("items"):
-		if r.get(field) and not r.get(field + "_picky", false):
+		if Content.value(r, field) and not r.get(field + "_picky", false):
 			return [had + r.id]
 	return []
 
@@ -429,14 +430,14 @@ func _with(field: String, had := "placed/") -> Array:
 ## by `via`, from each record `from` names, with the tool class `tool` in the bag and the action `act`.
 func _field_ways() -> void:
 	for kind: String in Content.SCHEMAS:
-		for field: String in Content.SCHEMAS[kind]:
-			var spec: Dictionary = Content.SCHEMAS[kind][field]
+		for field: String in Content.fields(kind):
+			var spec: Dictionary = Content.fields(kind)[field]
 			if not spec.has("way"):
 				continue
 			var way: Dictionary = spec.way
 			var needs := ["tool/" + str(way.tool)] if way.has("tool") else []
 			for r: Dictionary in Content.records(kind):
-				var v: Variant = r.get(field, spec.get("default"))
+				var v: Variant = Content.value(r, field, spec.get("default"))
 				if v == spec.get("default") or v == null:
 					continue
 				var to := "%s/%s" % [kind, r.id]
@@ -455,15 +456,15 @@ static func _way_from(from: String, r: Dictionary) -> Array:
 	if from == "":
 		return out
 	var kind := from.get_slice(".", 0)
-	var rest := from.get_slice(".", 1)
+	var rest := from.trim_prefix(kind + ".")
 	if rest.begins_with("@"):
-		var id := str(r.get(rest.substr(1), ""))
+		var id := str(Content.value(r, rest.substr(1), ""))
 		out.append("%s/%s" % [kind, id] if id != "" else "")
 		return out
 	var field := rest.get_slice(":", 0)
 	var value := rest.get_slice(":", 1)
 	for rec: Dictionary in Content.records(kind):
-		if str(rec.get(field, "")) == value and not rec.get("dead", false):
+		if str(Content.value(rec, field, "")) == value and not rec.get("dead", false):
 			out.append("%s/%s" % [kind, rec.id])
 	return out
 

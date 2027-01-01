@@ -17,9 +17,7 @@
   wall: true
   banner: true
   banner_hoist: [4.0, 21.0, 7.5]
-  canvas_width: 12
-  canvas_height: 8
-  canvas_frames: ["#6a4a2c"]
+  canvas: {width: 12, height: 8, frames: ["#6a4a2c"]}
 - id: banner
   title: "[tools.items.banner]"
   description: "[tools.items.banner.about]"
@@ -32,9 +30,7 @@
   category: decor
   banner: true
   banner_hoist: [4.0, 30.0, 4.0]
-  canvas_width: 16
-  canvas_height: 12
-  canvas_frames: ["#6a4a2c"]
+  canvas: {width: 16, height: 12, frames: ["#6a4a2c"]}
 - id: banner_large
   title: "[tools.items.banner_large]"
   description: "[tools.items.banner_large.about]"
@@ -47,6 +43,4 @@
   category: decor
   banner: true
   banner_hoist: [4.0, 38.0, 4.0]
-  canvas_width: 24
-  canvas_height: 16
-  canvas_frames: ["#6a4a2c"]
+  canvas: {width: 24, height: 16, frames: ["#6a4a2c"]}

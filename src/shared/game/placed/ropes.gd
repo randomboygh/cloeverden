@@ -7,7 +7,7 @@ extends RefCounted
 ## `rope` the cells it hangs, its own cell the lowest, turned with its back to the face) whose cells are
 ## WorldData.ladders, so a body climbs it as it climbs a ladder (Body). It stays hanging (any player may climb it)
 ## until a tap takes it back into the bag (Placed.take_up: its thrower, or one who may build there); it falls as
-## a thing to pick up when the cliff's edge under its hook is dug away (fall_loose). One with `rope_down`
+## a thing to pick up when the cliff's edge under its hook is dug away (fall_loose). One with `rope.down`
 ## (content/tools/long_rope, decision 401) is only hung down from the edge one stands on. Down a rope a body slides fast
 ## (WorldData.slides, Body).
 
@@ -35,7 +35,7 @@ static func held_rope(who) -> String:
 static func spot(world, feet: Vector3, aim: Vector3i, id: String) -> Dictionary:
 	var item := Items.get_item(id)
 	var length := int(item.get("rope", 0))
-	var reach := float(item.get("rope_reach", 3.0))
+	var reach := float(item.get("rope", {}).get("reach", 3.0))
 	var f := Vector3i((feet / CELL).floor())
 	if length <= 0:
 		return {"why": "[rope_no_edge]"}
@@ -58,8 +58,8 @@ static func spot(world, feet: Vector3, aim: Vector3i, id: String) -> Dictionary:
 	var found := false
 	var hook_y := top + 1
 	# A rope only hung from the top takes an edge a level over or under the feet too: a cliff's brink is seldom level.
-	var by_edge: bool = item.get("rope_down", false) and absi(hook_y - f.y) == 1 and _drops(world, tapped, hook_y - 1)
-	if hook_y > f.y and item.get("rope_down", false) and not by_edge:
+	var by_edge: bool = item.get("rope", {}).get("down", false) and absi(hook_y - f.y) == 1 and _drops(world, tapped, hook_y - 1)
+	if hook_y > f.y and item.get("rope", {}).get("down", false) and not by_edge:
 		return {"why": "[rope_only_down]"}
 	if hook_y > f.y and not by_edge:
 		# Up: the hook onto the tapped cliff's top, the rope down its face on the side nearest the thrower.

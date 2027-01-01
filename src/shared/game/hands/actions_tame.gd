@@ -30,15 +30,15 @@ extends "res://src/shared/game/hands/actions_nature.gd"
 ## days slept or away counted too.
 ## A fish trap (an item's `fish_trap`, backlog 2b.13) set down on the bottom of shallow water
 ## calls the fish the same way (step_fish_traps): a swimmer with a `catch` within its reach
-## comes FISH_LURE of the looks with its `fish_bait` in it (and eats one), FISH_BARE without,
-## and one that swims into it stays in it as its `catch`, up to `fish_holds`; far from every
+## comes FISH_LURE of the looks with its `fish_trap.bait` in it (and eats one), FISH_BARE without,
+## and one that swims into it stays in it as its `catch`, up to `fish_trap.holds`; far from every
 ## player the fish of the water's biome are caught by chance (step_far_fish). Frozen over, it
 ## catches nothing. What it holds does not spoil (the item's `keeps`).
 ## A crayfish trap (an item's `night_catch`, backlog 2г.17), set down on the bottom of fresh water
 ## a cell deep, fills by itself in the dark hours, near players and far alike (step_night_traps): over
-## the night's share of the time since the last look a catch comes as by chance, `night_mean` in a
-## whole night with one of its `night_bait` in it (one eaten a catch), `night_bare` of that without,
-## up to `night_holds`. Frozen over, it catches nothing; it is not set down in the sea (Placed).
+## the night's share of the time since the last look a catch comes as by chance, `night_catch.mean` in a
+## whole night with one of its `night_catch.bait` in it (one eaten a catch), `night_catch.bare` of that without,
+## up to `night_catch.holds`. Frozen over, it catches nothing; it is not set down in the sea (Placed).
 ## A snare (backlog 2в.8) is a trap whose item is `trap_picky`: it calls only the kinds whose
 ## `trap_in` names it, with their `trap_bait`, and one caught there dies in its noose: its
 ## body lies in the snare (a drop with `body`, as after a hunt), and the snare is full while
@@ -805,12 +805,12 @@ static func fish_in(e: Dictionary) -> int:
 
 ## Whether fish trap `e` takes no more fish: full, or frozen over.
 func _fish_trap_shut(e: Dictionary) -> bool:
-	return fish_in(e) >= int(Items.get_item(e.item).get("fish_holds", 3)) or world.frozen_at(e.cell.x, e.cell.z)
+	return fish_in(e) >= int(Items.get_item(e.item).get("fish_trap", {}).get("holds", 3)) or world.frozen_at(e.cell.x, e.cell.z)
 
 
 ## Whether fish trap `e` has its bait in it.
 static func _fish_baited(e: Dictionary) -> bool:
-	var bait: String = Items.get_item(e.item).get("fish_bait", "")
+	var bait: String = Items.get_item(e.item).get("fish_trap", {}).get("bait", "")
 	return bait != "" and e.items.count(bait) > 0
 
 
@@ -866,7 +866,7 @@ func step_fish_traps(traps: Dictionary) -> void:
 
 ## The fish traps `traps` (by cell) far from every player catch by chance over the days of
 ## the clock since the last look (_fish_at): on average one fish
-## in the item's `fish_days` days with bait (one eaten), FISH_BARE_DAYS times as seldom
+## in the item's `fish_trap.days` days with bait (one eaten), FISH_BARE_DAYS times as seldom
 ## without, of a kind that lives in the water's biome, picked by how many of each live in a
 ## school (`count`); fewer where its district is fished out (Wildlife.present).
 func step_far_fish(traps: Dictionary) -> void:
@@ -880,7 +880,7 @@ func step_far_fish(traps: Dictionary) -> void:
 		var kinds := far_fish_kinds(e)
 		if kinds.is_empty():
 			continue
-		var mean: float = float(Items.get_item(e.item).get("fish_days", 1.0)) * (1.0 if _fish_baited(e) else FISH_BARE_DAYS)
+		var mean: float = float(Items.get_item(e.item).get("fish_trap", {}).get("days", 1.0)) * (1.0 if _fish_baited(e) else FISH_BARE_DAYS)
 		var kind := _pick_fish(kinds)
 		var spec: Dictionary = AiRules.SPECIES[kind]
 		# Those of a run are beside the numbers of the land (WildlifeRun), and come the oftener.
@@ -935,7 +935,7 @@ func _pick_fish(kinds: Dictionary) -> String:
 func _fish_put_in(e: Dictionary, catch: String) -> bool:
 	if catch == "" or e.items.add(catch, 1) < 1:
 		return false
-	var bait: String = Items.get_item(e.item).get("fish_bait", "")
+	var bait: String = Items.get_item(e.item).get("fish_trap", {}).get("bait", "")
 	if bait != "":
 		e.items.remove(bait, 1)
 	return true
@@ -968,7 +968,7 @@ func dark_days(from: float, to: float) -> float:
 
 ## The crayfish traps `traps` looked at (see the top): over the darkness since the last look each
 ## takes a Poisson count of catches; one comes for certain while a bait is in it (eating it), else
-## `night_bare` of the times, while it has room.
+## `night_catch.bare` of the times, while it has room.
 func step_night_traps(traps: Array) -> void:
 	var now: float = clock.now()
 	var dark := 0.0 if _night_at < 0.0 else dark_days(_night_at, now)
@@ -980,12 +980,12 @@ func step_night_traps(traps: Array) -> void:
 		if e.items == null or world.frozen_at(e.cell.x, e.cell.z):
 			continue
 		var rec := Items.get_item(e.item)
-		var mean: float = float(rec.get("night_mean", 2.0)) * dark / night
+		var mean: float = float(rec.get("night_catch", {}).get("mean", 2.0)) * dark / night
 		for i in _poisson(mean):
-			if night_in(e) >= int(rec.get("night_holds", 6)):
+			if night_in(e) >= int(rec.get("night_catch", {}).get("holds", 6)):
 				break
 			var bait := _night_bait(e)
-			if bait == "" and _trap_rng.randf() >= float(rec.get("night_bare", 0.25)):
+			if bait == "" and _trap_rng.randf() >= float(rec.get("night_catch", {}).get("bare", 0.25)):
 				continue
 			if e.items.add(rec.night_catch, 1) < 1:
 				break
@@ -995,7 +995,7 @@ func step_night_traps(traps: Array) -> void:
 
 ## One of the baits of crayfish trap `e` lying in it, "" for none.
 static func _night_bait(e: Dictionary) -> String:
-	for bait: String in Items.get_item(e.item).get("night_bait", []):
+	for bait: String in Items.get_item(e.item).get("night_catch", {}).get("bait", []):
 		if e.items.count(bait) > 0:
 			return bait
 	return ""

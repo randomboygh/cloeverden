@@ -7,7 +7,7 @@ extends "res://tests/unit/test_case.gd"
 ## it keeps its picture; its frame chosen of the canvas's colours. The paint window: strokes, lines,
 ## rectangles and ovals, a brush wider, fill, undo and redo; «Сохранить» green once the canvas holds
 ## the picture, the cross asking a second tap over changes; the grid beside the rest on a wide screen.
-## A canvas comes from the workbench painted with its picture (`canvas_picture`).
+## A canvas comes from the workbench painted with its picture (`canvas.picture`).
 ## Woven rugs (backlog 2г item 25): canvases that lie on the floor, woven with a pattern at the loom; an old
 ## rug (dyed or not) gets its pattern in its dye; a bare one keeps a ";"; tapped onto the side of a wall in the
 ## build mode it hangs there, and taken down it is the rug again with its pattern.
@@ -1028,11 +1028,11 @@ func _test_note_write() -> void:
 
 
 ## A board for notes (backlog 2о item 9): whoever may build there pins any written note while there is room; a passer-by
-## only their own, `note_each` at once, on another's land too; a note is taken off by its writer and by whoever may build
+## only their own, `note.each` at once, on another's land too; a note is taken off by its writer and by whoever may build
 ## there, the others stay in their places; the board keeps its notes when saved and gives them back taken up.
 func _test_note_board() -> void:
 	for id: String in ["tools:note_board", "tools:wall_note_board"]:
-		_check(Placed.note_room(id) == 12 and Items.get_item(id).note_each == 3, "%s has 12 places, 3 for a passer-by" % id)
+		_check(Placed.note_room(id) == 12 and Items.get_item(id).note.each == 3, "%s has 12 places, 3 for a passer-by" % id)
 	var w := _flat(32)
 	var placed := _placed(w)
 	var t := Territory.new()

@@ -561,7 +561,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## holds what else it is set down with, by the keys of the thing's own record (audit GAME-9,
 ## one set of names for put, record and from_list), each left out for its default:
 ## `items` what a thing that stores holds (Inventory.to_dict), `lit` false a fire put
-## there cold, `fuel` the seconds a fire has left (a new one's `fuel_start` when left out),
+## there cold, `fuel` the seconds a fire has left (a new one's `fire.start` when left out),
 ## `by` who put it from their bag (an int), `turn`, `open` a door, `text` a sign's words,
 ## `mark` the name of whoever made it (Marks), `grave` who died there for a cross (see put_grave), `wreath` a door's, `shutters` a window's (shutters_of), `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
@@ -666,10 +666,10 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
 	if rec.fire:
 		var fuel := float(more.get("fuel", -1.0))
-		e.fuel = clampf(fuel, 0.0, rec.fuel_max) if fuel >= 0.0 else rec.fuel_start
+		e.fuel = clampf(fuel, 0.0, rec.fire.most) if fuel >= 0.0 else rec.fire.start
 		e.wet = 0.0
-		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
-		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
+		# One with nothing to burn (a fireplace set down, its `fire.start` 0) stands cold.
+		if e.fuel <= 0.0 and rec.fire.most > 0.0:
 			e.lit = false
 		# When it burned last (burned), never later than now; a client's copy, which has no clock, keeps none.
 		if clock != null:
@@ -679,9 +679,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 			if e.lit:
 				e.erase("out_at")
 				e.get_or_add("lit_at", _ran())
-		if rec.get("keeps_heat", 0.0) > 0.0:
+		if rec.get("fire", {}).get("keeps_heat", 0.0) > 0.0:
 			# The seconds its stone would warm on with no fire (stone_warmth).
-			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.keeps_heat)
+			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.fire.keeps_heat)
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
@@ -795,7 +795,7 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 
 
 ## Places what a world's plan sets down (TestGround.plan_things): [item, north-west cell,
-## turn (0 when left out), the seconds a fire has to burn (its `fuel_start` when left
+## turn (0 when left out), the seconds a fire has to burn (its `fire.start` when left
 ## out, -1), {text: a sign's words, wreath: a door's wreath, shutters: a window's, items: [[id, count]...] a
 ## store's contents, top: a table's things, top_lit}], a light on its cell (see
 ## put_light); a thing hung on a wall (`wall`) is turned with its back to the wall.
@@ -811,7 +811,7 @@ func put_plan(t: Array) -> void:
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	# A canvas or a woven rug comes painted as the workbench makes it (Picture.made).
 	var text := str(more.get("text", ""))
-	if text == "" and Items.get_item(t[0]).get("canvas_picture", "") != "":
+	if text == "" and Items.get_item(t[0]).get("canvas", {}).get("picture", "") != "":
 		text = Picture.made(t[0])
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
 		"wreath": str(more.get("wreath", "")), "shutters": more.get("shutters"), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
@@ -1130,7 +1130,7 @@ func blower_of(e: Dictionary) -> Dictionary:
 			continue
 		var it := Items.get_item(b.item)
 		if e.item in it.get("blows", []) and center(b).distance_to(center(e)) <= BLOW_REACH \
-				and float(it.blow_pace) > float(best.get("blow_pace", 0.0)):
+				and float(it.bellows.pace) > float(best.get("bellows", {}).get("pace", 0.0)):
 			best = it
 	return best
 
@@ -1175,7 +1175,7 @@ func _ran() -> float:
 ## (blower_of); 1 for none.
 func blown(e: Dictionary) -> float:
 	var b := blower_of(e)
-	return 1.0 if b.is_empty() else float(b.blow_pace)
+	return 1.0 if b.is_empty() else float(b.bellows.pace)
 
 
 ## The things that store (chests, baskets) within `reach` world units of world point `p`,

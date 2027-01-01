@@ -2,7 +2,7 @@ extends RefCounted
 ## The fish that swim in the aquariums set down (an item with `tank`, backlog 2ад item 9; Placed.tap_tank keeps them as the
 ## record's `top`). A fish is the side view of its own species' picture (sprites/creatures/), each frame of its swimming
 ## stood up as a flat model of voxels, so it is of the size and the look it has in the river: it goes to and fro between the
-## walls of the tank (`tank_room`), turns there edge on, beats its tail and drifts up and down, on whole voxels. A bubble
+## walls of the tank (`tank.room`), turns there edge on, beats its tail and drifts up and down, on whole voxels. A bubble
 ## rises now and then. All hang on the thing's node, so they go with it as the build mode carries and turns it. Where a fish
 ## is follows from the time alone (`swim`): nothing is kept, and an aquarium set down anew with one more goes on as it was.
 ## Owned by Props, which tells it of the things as they come and go.
@@ -113,12 +113,12 @@ func point(e: Dictionary, slot: int) -> Vector3:
 	for f: Dictionary in t.get("fish", []):
 		if f.slot == slot and is_instance_valid(f.node):
 			return t.node.position + f.node.position / VoxelModel.RES
-	var r: Array = Items.get_item(e.item).tank_room
+	var r: Array = Items.get_item(e.item).tank.room
 	var side: float = Placed.size_of(e.item) * WorldData.CELL * VoxelModel.RES
 	return Vector3(e.cell) * WorldData.CELL + _turned(Vector3(r[0] + r[1], r[2] + r[3], r[4] + r[5]) * 0.5, side, int(e.get("turn", 0))) / VoxelModel.RES
 
 
-## Where a fish `wide` voxels long that swims at `pace` in room `room` (an item's `tank_room`) in place `slot` of `most` is
+## Where a fish `wide` voxels long that swims at `pace` in room `room` (an item's `tank.room`) in place `slot` of `most` is
 ## at `now` seconds, `phase` (0..1) its own: [the middle of it in whole voxels, whether it swims back (to the left), whether
 ## it is seen edge on]. Each place has its own height and depth, so two that meet pass one before the other.
 static func swim(room: Array, slot: int, most: int, wide: int, pace: float, phase: float, now: float) -> Array:
@@ -142,7 +142,7 @@ static func swim(room: Array, slot: int, most: int, wide: int, pace: float, phas
 
 func _show(t: Dictionary, now: float) -> void:
 	var item := Items.get_item(t.e.item)
-	var room: Array = item.tank_room
+	var room: Array = item.tank.room
 	var side: float = Placed.size_of(t.e.item) * WorldData.CELL * VoxelModel.RES
 	# (Held up in the build mode it is turned before the record is: Props._turn_model.)
 	var turn := int(t.node.get_meta("turn", t.e.get("turn", 0)))

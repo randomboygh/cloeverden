@@ -827,7 +827,7 @@ func _update_marks() -> void:
 	var stamp := [bag_now.get_instance_id(), bag_now.stamp]
 	if stamp != _compass_stamp:
 		_compass_stamp = stamp
-		# Each compass keeps its kinds (`compass_keeps`, none listed: all); together they keep all theirs.
+		# Each compass keeps its kinds (`compass.keeps`, none listed: all); together they keep all theirs.
 		var found := false
 		var keeps := {}
 		var rose := false
@@ -839,9 +839,9 @@ func _update_marks() -> void:
 			if not item.get("compass", false):
 				continue
 			found = true
-			rose = rose or item.get("compass_rose", true)
-			trail_s = maxf(trail_s, item.get("compass_trail", 600.0))
-			var kinds: Array = item.get("compass_keeps", [])
+			rose = rose or item.get("compass", {}).get("rose", true)
+			trail_s = maxf(trail_s, item.get("compass", {}).get("trail", 600.0))
+			var kinds: Array = item.get("compass", {}).get("keeps", [])
 			for k in (Minimap.COMPASS_KINDS if kinds.is_empty() else kinds):
 				keeps[k] = true
 		var listed := Minimap.COMPASS_KINDS.filter(func(k: String) -> bool: return keeps.has(k))

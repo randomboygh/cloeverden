@@ -1,5 +1,5 @@
 extends RefCounted
-## The model of a canvas hung on a wall (an item with `canvas_width`, Picture): its model (the
+## The model of a canvas hung on a wall (an item with `canvas.width`, Picture): its model (the
 ## bare linen against the wall, a voxel thick, tools/art/voxels/voxel_art.gd `canvas`) with its picture
 ## painted on the linen, a point a voxel, and a frame a voxel wide round it, a voxel proud of the
 ## linen (user 2026-12-16: thinner than at first), in the colour chosen (Picture.frame_colour). The
@@ -57,7 +57,7 @@ static func painted(m, item: String, text: String):
 ## Model `out` of a woven rug (Picture.lies) of `size` points with picture `pic` (Picture.read)
 ## woven into its top face, row 0 at the far (north) edge, and a fringe at its short ends: every
 ## other thread two voxels long out of the model's square (drawn, takes no cell), in its
-## `canvas_fringe` colour (_fringe); a mosaic tile's pebbles so too, with none. Hung on a wall a rug has the same fringe and no frame.
+## `canvas.fringe` colour (_fringe); a mosaic tile's pebbles so too, with none. Hung on a wall a rug has the same fringe and no frame.
 static func _rug(out, item: String, size: Vector2i, pic: Dictionary):
 	var points: PackedByteArray = pic.points
 	for row in size.y:
