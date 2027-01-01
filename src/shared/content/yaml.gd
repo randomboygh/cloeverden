@@ -286,7 +286,8 @@ static func _plain(word: String) -> Variant:
 			return false
 	if word.is_valid_int():
 		return word.to_int()
-	if word.is_valid_float() and not word.begins_with("."):
+	# One past any number ("1e999") stays a word: nothing takes an infinity.
+	if word.is_valid_float() and not word.begins_with(".") and is_finite(word.to_float()):
 		return word.to_float()
 	return word
 

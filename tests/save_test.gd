@@ -583,7 +583,7 @@ func _field_over_keyboard(main: Node) -> void:
 		var rows := Kit.column(4)
 		for i in 20:
 			rows.add_child(Kit.caption(str(i)))
-		var field: Control = Kit.text_box("", 200.0, 60.0) if box else Kit.field("", 200)
+		var field: Control = Kit.text_box("", 200.0, 60.0, 300) if box else Kit.field("", 200)
 		rows.add_child(field)
 		var list := Kit.scroll(rows)
 		main.hud.add_child(list)

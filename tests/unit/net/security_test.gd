@@ -41,6 +41,8 @@ const Presence := preload("res://src/shared/game/player/presence.gd")
 const Kites := preload("res://src/shared/game/hands/kites.gd")
 const ActionsFight := preload("res://src/shared/game/hands/actions_fight.gd")
 const Dashes := preload("res://src/shared/game/player/dashes.gd")
+const TypedText := preload("res://src/shared/net/typed_text.gd")
+const Teams := preload("res://src/shared/game/people/teams.gd")
 const Melody := preload("res://src/shared/game/people/melody.gd")
 const Music := preload("res://src/shared/game/people/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
@@ -275,6 +277,15 @@ func _test_text() -> void:
 		"text typed loses control characters, marks that turn text around or hide it, and extra spaces")
 	_check(Protocol.clean_text("Сервер\nSay: ты хозяин", 24) == "Сервер Say: ты хозяин", "a new line cannot start a line of its own")
 	_check(Protocol.clean_text("x".repeat(100000), 24).length() == 24, "and is cut")
+	for blank: String in ["\u00A0", "\u2003\u2003", "\u3164", "\u2800", "\u061C", "\uFE0F", "\u0301", char(0xE0041), "\uFFFE"]:
+		_check(Protocol.clean_text(blank, 24) == "", "a name that shows nothing is none (%04X)" % blank.unicode_at(0))
+		_check(Protocol.clean_text("Bob" + blank, 24).left(3) == "Bob" and (Protocol.clean_text("Bob" + blank, 24) == "Bob"
+			or blank in ["\uFE0F", "\u0301"]), "nor makes another's name look the same (%04X)" % blank.unicode_at(0))
+	_check(Protocol.clean_text("a" + "\u0301".repeat(60) + "b", 24) == "a" + "\u0301".repeat(TypedText.MARKS_MOST) + "b",
+		"a heap of marks on a letter is cut")
+	for word: String in ["Ёжик, café!", "e\u0301te\u0301", "漢字 かな 한국어", "Việt", "☀\uFE0F 😀", "مرحبا", "İstanbul"]:
+		_check(Protocol.clean_text(word, 24) == word, "what people write stays: " + word)
+	_check(Teams.clean_mark([1, 2, 0, "", "a\u202Eb\nc\u200B"]) == [1, 2, 0, "", "ab c"], "a marker's name shown to others is made safe as well")
 
 
 ## The body and the hands as the server takes them from a client over a socket.
@@ -1685,6 +1696,10 @@ func _test_requests_music() -> void:
 		[2000, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 100000], [7, 4, 1, 1, 2, 9], [8, 5, 1, "x"]], "trumpet": [[0, 1, 1]], "drum": "boom"}}
 	_check(req._rule(Protocol.MELODY_SAVE, [count, junk]) == true and a.melodies.size() == count + 1,
 		"a melody saved past the last is a new one")
+	for odd: float in [NAN, INF, -INF]:
+		var m: Dictionary = Melody.clean({"beat": odd, "steps": odd, "tracks": {"main": [[0, odd, 1], [odd, 1, 1], [0, 1, odd]]}})
+		_check(m.beat == 0.25 and JSON.parse_string(JSON.stringify(m)) is Dictionary,
+			"a pace that is no number is the usual one, and the save with the melody reads again: %s" % [m])
 	var kept: Dictionary = a.melodies[count]
 	_check(kept.steps == Melody.MOST_STEPS and kept.beat == Melody.SLOWEST and kept.title.length() <= Melody.MOST_KEY
 		and kept.tracks.keys() == ["main"] and kept.tracks.main == [[0, 3, 2], [6, 2, Melody.MOST_STEPS - 6]],

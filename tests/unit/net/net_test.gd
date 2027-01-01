@@ -569,6 +569,7 @@ func _test_server_list() -> void:
 		"quiet-river.trycloudflare.com": "wss://quiet-river.trycloudflare.com",
 		"http://box:7000": "ws://box:7000",
 		"wss://a.b": "wss://a.b",
+		"wss://a.b\n\tx": "wss://a.bx",
 		"": "",
 	}
 	var wrong := []
@@ -577,6 +578,7 @@ func _test_server_list() -> void:
 			wrong.append("%s -> %s" % [t, ServerList.normalize(t)])
 	_check(wrong.is_empty(), "addresses typed by hand are read as the socket takes them: %s" % [wrong])
 	_check(ServerList.problem("", false) != "" and ServerList.problem("wss://", false) != ""
+		and ServerList.problem(ServerList.normalize("wss:///"), false) != "" and ServerList.problem(ServerList.normalize("//"), false) != ""
 		and ServerList.problem("ws://192.168.1.5:7777", true) != "" and ServerList.problem("ws://192.168.1.5:7777", false) == ""
 		and ServerList.problem("ws://localhost:7777", true) == "" and ServerList.problem("wss://a.b", true) == "",
 		"no address, or ws:// from a page over https, is said to be wrong")
