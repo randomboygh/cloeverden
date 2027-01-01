@@ -20,6 +20,7 @@ extends RefCounted
 ## steps up or down, meets the sea or dries up, and it runs from the one towards the other
 ## (_way): to the sea, else to lower water, else to where it dries up, never up; between two
 ## ends of a kind, by where they are. The way found is kept for every link of the stretch.
+## In a world with a net of rivers (setting nets 1) the net itself tells the way (_by_net), at once.
 ## The search takes a layout a node, so it runs BUDGET_US a frame (_follow), one stretch at
 ## a time; till it ends that river stands still (a second or so on a phone for a long one).
 
@@ -124,6 +125,8 @@ func at_point(p: Vector3, cell: float) -> Vector2:
 func _lay(x: int, z: int) -> Vector2:
 	if gen == null:
 		return Vector2.ZERO
+	if gen.net != null:
+		return _by_net(x, z)
 	var row: Dictionary = gen.lay_out(x - 1, z, 3, 1)
 	if row.feature[1] != LandLayout.RIVER:
 		return Vector2.ZERO
@@ -157,6 +160,18 @@ func _lay(x: int, z: int) -> Vector2:
 	return _aimed(along, speed, _ways[link], Vector2i(x, z))
 
 
+## The current at column x, z of a world with a net of rivers (LandLayout.net): down the piece of river it lies in.
+func _by_net(x: int, z: int) -> Vector2:
+	if gen.lay_out(x, z, 1, 1).feature[0] != LandLayout.RIVER:
+		return Vector2.ZERO
+	var here: PackedFloat32Array = gen.net.at(x, z)
+	var line: Dictionary = gen.net.line_by(Vector2(x + 0.5, z + 0.5), true)
+	if line.is_empty():
+		return Vector2.ZERO
+	# A narrow stream has its banks nearer.
+	return line.tangent * SPEED * lerpf(1.0, AT_BANK, clampf(here[0] / clampf(here[1], 1.0, BANK), 0.0, 1.0))
+
+
 ## The current `speed` along `along` the way `way` (1 along, -1 against); with way 0 (no
 ## link of its line found) downstream is the way the distance to the sea or a lake falls, looked
 ## at LOOK cells up and down the river from column `col`.
@@ -172,6 +187,10 @@ func _aimed(along: Vector2, speed: float, way: int, col: Vector2i) -> Vector2:
 ## The way up the river along `along` at point `p` of its middle where its water stands far and wide: from where the sea or a
 ## lake is nearer (_aimed).
 func rises(p: Vector2, along: Vector2) -> Vector2:
+	if gen.net != null:
+		var line: Dictionary = gen.net.line_by(p)
+		if not line.is_empty():
+			return along * (-1.0 if along.dot(line.tangent) > 0.0 else 1.0)
 	return -_aimed(along, 1.0, 0, Vector2i(p.floor()))
 
 
@@ -411,6 +430,13 @@ func _line_by(p: Vector2) -> Vector2:
 ## where the river's noise is nearly flat (its wide bends and where two rivers meet) and no
 ## current is: for what follows a river's line itself (the runs of fish, WildlifeRun).
 func middle(p: Vector2) -> Dictionary:
+	if gen.net != null:
+		var line: Dictionary = gen.net.line_by(p)
+		if line.is_empty():
+			return {}
+		line.merge({"feature": LandLayout.DRY, "water": -1})
+		_water_by(line, gen.lay_out(floori(line.at.x), floori(line.at.y), 2, 2))
+		return line
 	p = _line_by(p)
 	if p == Vector2.INF:
 		return {}

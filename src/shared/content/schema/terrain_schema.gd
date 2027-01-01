@@ -86,6 +86,7 @@ const FIELDS := {
 	"river_climb": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.85},
 	"rapid_at": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.65},
 	"rapid_boulders": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.12},
+	"net_source": {"type": "list", "of": "float", "len": 3, "min": 0.5, "max": 500.0, "default": [14.0, 6.0, 3.0]},
 	"delta_reach": {"type": "float", "min": 0.0, "max": 2000.0, "default": 160.0},
 	"delta_spread": {"type": "float", "min": 0.0, "max": 200.0, "default": 16.0},
 	"delta_slope": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.001},

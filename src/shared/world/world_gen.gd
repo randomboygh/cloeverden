@@ -106,7 +106,7 @@ var _laid_for: Array = []
 ## What a row of a window lays out of a column (_lattice_row, _water_row, _cover_row), by
 ## the type of its array: whole numbers, fractions, bytes.
 const LAID_INTS := ["heights", "water"]
-const LAID_FLOATS := ["land", "coast", "river", "side", "seaward", "lake", "climb"]
+const LAID_FLOATS := ["land", "coast", "river", "side", "seaward", "lake", "climb", "flows"]
 const LAID_BYTES := ["tops", "flags", "biome", "frost", "kind", "feature", "cut", "falls"]
 ## Chunks whose laid-out columns are kept at most, the oldest let go first.
 const LAID_KEPT := 256
@@ -688,6 +688,10 @@ func step(job: Job, n: int) -> bool:
 				TERRAIN:
 					# Grottos and sinkholes are worked out a square a step before the caves are cut.
 					if job.row == window_noises.size() + 1 + WINDOW + WINDOW_ENDS and _settle_caves(job.lay):
+						n -= 1
+						continue
+					# So are the rivers' nodes, before the rows that ask for them.
+					if net != null and job.row == window_noises.size() + 1 and net.settle(job.lay.x0, job.lay.z0, job.lay.w, job.lay.h):
 						n -= 1
 						continue
 					_terrain_step(job, job.row)
