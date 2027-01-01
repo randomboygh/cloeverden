@@ -255,8 +255,8 @@ const DEFAULTS := {
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,
 	# The kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»), comma-separated:
-	# at first what matters little (the user, 2026-12-31): graves, lairs, doors with fences, furniture.
-	"map_hidden": "graves,lairs,parts,decor",
+	# at first what matters little (the user, 2026-12-31): lairs, doors with fences, furniture.
+	"map_hidden": "lairs,parts,decor",
 	# The crosses and the sacks of deaths tell who died there and of what (SignLabels.show_deaths,
 	# «Кто здесь погиб»; 2о item 6): on by default.
 	"death_words": true,

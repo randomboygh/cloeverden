@@ -180,6 +180,8 @@ const WALK_DOTS := 3
 ## set_marks), and the colour of each item's mark by id.
 var marks: Array = []
 var _mark_colors := {}
+## The kind of each item's mark by id (kind_of_thing), looked up once: a home has hundreds of marks.
+var _mark_kinds := {}
 ## The banners placed (an item's `banner`, backlog 2г item 26), their cells: on land claimed each is drawn as a
 ## little flag in the colour of the land's owner (draw_banners), a stranger's for whoever saw it.
 var banners: Array[Vector3i] = []
@@ -1208,8 +1210,14 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 	for m: Array in marks:
 		var p := to_screen(Vector2(m[0]), rect, centre, zoom, turn)
 		var sack: bool = m[1] == Items.SACK
-		if not shows(kind_of_mark(m)):
-			continue
+		if m.size() > 2:
+			if not shows(kind_of_mark(m)):
+				continue
+		else:
+			if not _mark_kinds.has(m[1]):
+				_mark_kinds[m[1]] = kind_of_mark(m)
+			if not shows(_mark_kinds[m[1]]):
+				continue
 		var tex: Texture2D = null
 		if pictures:
 			tex = ItemIcons.picture("sack") if sack else ItemIcons.of_item(m[1])
