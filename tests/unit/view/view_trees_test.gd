@@ -395,8 +395,9 @@ func _lowest_ring(wood: Dictionary, thickest := false) -> Vector2:
 
 
 ## The saplings drawn in 3D (step 5 of the pseudo-3D trees, export_p3d.py --sapling): every species whose young trees
-## are drawn in 3D (and no other) has a sapling look a stage (Plants.stage: the sprout, the shoot) and a variant, each
-## with its leaves (or fronds) and its stem; a broadleaf's leaves are cards of one leaf each, modules of its codes' leaf rows
+## are drawn in 3D (and no other) has a sapling look a stage (Plants.stage: the sprout, the shoot, two small trees, laid
+## as a young tree is) and a variant, each
+## with its leaves (or fronds) and its stem; a broadleaf sprout's and shoot's leaves are cards of one leaf each, modules of its codes' leaf rows
 ## (a clump of the shader's LEAF_BIT x (1 + its row) + its place: the module 8 + 8 x the row + the place), each drawn there. A bed's sapling not grown a young tree yet (its record's third
 ## field) is the 3D view's: its species' (the record's fourth field, a wild seed's tree), its
 ## stage's look of its column's variant, standing on the bed's top as its column turns and grows it, Foliage drawing no
@@ -423,8 +424,9 @@ func _test_sapling_volumes() -> void:
 		var palm: bool = s.id in ["plants:palm", "plants:fan_palm"]
 		var mine: Array = TreeVolumes.sapling.get(sp, [])
 		var whole := mine.size() == TreeVolumes.SAPLING_STAGES * TreeLooks.YOUNG_VARIANTS
-		for lk: Dictionary in mine:
-			whole = whole and lk.parts[0].quads > 0 and (lk.parts[1].quads > 0) != palm
+		var first := 2 * TreeLooks.YOUNG_VARIANTS
+		for i in mine.size():
+			whole = whole and mine[i].parts[0].quads > 0 and (mine[i].parts[1].quads > 0) != (palm and i < first)
 		_check(whole, "%s has a sapling look a stage and a variant, each its leaves and its stem (a palm's no stem)" % s.id)
 		_check(Trunks.sapling_3d.has(sp) == TreeVolumes.sapling.has(sp), "%s's saplings are left to the 3D view" % s.id)
 		var yaml := Yaml.new()
@@ -433,7 +435,7 @@ func _test_sapling_volumes() -> void:
 			# The willow's bunches are cards of its own drawings (its small ones: export_p3d.WILLOW_SMALL), a palm's
 			# leaves strips as its grown leaves'.
 			var own := true
-			for lk: Dictionary in mine:
+			for lk: Dictionary in mine.slice(0, first):
 				var cu: PackedFloat32Array = lk.parts[0].custom
 				for i in range(0, cu.size(), 4):
 					var k := int(cu[i])
@@ -448,7 +450,7 @@ func _test_sapling_volumes() -> void:
 			Marshalls.base64_to_raw(str(c[2])))
 		var seen := {}
 		var leaves := true
-		for lk: Dictionary in mine:
+		for lk: Dictionary in mine.slice(0, first):
 			var cu: PackedFloat32Array = lk.parts[0].custom
 			for i in range(0, cu.size(), 16):
 				var k := int(cu[i])
@@ -467,15 +469,16 @@ func _test_sapling_volumes() -> void:
 	var plant := Plants.custom("plants:oak_sapling")
 	var span: float = plant.grow_days * plant.young
 	# A wild birch seed's shoot (its record names its tree) on a bed.
-	var f := ["plants:oak_sapling", span * 0.75, 0.0, "plants:birch"]
+	var f := ["plants:oak_sapling", span * 0.375, 0.0, "plants:birch"]
 	w.set_field(Vector3i(col.x, 0, col.y), f)
 	var v := Growth.variant_of(col, TreeLooks.YOUNG_VARIANTS)
 	var lk := TreeVolumes.sapling_look(f, col)
 	_check(Growth.sapling_tree(f) == birch and Growth.sapling_tree(["plants:oak_sapling", 0.0, 0.0]) == Trees.index(
 		"plants:oak") and Trunks.sapling_drawn(f), "a sapling grows the tree its record names, else its plant's")
 	_check(is_same(lk, TreeVolumes.sapling[birch][TreeLooks.YOUNG_VARIANTS + v])
-		and is_same(TreeVolumes.sapling_look(["plants:oak_sapling", span * 0.25, 0.0, "plants:birch"], col),
-			TreeVolumes.sapling[birch][v]), "a shoot and a sprout take their stage's look of their column's variant")
+		and is_same(TreeVolumes.sapling_look(["plants:oak_sapling", span * 0.125, 0.0, "plants:birch"], col),
+			TreeVolumes.sapling[birch][v]) and is_same(TreeVolumes.sapling_look(["plants:oak_sapling", span * 0.875,
+			0.0, "plants:birch"], col), TreeVolumes.sapling[birch][3 * TreeLooks.YOUNG_VARIANTS + v]), "a shoot and a sprout take their stage's look of their column's variant")
 	_check(TreeVolumes.sapling_look(["plants:oak_sapling", span, 1.0, "plants:birch"], col).is_empty(),
 		"a sapling grown a young tree is drawn as the young tree")
 	var mesh := TreeVolumes.build(w, 0, 0)
@@ -1197,6 +1200,8 @@ func _test_tree_fit() -> void:
 		var variants: int = s.pictures.variants
 		for i in looks.size():
 			var look: Dictionary = looks[i]
+			if look.get("twin", false):
+				continue
 			var ways := 0
 			if look.crown[2] > 0:
 				for step in Growth.OWN_STEPS + 1:
@@ -1212,7 +1217,7 @@ func _test_tree_fit() -> void:
 				for odd in 2:
 					for p in Growth._offsets(look, turn, odd, Growth.OWN_STEPS):
 						most = maxi(most, p.y + 2)
-			if most > Growth.height(sp, [0.7, 0.9, 1.0][i / variants]):
+			if most > Growth.height(sp, [0.7, 0.9, 1.0, Growth.GREAT][i / variants]):
 				tall.append("%s %d (%d cells)" % [s.id, i, most])
 			for j in range(i + 1, looks.size()):
 				if looks[j].variant == look.variant and looks[j].trunk <= look.trunk:
@@ -1236,7 +1241,8 @@ func _test_tree_fit() -> void:
 				if not int(custom[q * 16]) % 8 in [0, 1, 6]:
 					continue
 				var at: Vector3 = pos[q * 4] * TreeFit.TEX / TreeFit.CELL
-				if at.y < TreeFit.CROWN_LOW + 1:
+				# A great crown is wider than the cells a tree fills (Growth.TREE_REACH).
+				if at.y < TreeFit.CROWN_LOW + 1 or Vector2(at.x, at.z).length() * grown > Growth.TREE_REACH:
 					continue
 				var off := TreeLooks.to_world(Vector2(at.x, at.z) * grown, turn)
 				var p := Vector3(col.x + 0.5 + off.x, foot + at.y * grown, col.y + 0.5 + off.y)
@@ -1340,7 +1346,8 @@ func _test_crown_snow() -> void:
 
 
 ## The crowns' baked shade (tools/art/trees/src/crown_shade.py, run after the exports): every grown and young tree's
-## crown has it, from open cards to dark ones (a young one's less dark), whole numbers 0..15 beside the leaf word; the saplings and the bushes none.
+## crown has it, from open cards to dark ones (a young one's less dark), whole numbers 0..15 beside the leaf word; the small trees of the saplings
+## some, the sprouts, the shoots and the bushes none.
 func _test_crowns_shaded() -> void:
 	var bare := []
 	var whole := true
@@ -1348,8 +1355,9 @@ func _test_crowns_shaded() -> void:
 	for looks: Dictionary in [TreeVolumes.looks, TreeVolumes.young, TreeVolumes.sapling, TreeVolumes.bush_looks]:
 		var shaded := looks == TreeVolumes.looks or looks == TreeVolumes.young
 		for sp: int in looks:
-			for lk: Dictionary in looks[sp]:
-				if lk.parts[0].quads == 0:
+			for j: int in looks[sp].size():
+				var lk: Dictionary = looks[sp][j]
+				if lk.parts[0].quads == 0 or looks == TreeVolumes.sapling and j >= 2 * TreeLooks.YOUNG_VARIANTS:
 					continue
 				var sph: PackedFloat32Array = lk.parts[0].spheroid
 				var lo := INF
@@ -1363,7 +1371,7 @@ func _test_crowns_shaded() -> void:
 					bare.append(sp)
 				none = none and (shaded or hi == 0.0)
 	_check(bare.is_empty(), "every tree's crown has its baked shade (crown_shade.py run after the export), but %s" % str(bare))
-	_check(whole and none, "the baked shade is whole beside the leaf word, none on saplings and bushes")
+	_check(whole and none, "the baked shade is whole beside the leaf word, none on sprouts, shoots and bushes")
 
 
 ## The crowns as tools/art/trees/src/order_crowns.py lays them out (SHADERS-3B; run after the exports): in every

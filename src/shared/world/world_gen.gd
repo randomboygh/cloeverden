@@ -1317,7 +1317,8 @@ func _descent_air(cells: PackedByteArray, col: int, height: int, way: int) -> in
 ## The lattice columns of the chunk (x and z odd) that get a tree: a hash of the
 ## column against the chance of its biome, on grass above water, not beside another
 ## candidate to the west or north (trunks side by side would merge into a wall); then the
-## pieces of wood lying in it (see _pieces), with their kind as a fifth field.
+## pieces of wood lying in it (see _pieces), with their kind as a fifth field. A few of the trees are great
+## (_greats), and saplings stand among them (_undergrowth): their fifth field too.
 func _tree_candidates(_key: Vector2i, lay: Dictionary) -> Array:
 	var out := []
 	var x0: int = lay.x0
@@ -1332,8 +1333,109 @@ func _tree_candidates(_key: Vector2i, lay: Dictionary) -> Array:
 			if species < 0 or _tree_at(lay, lx - 2, lz) >= 0 or _tree_at(lay, lx, lz - 2) >= 0:
 				continue
 			out.append([x0 + lx, z0 + lz, species, lay.heights[lz * WINDOW + lx]])
+	out = _greats(out, x0 + MARGIN, z0 + MARGIN)
+	var saplings := _undergrowth(out, lay)
 	out.append_array(_pieces(lay))
+	out.append_array(saplings)
 	return out
+
+
+## The fifth field of a great tree (Growth.GREAT) and, a sapling's stage added, of undergrowth, past the pieces' kinds.
+const GREAT_KIND := 16
+const UNDERGROWTH := 32
+## The share of the trees that are great, and how near (columns) no other tree stands by one.
+const GREAT_CHANCE := 0.04
+const GREAT_ROOM := 4
+## The share of the trees with a sapling of their kind near (where it finds room), this far off (columns), and the shares of its stages
+## (Plants.stage, from the sprout up).
+const UNDER_CHANCE := 0.4
+## The ways round its tree tried for it.
+const UNDER_TRIES := 4
+const UNDER_NEAR := Vector2i(3, 6)
+const UNDER_STAGES := [0.15, 0.25, 0.3, 0.3]
+
+
+## The trees `trees` (_tree_candidates) of the chunk whose corner is x0, z0 with a few made great, each off the chunk's
+## edges by GREAT_ROOM, the trees nearer it gone.
+func _greats(trees: Array, x0: int, z0: int) -> Array:
+	var inner := Rect2i(x0 + GREAT_ROOM, z0 + GREAT_ROOM, CHUNK - 2 * GREAT_ROOM, CHUNK - 2 * GREAT_ROOM)
+	var great: Array[Vector2i] = []
+	for t: Array in trees:
+		var at := Vector2i(t[0], t[1])
+		if inner.has_point(at) and _chance(at.x, at.y, 91) < GREAT_CHANCE * INNER_SHARE and Growth.has_great(t[2]) \
+				and not great.any(func(g: Vector2i) -> bool: return maxi(absi(g.x - at.x), absi(g.y - at.y)) <= 2 * GREAT_ROOM):
+			great.append(at)
+			t.append(GREAT_KIND)
+	if great.is_empty():
+		return trees
+	return trees.filter(func(t: Array) -> bool:
+		return t.size() > 4 or not great.any(func(g: Vector2i) -> bool: return maxi(absi(g.x - t[0]), absi(g.y - t[1])) <= GREAT_ROOM))
+
+
+## The great trees stand only off the chunks' edges: how much oftener they come there.
+const INNER_SHARE := float(CHUNK * CHUNK) / ((CHUNK - 2 * GREAT_ROOM) * (CHUNK - 2 * GREAT_ROOM))
+
+
+## The saplings standing in the chunk's woods: one near some of its `trees`, of their kind, on ground a tree would take,
+## beside no trunk or other sapling and off the pieces of wood. [x, z, species, ground height, UNDERGROWTH + stage] each.
+func _undergrowth(trees: Array, lay: Dictionary) -> Array:
+	var out := []
+	var cx: int = lay.x0 + MARGIN
+	var cz: int = lay.z0 + MARGIN
+	for t: Array in trees:
+		if _chance(t[0], t[1], 92) >= UNDER_CHANCE or _sapling_of(t[2]) == "":
+			continue
+		var x := 0
+		var z := 0
+		var j := -1
+		for i in UNDER_TRIES:
+			var way := Vector2.from_angle((_chance(t[0], t[1], 93) + float(i) / UNDER_TRIES) * TAU) \
+				* lerpf(UNDER_NEAR.x, UNDER_NEAR.y, _chance(t[0], t[1], 94))
+			x = (t[0] + roundi(way.x)) | 1
+			z = (t[1] + roundi(way.y)) | 1
+			if x < cx or z < cz or x >= cx + CHUNK or z >= cz + CHUNK or _beside(trees, x, z) or _beside(out, x, z):
+				continue
+			var at: int = (z - lay.z0) * WINDOW + x - lay.x0
+			if _ground_takes(lay, at) and not spring_near(x, z) and not _piece_blocks(x, z, lay.biome[at]):
+				j = at
+				break
+		if j < 0:
+			continue
+		var roll := _chance(t[0], t[1], 95)
+		var stage := 0
+		while stage < UNDER_STAGES.size() - 1 and roll >= float(UNDER_STAGES[stage]):
+			roll -= float(UNDER_STAGES[stage])
+			stage += 1
+		out.append([x, z, t[2], lay.heights[j], UNDERGROWTH + stage])
+	return out
+
+
+## Whether one of `list` ([x, z, …] each) stands at column x, z or within 2 of it.
+static func _beside(list: Array, x: int, z: int) -> bool:
+	for o: Array in list:
+		if absi(o[0] - x) <= 2 and absi(o[1] - z) <= 2:
+			return true
+	return false
+
+
+## The sapling of each species asked of (Growth.sapling_of).
+var _saplings := {}
+
+
+func _sapling_of(species: int) -> String:
+	if not _saplings.has(species):
+		var s: Dictionary = Trees.SPECIES[species]
+		_saplings[species] = "" if s.get("dead", false) else Growth.sapling_of(s.id)
+	return _saplings[species]
+
+
+## Stands a sapling of `species` at `stage` on ground cell x, y, z: undergrowth, which waits in the shade
+## (Growth.UNDERGROWTH).
+func _sprout(x: int, y: int, z: int, species: int, stage: int) -> void:
+	var id := _sapling_of(species)
+	if id == "" or world.field_at(Vector3i(x, y, z)) != null:
+		return
+	world.set_field(Vector3i(x, y, z), Growth.undergrowth(id, stage, species))
 
 
 ## The pieces of wood lying in the woods of the chunk (Growth.place_piece): one place in
@@ -1501,7 +1603,7 @@ func _tree_at(lay: Dictionary, lx: int, lz: int) -> int:
 
 ## Grows one candidate tree of the job: [x, z, species, ground height]; its crown is
 ## filled by the next steps. A fifth field lays a piece of wood of that kind instead
-## (Growth.place_piece, see _pieces). Chunks already SHAPED take nothing (see
+## (Growth.place_piece, see _pieces), or grows a great tree (GREAT_KIND) or a sapling (UNDERGROWTH, _sprout). Chunks already SHAPED take nothing (see
 ## WorldData.Chunk.final). `again` grows only the crown of a tree grown before, into the job's
 ## chunk made since (a chunk from the save: into those around it), unless the player cut its
 ## trunk; a piece of wood lies in its own column alone.
@@ -1511,19 +1613,22 @@ func _plant(job: Job, t: Array, again := false) -> void:
 	var species: int = t[2]
 	var hh: int = t[3]
 	if again:
-		var fits := Growth.fit(species, size_y - 1 - hh) if t.size() == 4 and world.trees.has(Vector2i(x, z)) else 0.0
-		if fits > 0.0:
+		if (t.size() == 4 or t[4] == GREAT_KIND) and world.trees.has(Vector2i(x, z)):
 			var into := Rect2i(job.key * CHUNK, Vector2i(CHUNK, CHUNK))
-			job.crown = Growth.crown_into(world, x, hh + 1, z, species, fits, into if job.restore.is_empty() else into.grow(CHUNK))
+			job.crown = Growth.crown_into(world, x, hh + 1, z, species, into if job.restore.is_empty() else into.grow(CHUNK))
 			job.crown_at = 0
 		return
 	var base := world.get_cell(x, hh + 1, z)
 	if base != Mat.AIR and base != Mat.LEAVES:
 		return
-	if t.size() > 4:
+	if t.size() > 4 and t[4] >= UNDERGROWTH:
+		_sprout(x, hh, z, species, t[4] - UNDERGROWTH)
+		return
+	if t.size() > 4 and t[4] != GREAT_KIND:
 		Growth.place_piece(world, x, hh + 1, z, species, t[4])
 		return
-	var scale := Growth.fit(species, size_y - 1 - hh)
+	var room := size_y - 1 - hh
+	var scale := Growth.GREAT if t.size() > 4 and Growth.open_height(species, Growth.GREAT) <= room else Growth.fit(species, room, true)
 	if scale > 0.0:
 		job.crown = Growth.grow(world, x, hh + 1, z, species, scale)
 		job.crown_at = 0

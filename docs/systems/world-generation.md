@@ -293,6 +293,16 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   looks and grown to each tree's own height)
   again as their looks in its last restore steps (`Growth.outgrown` / `regrow`, `WorldGen.Job.regrow`); stumps
   and young trees stay. Not by `standing_look`: an old tree's trunk may be as high as a look's, its crown over it.
+  A great tree (`Growth.GREAT`, size 3; one look a species, `has_great`, none of the dead tree) never comes of a column's
+  roll: the generator makes `GREAT_CHANCE` (4 %) of a wood's trees great (`WorldGen._greats`, off the chunk's edges, no
+  other tree within `GREAT_ROOM`), and a planted one becomes it in `great_years`
+  ([interaction/hands.md](interaction/hands.md)). Its column is noted in `WorldData.tree_age` (`GREAT_AGE`; a `TREE_MAPS`
+  record, saved and sent with the chunk), which tells its stump's size. Under the open sky a tree needs room only for its
+  trunk and the lowest leaves over it (`open_height`, a look's `room`): the rest of a crown rises over the world's
+  ceiling, drawn whole, with no cells there.
+  Undergrowth: near some 4 trees in 10, where there is ground for it, stands a sapling of their kind at one of its four
+  stages (`WorldGen._undergrowth`, `_sprout`: an ordinary sapling's record with `Growth.UNDERGROWTH` for its third
+  field). Both come only in chunks made anew: a saved chunk keeps what it has. Test `tree_sizes_test`.
   Pieces of wood lying in the woods (decision 5А of the trees' redraw): a log, a fallen trunk with its limbs, a broken
   trunk with a sprout (`Growth.PIECE_LOG` / `PIECE_FALLEN` / `PIECE_BROKEN`, TreeLooks `pieces`, drawn in 3D from
   the species' `volume.yaml`, `tools/art/trees/src/p3d_wood.py`). One place in each `Growth.PIECE_BLOCK` (8) square of
@@ -476,7 +486,7 @@ as any other tree's ([chunks/foliage-trees.md](chunks/foliage-trees.md)). A
 chunk is made only by stages and in pieces: no generation of a whole chunk in a frame
 (`tests/frame_test.gd`).
 
-**Tests.** `tests/unit/world/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
+**Tests.** `tests/unit/world/tree_sizes_test.gd` (great trees and undergrowth), `tests/unit/world/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
 `cave_shape`, `grottos` (grottos and sinkholes: a roof, open to the sky, a body walks out, the same in any order), `relief`, `trees`, `bushes`, `custom_plants`), `tools/bench_gen.gd`, `tools/map.gd` (the map from
 above), `tools/cave_map.gd` (the caves of a patch: from above and in slices from the side),
 `tools/escape_map.gd` (the places of a patch a body falls into and cannot walk out of: a list of pits and a

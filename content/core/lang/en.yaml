@@ -3123,6 +3123,8 @@
 "[field.trees.seed_tries.about]": "Tries to find a spot"
 "[field.trees.stump_sprouts]": "Stump sprouts"
 "[field.trees.stump_sprouts.about]": "Warm years until a stump left in the ground grows into a young tree (0 never)"
+"[field.trees.great_years]": "Great after"
+"[field.trees.great_years.about]": "Warm years until a tree grown from a sapling becomes a great one (0 never)"
 "[field.bushes.tint]": "Tint"
 "[field.bushes.tint.about]": "The leaves' colour"
 "[field.bushes.berries]": "Berries"
