@@ -606,6 +606,16 @@ const SCHEMAS := {
 		"vine_ripens": {"type": "float", "min": 0.0, "max": 1000.0, "default": 5.0},
 		"vine_gives": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 99, "default": [4, 6]},
 		"vine_cutting": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A living hedge (Hedges), a `fence` planted in soil: the bush it is of (its colours and its year), the bush whose leaves it
+		# is drawn with ("" its own); in how many days of the game it grows up, how many it stands trimmed (twice as many and it is
+		# overgrown), what trimming an overgrown one gives now and then.
+		"hedge": {"type": "ref:bushes", "default": "", "rel": "becomes"},
+		"hedge_leaf": {"type": "ref:bushes", "default": "", "rel": "becomes"},
+		"hedge_grows": {"type": "float", "min": 0.0, "max": 1000.0, "default": 3.0},
+		"hedge_shags": {"type": "float", "min": 0.5, "max": 1000.0, "default": 3.0},
+		# The colour its flowers have in summer (null: none to see).
+		"hedge_flower": {"type": "color", "default": null},
+		"hedge_gives": {"type": "ref:items", "default": "", "rel": "drops", "via": "gather"},
 		# A tub for a little fruit tree (TubTrees). The seed planted in it names in `tub_fruit` its fruit; the fruit says in how many
 		# days of the game its tree grows up (0: no tree of a tub) and bears again once picked, how many it gives (from, to) and
 		# whether it keeps its leaves all year. The trees' models are the tub's bundle's, `tub_tree_<fruit><TubTrees.ENDS>`.

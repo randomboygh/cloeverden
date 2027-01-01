@@ -78,7 +78,8 @@ extends RefCounted
 ## 58: outfits remembered and put on whole (OUTFIT_WEAR, OUTFIT_SAVE, OUTFIT_FORGET; `outfits` in the state of YOU).
 ## 59: a dog is told to drive the herd home ("drive" of TEND).
 ## 60: what waits at home (HOME_CHORES, STARVING).
-const VERSION := 60
+## 61: a hedge trimmed (HEDGE_TRIM).
+const VERSION := 61
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -314,6 +315,9 @@ const PAINT := "paint"
 const PHOTO_PRINT := "photo_print"
 ## Carves a pole anew: [cell, its beasts] (Carvings, Placed.carve).
 const CARVE := "carve"
+## Trims a hedge with the shears in the hand: [its cell, the form (Hedges.FORMS; "" as it was), the height (an index of
+## Hedges.HEIGHTS), whether all that is joined to it too] (Hedges.trim).
+const HEDGE_TRIM := "hedge_trim"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
 ## picture] (Books.write); sets the written book of a slot on a bookcase: [the bookcase's cell, slot]
 ## (Placed.shelve); takes a book off a bookcase into the bag: [cell, its place there] (Placed.unshelve).
