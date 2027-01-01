@@ -31,7 +31,7 @@
   model: raw_meat
   icon: raw_meat
   anim: eat
-  pot: core:meat
+  pot: {kind: core:meat}
 - id: roasted_meat
   title: "[animals.items.roasted_meat]"
   description: "[animals.items.roasted_meat.about]"
@@ -85,9 +85,7 @@
   model: jerky
   icon: jerky
   anim: eat
-  pot: core:meat
-  pot_food: 6
-  pot_color: "#a06641"
+  pot: {kind: core:meat, food: 6, color: "#a06641"}
 - id: tooth
   title: "[animals.items.tooth]"
   description: "[animals.items.tooth.about]"

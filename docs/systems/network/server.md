@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `prop_water` (a cell, the water in a rain catcher or the sap in a cup), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `fire.keeps_heat` those its stone warms on), `prop_water` (a cell, the water in a rain catcher or the sap in a cup), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
@@ -57,8 +57,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   socket) — the link keeps the copy of the client's world: `_sent` — the chunks the client has; in every
   `flush` (`_world_events`) — `cells` by edits (`actions.cell_changed`, `actions.cells_set` — all cells of a
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
-  berries, a bush; or much of it changed at once, `chunk_changed`: a wood blown down — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
-  minimap time `bell_call` only for the ringer and their team and its `bell_sound`, `Placed.rang`, `_on_rang`; `meteor` — a stone from the
+  berries, a bush; or much of it changed at once, `chunk_changed`: a wood blown down — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell.reach`, its
+  minimap time `bell.call` only for the ringer and their team and its `bell.sound`, `Placed.rang`, `_on_rang`; `meteor` — a stone from the
   sky, its place told only to who sees it strike, `Meteorites.flew`, `_on_meteor`; `ball` — a ball kicked, to who
   holds the chunk it lay in: its cell, from where and how fast it goes, `Placed.kicked`, `_on_kicked`; it rolls by itself on
   each side, and where it came to rest goes as `prop_gone` and `prop`), then the

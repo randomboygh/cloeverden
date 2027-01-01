@@ -141,7 +141,7 @@ content/plants/
                         handful that never spoils (cooking level 1); apples, alone or with cranberries or rowan, dry there
                         into two sheets of pastila (cooking level 2)
   fermenting/           "Fermenting": the fermenting barrel (planks, branches, cord at the workbench, crafting level 2), a store of
-                        8 cells where what has `ferments` turns into its `ferments_to` in game days: kvass wort (2 flatbreads,
+                        8 cells where what has `ferments` turns into its `ferments.to` in game days: kvass wort (2 flatbreads,
                         a full waterskin) into kvass in 1 day, turnips, carrots, cabbage and beets in brine (with salt) sour in 3 (cooking
                         level 1); apple juice into cider in 3, beer wort (grain boiled in a pot) into beer in 4, cider left on
                         into vinegar in 7, mushrooms pickled in vinegar (cooking level 2); cider and beer are `strong`; the
@@ -153,7 +153,7 @@ content/plants/
                         docs/systems/crafting/placed.md); dark, white and pink grapes, raisins of any three on the drying rack,
                         red and white juice pressed by hand, into wine in the barrel in 5 days, into aged wine in 14 more
   tub_tree/             "Fruit trees in tubs" (requires: [compost, beekeeping]): three tubs (`tub`; farming level 9) in which a seed of an
-                        apple, a pear, a plum, a cherry or a lemon (`tub_fruit`) grows into a little tree, bearing all year in a shut
+                        apple, a pear, a plum, a cherry or a lemon (`tub.fruit`) grows into a little tree, bearing all year in a shut
                         room (docs/systems/crafting/placed.md); the wild lemon of the oases, lemonade with honey (cooking level 5)
   beekeeping/           "Beekeeping": a log hive (a log, a plank, cord, an axe; crafting level 1) and a frame hive (planks,
                         branches, cord at the workbench, building level 2) settle by a swarm in spring and summer when

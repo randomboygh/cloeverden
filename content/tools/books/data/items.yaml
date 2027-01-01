@@ -23,8 +23,7 @@
   model: book
   book: true
   cover: ["#bc7e48", "#965a30", "#6e3c20"]
-  canvas_width: 24
-  canvas_height: 24
+  canvas: {width: 24, height: 24}
   # Read in every bookcase, never taken (Books.samples): what a book can hold. Covers drawn in
   # tools/art/books/sample_books.py (run it and paste its lines after a change; --png DIR to look at them).
   book_samples:

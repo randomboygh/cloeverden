@@ -81,14 +81,14 @@ func look(id: String) -> Dictionary:
 	if item.is_empty():
 		return {}
 	var kite := {}
-	if item.get("kite_line", 0.0) > 0.0:
-		kite = {"line": item.kite_line, "lift": item.kite_lift, "full": item.kite_full, "low": item.kite_low,
-				"high": item.kite_high, "gale": item.kite_gale, "cloth": item.get("cloth", []), "trim": item.kite_trim}
+	if item.get("kite", {}).get("line", 0.0) > 0.0:
+		kite = {"line": item.kite.line, "lift": item.kite.lift, "full": item.kite.full, "low": item.kite.low,
+				"high": item.kite.high, "gale": item.kite.gale, "cloth": item.get("cloth", []), "trim": item.kite.trim}
 	if item.sprite != "":
 		return {"sprite": Content.asset(item, "sprites/held/%s.png" % item.sprite), "anim": item.anim,
 				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "bow": item.get("tool", "") == "bow", "kite": kite,
-				"plays": item.get("play_anim", "") != "", "guards": item.get("guard", 0.0) > 0.0}
+				"plays": item.get("instrument", {}).get("anim", "") != "", "guards": item.get("guard", 0.0) > 0.0}
 	if not _pictures.has(id):
 		_pictures[id] = ItemIcons.image_of(id)
 	return {"icon": id, "picture": _pictures[id], "anim": item.anim, "light": item.get("light", 0.0) > 0.0,
-			"kite": kite, "plays": item.get("play_anim", "") != ""}
+			"kite": kite, "plays": item.get("instrument", {}).get("anim", "") != ""}

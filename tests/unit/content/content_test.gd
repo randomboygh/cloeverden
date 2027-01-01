@@ -178,6 +178,7 @@ var bare_gen: WorldGen
 func _test_mods() -> void:
 	_test_mods_closure()
 	_test_mods_test_mods()
+	_test_mods_old_names()
 	_test_mods_bare_world()
 	_test_mods_biomes()
 	_test_mods_dropped()
@@ -301,6 +302,51 @@ func _test_mods_test_mods() -> void:
 		DirAccess.remove_absolute("res://content/%s/mod.yaml" % m)
 		DirAccess.remove_absolute("res://content/%s" % m)
 	Content.refresh()
+
+
+## An item's fields that went into groups: a mod that names them as before (`hive_reach`, `hive: 0.5`) loads and
+## patches the same as one that writes the groups.
+func _test_mods_old_names() -> void:
+	var lacks := []
+	for kind: String in Content.SCHEMAS:
+		for key: String in Content.SCHEMAS[kind]:
+			var spec: Dictionary = Content.SCHEMAS[kind][key]
+			for sub: String in spec.fields if spec.type == "group" else {}:
+				if not spec.fields[sub].has("default") or not spec.fields[sub].has("old"):
+					lacks.append("%s.%s.%s" % [kind, key, sub])
+	_check(lacks.is_empty(), "every field of a group has its default and its flat name: not %s" % [lacks])
+	var head := "- id: thing\n  title: x\n  weight: 1\n  stack: 1\n  prop: thing\n  model: thing\n"
+	_write_mod("_old", head + "  hive: 0.5\n  hive_reach: 3\n  fire: true\n  fuel_max: 90\n  hot_fuel: true\n  night_bait: [animals:perch]\n  provisional: [hive, fuel_max]\n"
+		+ "- id: plants:log_hive\n  patch: true\n  hive: 0.5\n  hive_reach: 3\n- id: tools:crayfish_trap\n  patch: true\n  night_bait+: [resources:stone]\n")
+	_write_mod("_new", head + "  hive: {days: 0.5, reach: 3}\n  fire: {here: true, most: 90, hot: true}\n  night_catch: {bait: [animals:perch]}\n  provisional: [hive.days, fire.most]\n"
+		+ "- id: plants:log_hive\n  patch: true\n  hive: {days: 0.5, reach: 3}\n- id: tools:crayfish_trap\n  patch: true\n  night_catch: {bait+: [resources:stone]}\n")
+	Content.refresh()
+	var got := []
+	for mod: String in ["_old", "_new"]:
+		Mods.activate(Mods.all().filter(func(b: String) -> bool: return not b in ["_old", "_new"]) + [mod])
+		_check(Content.problems.is_empty(), "%s loads with no problem: %s" % [mod, Content.problems])
+		var own := Items.get_item(mod + ":thing").duplicate(true)
+		for key: Variant in ["id", "mod", "bundle"]:
+			own.erase(key)
+		got.append([own, Items.get_item("plants:log_hive").hive.duplicate(true), Items.get_item("tools:crayfish_trap").night_catch.duplicate(true)])
+	_check(got[0][0].hive.days == 0.5 and got[0][0].fire.here and got[0][0].fire.most == 90.0 and got[0][0].provisional == ["hive.days", "fire.most"],
+		"the old names are put into the groups: %s" % [got[0][0].hive])
+	_check(got[0][1].days == 0.5 and got[0][1].reach == 3 and got[0][1].comb != "" and got[0][2].bait.size() > 1 and "resources:stone" in got[0][2].bait,
+		"a patch by an old name changes its field alone: %s %s" % [got[0][1], got[0][2]])
+	_check(got[0] == got[1], "the old names and the groups make the same records")
+	for mod: String in ["_old", "_new"]:
+		DirAccess.remove_absolute("res://content/%s/data/items.yaml" % mod)
+		DirAccess.remove_absolute("res://content/%s/data" % mod)
+		DirAccess.remove_absolute("res://content/%s/mod.yaml" % mod)
+		DirAccess.remove_absolute("res://content/%s" % mod)
+	Content.refresh()
+
+
+## A mod of one bundle under content/ with these items.
+func _write_mod(mod: String, items: String) -> void:
+	DirAccess.make_dir_recursive_absolute("res://content/%s/data" % mod)
+	_write_file("res://content/%s/mod.yaml" % mod, "id: %s\ntitle: x\nversion: \"1\"\napi: 1\n" % mod)
+	_write_file("res://content/%s/data/items.yaml" % mod, items)
 
 
 func _test_mods_bare_world() -> void:
@@ -639,7 +685,7 @@ func _test_schemas() -> void:
 			if Content.COMMON.has(key):
 				unnamed.append("%s.%s is a common field" % [kind, key])
 			# A reference anywhere in a field, its entries' too, is among Content.refs.
-			if str(spec.get("of", spec.type)).begins_with("ref:") or spec.type == "entries" \
+			if str(spec.get("of", spec.type)).begins_with("ref:") or spec.type in ["entries", "group"] \
 					and spec.fields.values().any(func(f: Dictionary) -> bool: return Content.target(f) != ""):
 				refs += 1
 		for ref: Array in Content.refs(kind):

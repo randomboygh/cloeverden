@@ -20,5 +20,4 @@
   model: turnip
   icon: turnip
   anim: eat
-  pot: core:vegetable
-  pot_color: "#c8a0d8"
+  pot: {kind: core:vegetable, color: "#c8a0d8"}

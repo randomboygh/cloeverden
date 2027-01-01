@@ -6,6 +6,7 @@ extends RefCounted
 ## (`undo`, the file as it was). A field's value is checked against its schema first
 ## (`check`). New records are copies of others (`copy`), titles and descriptions phrases
 ## in the mod's language files (`key_of`), one's own records can be taken out (`delete`).
+## A field of a group is named `group.field` (Content.fields).
 ## The values are the data's, as YAML holds them (`data_of`), not the engine's.
 ## Writing changes only files: the caller reads the mods again.
 
@@ -36,7 +37,7 @@ var history: Array = []
 ## What is wrong with `value` for field `field` of kind `kind` written in mod `mod`, ""
 ## when it is right (Content's own check of a record's field; English, as the loader's).
 static func check(kind: String, field: String, value: Variant, mod: String) -> String:
-	var spec: Dictionary = Content.schema(kind).get(field, {})
+	var spec: Dictionary = Content.fields(kind).get(field, {})
 	if spec.is_empty():
 		return "no such field"
 	if value == null:
@@ -70,7 +71,7 @@ static func data_of(v: Variant) -> Variant:
 static func changed(kind: String, rec: Dictionary, fields: Dictionary) -> Dictionary:
 	var out := {}
 	for f: String in fields:
-		var was: Variant = data_of(rec.get(f, Content.default_of(kind, f)))
+		var was: Variant = data_of(Content.value(rec, f, Content.default_of(kind, f)))
 		if var_to_str(was) != var_to_str(fields[f]):
 			out[f] = fields[f]
 	return out
@@ -125,7 +126,9 @@ func save(mod: String, kind: String, id: String, fields: Dictionary, texts := {}
 				rec = r
 		if rec.is_empty():
 			return "record `%s` is not in `%s`" % [id, mod]
-		rec.merge(fields, true)
+		Content.grouped(rec, kind)
+		for field: String in fields:
+			Content.put_value(rec, field, fields[field])
 		error = OwnMods.put(mod, kind, rec)
 	elif not fields.is_empty():
 		error = OwnMods.patch(mod, kind, id, fields)
@@ -149,14 +152,14 @@ func copy(mod: String, kind: String, from: String, name: String) -> String:
 	if not Content.find(kind, id).is_empty() or OwnMods._find(OwnMods.records(mod, kind), name) >= 0:
 		return "record `%s` is there already" % id
 	var rec := {"id": name}
-	var schema: Dictionary = Content.schema(kind)
+	var schema: Dictionary = Content.fields(kind)
 	for field: String in schema:
-		if field in ["id", "title", "description", "was"] or not src.has(field):
+		if field in ["id", "title", "description", "was"] or not src.has(field.get_slice(".", 0)):
 			continue
-		var value: Variant = data_of(src[field])
+		var value: Variant = data_of(Content.value(src, field))
 		if schema[field].has("default") and var_to_str(value) == var_to_str(data_of(schema[field].default)):
 			continue
-		rec[field] = value
+		Content.put_value(rec, field, value)
 	var phrases := {}
 	for field: String in ["title", "description"]:
 		var text := str(src.get(field, ""))

@@ -51,6 +51,6 @@ earth before the player stays shut on a rope (`StreamerCut._on_a_rope`), else th
 
 ## The long rope
 
-`tools:long_rope` is a rope with a hook ([stations-size.md](stations-size.md)) of 16 cells with `rope_down`: hung only from the edge one
+`tools:long_rope` is a rope with a hook ([stations-size.md](stations-size.md)) of 16 cells with `rope.down`: hung only from the edge one
 stands at (a level over or under the feet too), never thrown up. Down it the body slides `Body.SLIDE` times as fast as it
 climbs (`WorldData.slides`).

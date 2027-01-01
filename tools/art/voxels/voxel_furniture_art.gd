@@ -825,7 +825,7 @@ static func wall_shelf() -> VoxelModel:
 	return m
 
 
-## A board for the notes of anyone passing (the items' `note_spots`, drawn by Props), two cells wide, facing south: pale
+## A board for the notes of anyone passing (the items' `note.spots`, drawn by Props), two cells wide, facing south: pale
 ## planks in a dark frame, empty; on two posts under a little plank roof (`posts`), or flat on a wall.
 static func note_board(posts: bool) -> VoxelModel:
 	var m := VoxelModel.new()
@@ -929,7 +929,7 @@ static func frame_hive() -> VoxelModel:
 
 
 ## A mirror hung on a wall (the "Mirrors" bundle), two cells wide, against the back (north, z 0): its glass (the
-## item's `mirror` [left, bottom, width, height], an oval for `mirror_round`) a voxel out from the wall, its frame round
+## item's `mirror` [left, bottom, width, height], an oval for `mirror.round`) a voxel out from the wall, its frame round
 ## it a voxel further out. The glass is drawn as it looks with nothing in front of it: a polished bronze warm with a
 ## pale streak, silver cold and bright, glass the palest with two slanting glints; what stands in front is put on
 ## it in the game (WallMirrors).

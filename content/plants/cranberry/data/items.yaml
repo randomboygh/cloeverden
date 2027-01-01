@@ -11,9 +11,7 @@
   icon: cranberry
   anim: eat
   frosted: cranberry_frosted
-  pot: core:berry
-  pot_amount: 3
-  pot_color: "#d14e4b"
+  pot: {kind: core:berry, amount: 3, color: "#d14e4b"}
 # Cranberries picked from under the snow after the frost (backlog 2д.4): sweeter, more filling, they keep longer.
 - id: cranberry_frosted
   title: "[plants.items.cranberry_frosted]"
@@ -27,9 +25,7 @@
   model: cranberry_frosted
   icon: cranberry_frosted
   anim: eat
-  pot: core:berry
-  pot_amount: 3
-  pot_color: "#d85958"
+  pot: {kind: core:berry, amount: 3, color: "#d85958"}
 - id: cranberry_seeds
   title: "[plants.items.cranberry_seeds]"
   description: "[plants.items.cranberry_seeds.about]"

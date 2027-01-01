@@ -123,8 +123,8 @@
   reach: 4
   durability: 7200
   repair: {materials:steel_bar: 1}
-# A flute with a soft breathy voice of its own (note_sound), played as the pipe is ("Musical instruments"): the pipe's
-# track of a melody (instrument), its gesture (play_anim).
+# A flute with a soft breathy voice of its own (instrument.sound), played as the pipe is ("Musical instruments"): the pipe's
+# track of a melody (instrument), its gesture (instrument.anim).
 - id: ivory_flute
   title: "[tools.items.ivory_flute]"
   description: "[tools.items.ivory_flute.about]"
@@ -132,9 +132,10 @@
   stack: 1
   category: music
   icon: ivory_flute
-  play_anim: play_pipe
-  instrument: pipe
-  # Recorded at C5: an octave down plays the grid's C4.
-  note_sound: ivory_note
-  note_octave: -1
-  note_hold: true
+  instrument:
+    anim: play_pipe
+    kind: pipe
+    # Recorded at C5: an octave down plays the grid's C4.
+    sound: ivory_note
+    octave: -1
+    hold: true
