@@ -29,6 +29,6 @@ walls and floors: signs, arrows, pictures (decision 401, line 8).
   first): no window, the surface itself. The camera faces it and comes near (`CameraRig.look_close`, `free_at`), what stands
   before it in a cave is thinned out (`ChunkStreamer.desk_base`), the HUD and the player are hidden. The frame is 1 to 12 blocks
   each way; arrows move it along the surface. `sketch_grid.gd` holds a board of 37 by 37 faces round the one tapped, so what is
-  drawn stays when the frame moves or shrinks; its tools are those of the canvas (`picture_grid.gd`). Nothing is sent before «Draw».
+  drawn stays when the frame moves or shrinks; its tools are those of the canvas (`picture_grid.gd`, `paint_tools.gd`). Nothing is sent before «Draw».
 
 Tests: `drawings_test.gd`, `sketch_test.gd`, `security_test.gd`. The benchmark draws a square over in «what lies on the ground held».

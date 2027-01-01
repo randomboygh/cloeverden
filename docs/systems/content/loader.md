@@ -71,12 +71,13 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   `<folder>/<name>.png` with the field, one write to take back: a record of another mod gets
   `<mod>:<name>`, which `Content.asset` finds in that mod's folder. A model field (`ContentEdits.MODELS`) has
   «Edit model» too: the voxel editor (`src/client/ui/editor/voxel_editor.gd`, 4А) paints the model level by
-  level on a flat grid (`slice_grid.gd`: the level under it faint; paint, erase, fill, take a colour) beside
+  level on a flat grid (`slice_grid.gd`: the level under it faint) with the tools of every editor (`PaintTools`,
+  [../crafting/placed.md](../crafting/placed.md)) beside
   its 3D picture turning (`voxel_preview.gd`: `VoxelModel.build_mesh` in a small world of its own, a drag
   turns it, the level painted outlined); levels added, copied up and taken out, the slice made 4..32 across
   (round its middle for a thing lying, its corner for one placed on cells), a palette of the model's colours
-  and the game's, lighter and darker, a leaf switch (alpha 128, tinted by the season); «Undo» takes back a
-  stroke. The model is `voxel_sheet.gd` (`VoxelSheet`: the PNG of slices `VoxelModel.from_image` reads);
+  and the game's in three shades each, lighter and darker, a leaf switch (alpha 128, tinted by the season); a stroke is
+  undone and redone. The window takes the whole screen, upright too (user 2026-12-31: the model first, the tools after). The model is `voxel_sheet.gd` (`VoxelSheet`: the PNG of slices `VoxelModel.from_image` reads);
   «Save» writes it as a picture (`ContentEdits.picture`). Upright, one column; sideways, three (on a screen
   too low for one column, so then wider than the editor). «Export
   zip» packs the chosen own mod (`ModZip.pack`, `src/shared/content/mod_zip.gd`: `<mod>/…`, only files a

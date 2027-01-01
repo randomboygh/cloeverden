@@ -11,7 +11,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## onto the grid, this one to keep) and «Сохранить»: sent
 ## through the server (Protocol.PAINT), green once the canvas holds it, amber at the next
 ## change (user 2026-12-16). The cross over unsaved changes asks a second tap. Upright the grid
-## stands over the rest, on a wide screen beside it, as large as the screen lets it (`layout`).
+## stands over the rest, on a wide screen beside it, as large as the screen lets it (`layout`). The house in the head shows
+## the canvas in its place instead of the grid: a room, a yard for a banner (RoomView, `show_room`).
 ## One who may not build there only looks at it. `game` is the Main node; it stands in Hud.sign_window, as a
 ## sign's window does. With no world (the main menu's page «Редакторы», PaintDesk) every dye is at hand (`free_dyes`).
 
@@ -20,6 +21,8 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
+const PaintTools := preload("res://src/client/ui/things/paint_tools.gd")
+const RoomView := preload("res://src/client/ui/things/room_view.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
@@ -27,12 +30,10 @@ const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 
-## The column's width; a row's height; a shade's square in the palette, in UI px, and the gap
-## between.
+## The column's width; a row's height; the gap between two colours, in UI px.
 const WIDTH := Kit.WIDTH
 const ROW_H := Kit.BUTTON_H
-const SWATCH := 24
-const SWATCH_GAP := 2
+const SWATCH_GAP := PaintTools.SWATCH_GAP
 ## A ready pattern's side on its button (_pattern_row).
 const PATTERN := 32
 ## The tallest the grid stands upright, in UI px; the least a point's side.
@@ -42,17 +43,6 @@ const POINT_LEAST := 4
 const PASTE_WAIT := 3.0
 const ASK_WAIT := 3.0
 const SAID := 3.0
-## The tools in their row: the grid's tool, its icon, its tooltip.
-const TOOLS := [
-	[PictureGrid.Tool.PAINT, "build_draw", "[voxel_paint]"],
-	[PictureGrid.Tool.ERASE, "build_erase", "[paint_wipe]"],
-	[PictureGrid.Tool.FILL, "voxel_fill", "[voxel_fill]"],
-	[PictureGrid.Tool.TAKE, "voxel_take", "[voxel_take]"],
-	[PictureGrid.Tool.LINE, "paint_line", "[paint_line]"],
-	[PictureGrid.Tool.RECT, "paint_rect", "[paint_rect]"],
-	[PictureGrid.Tool.OVAL, "paint_oval", "[paint_oval]"],
-]
-
 signal closed
 
 var game
@@ -73,9 +63,13 @@ var _palette: PackedStringArray = []
 ## The canvas is a mosaic tile of the floor: pebbles for dyes, one swatch a stone, its ready patterns in a row.
 var _mosaic := false
 var _frames: Array[Color] = []
-var _tools: HBoxContainer
-var _brushes: HBoxContainer
-var _solid: Button
+var tools: PaintTools
+## The canvas in its place, where the grid stands while it is shown (`show_room`), its row of walls and hours, the head's
+## button, and the parts that wait meanwhile.
+var room := RoomView.new()
+var _room_row: HBoxContainer
+var _room_button: Button
+var _paints: Array[Control] = []
 var _undo: Button
 var _redo: Button
 var _swatches: Array[Button] = []
@@ -121,7 +115,12 @@ func _ready() -> void:
 	grid.painted.connect(_changed)
 	grid.taken.connect(_taken)
 	build("", 4)
-	_top = make_head(Lang.t(Items.title(item)), back)
+	var more: Array[Button] = []
+	if has_room():
+		_room_button = Kit.head_button("home", "[paint_room]", func() -> void: show_room(not room.visible))
+		NewsMarks.watch(_room_button, "paint/room")
+		more.append(_room_button)
+	_top = make_head(Lang.t(Items.title(item)), back, more)
 	box.add_child(_top)
 	_parts = BoxContainer.new()
 	_parts.add_theme_constant_override("separation", 4)
@@ -129,6 +128,8 @@ func _ready() -> void:
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_parts.add_child(grid)
+	room.visible = false
+	_parts.add_child(room)
 	_side = Kit.column(4)
 	_side.custom_minimum_size.x = WIDTH
 	_side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -151,24 +152,84 @@ func _ready() -> void:
 		_note.text = Lang.t("[photo_on_canvas]")
 		game.placed.added.connect(_on_added)
 	elif paints:
-		_side.add_child(_tool_row())
-		_side.add_child(_options())
-		_side.add_child(_palette_grid())
+		var bin := _ask.guard(Kit.icon_button("trash", "[paint_clear]", Callable(), ROW_H), clear)
+		tools = PaintTools.new(grid, bin, "[mosaic_wipe]" if _mosaic else "[paint_wipe]")
+		_undo = tools.undo
+		_redo = tools.redo
+		_side.add_child(tools)
+		_paints = [tools, _palette_grid()]
+		_side.add_child(_paints[1])
 		if _mosaic:
 			_side.add_child(_pattern_row())
 		if _frames.size() > 1:
 			_side.add_child(_frame_row())
 		_side.add_child(_note)
 		_side.add_child(_bottom())
-		set_tool(PictureGrid.Tool.PAINT)
-		set_brush(1)
 		_pick(_first_had())
 		_changed_quietly()
 		game.placed.added.connect(_on_added)
 	else:
 		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_side.add_child(_note)
+	if has_room():
+		_room_row = _rooms()
+		_side.add_child(_room_row)
+		_side.move_child(_room_row, 0)
 	show_fitted()
+
+
+## Whether the canvas can be looked at in its place: not a tile of the floor, nor a book's cover.
+func has_room() -> bool:
+	return not _mosaic and not Picture.size_of(item) == Vector2i.ZERO
+
+
+## The canvas on its wall, its floor or its pole in place of the grid and its tools (`on`), or the grid again.
+func show_room(on: bool) -> void:
+	room.visible = on
+	grid.visible = not on
+	_swap(on)
+	PaintTools.light(_room_button, on)
+	if on:
+		room.show_canvas(item, picture_text() if may_paint() else was)
+	fit()
+
+
+## The walls of the room, each by its own stone or wood, and the hour: day | evening.
+func _rooms() -> HBoxContainer:
+	var row := Kit.row(4)
+	row.visible = false
+	var kinds := TabRow.tabs(room.pictures().map(func(t: Texture2D) -> Array: return [t, "[paint_room_walls]", _nothing]), ROW_H)
+	var hours := TabRow.tabs([[UiStyle.icon("sun"), "[paint_room_day]", _nothing], [UiStyle.icon("moon"), "[paint_room_evening]", _nothing]], ROW_H)
+	for part: HBoxContainer in [kinds, hours]:
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for i in part.get_child_count():
+			var b: Button = part.get_child(i)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(_pick_room.bind(kinds, hours, part == kinds, i))
+		row.add_child(part)
+	kinds.size_flags_stretch_ratio = 2.0
+	_light_rooms(kinds, hours)
+	return row
+
+
+## The act of a button that has one of its own besides.
+static func _nothing() -> void:
+	pass
+
+
+func _pick_room(kinds: HBoxContainer, hours: HBoxContainer, wall: bool, i: int) -> void:
+	if wall:
+		room.set_walls(i)
+	else:
+		room.set_evening(i == 1)
+	_light_rooms(kinds, hours)
+
+
+func _light_rooms(kinds: HBoxContainer, hours: HBoxContainer) -> void:
+	for i in kinds.get_child_count():
+		TabRow.light(kinds.get_child(i), i == room.walls)
+	for i in 2:
+		PaintTools.light(hours.get_child(i), (i == 1) == room.evening)
 
 
 ## The grid over the rest upright; beside it where the screen is wide enough for the rest and a
@@ -183,45 +244,29 @@ func layout(screen: Vector2) -> void:
 	var wide := screen.x > screen.y and across >= WIDTH + Kit.COLUMN_GAP + points.x * POINT_LEAST + 4
 	_parts.vertical = not wide
 	_parts.add_theme_constant_override("separation", Kit.COLUMN_GAP if wide else 4)
+	# The window stands as it is while the canvas is looked at in its place.
+	var now := room.visible
+	if now:
+		_swap(false)
 	var side := _side.get_combined_minimum_size().y
-	var room := Vector2(across - WIDTH - Kit.COLUMN_GAP, minf(down, maxf(GRID_MOST, side))) if wide \
+	var free := Vector2(across - WIDTH - Kit.COLUMN_GAP, minf(down, maxf(GRID_MOST, side))) if wide \
 		else Vector2(WIDTH, minf(GRID_MOST, down - side - 4))
-	grid.custom_minimum_size = _grid_size(room)
+	grid.custom_minimum_size = _grid_size(free)
+	if now:
+		_swap(true)
+		var tall := maxf(grid.custom_minimum_size.y, side) if wide else grid.custom_minimum_size.y + side - _side.get_combined_minimum_size().y
+		if not wide:
+			# A low canvas leaves too little for a room as wide as the window: it is a little taller then.
+			tall = maxf(tall, minf(room.least_for(WIDTH, item), down - _side.get_combined_minimum_size().y - 4))
+		room.custom_minimum_size = Vector2(minf(free.x, WIDTH), tall)
+		room.fill(Vector2i(room.custom_minimum_size))
 
 
-func _tool_row() -> HBoxContainer:
-	var parts := []
-	for t: Array in TOOLS:
-		var tip: String = "[mosaic_wipe]" if _mosaic and t[0] == PictureGrid.Tool.ERASE else t[2]
-		parts.append([UiStyle.icon(t[1]), tip, set_tool.bind(t[0])])
-	_tools = TabRow.tabs(parts, ROW_H)
-	for b: Button in _tools.get_children():
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return _tools
-
-
-## The brush's width (1–3 points), filled shapes; undo | redo and clearing on the right.
-func _options() -> HBoxContainer:
-	var row := Kit.row(4)
-	var parts := []
-	for w in range(1, PictureGrid.MOST_BRUSH + 1):
-		parts.append([UiStyle.icon("brush_%d" % w), Lang.f("[paint_brush_n]", [w]), set_brush.bind(w)])
-	_brushes = TabRow.tabs(parts, ROW_H)
-	row.add_child(_brushes)
-	_solid = Kit.icon_button("paint_solid", "[paint_solid]", toggle_solid, ROW_H)
-	row.add_child(_solid)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(gap)
-	var history := HBoxContainer.new()
-	history.add_theme_constant_override("separation", -2)
-	_undo = Kit.icon_button("undo", "[undo_ctrl_z]", undo, ROW_H)
-	_redo = Kit.icon_button("redo", "[redo_ctrl_y]", redo, ROW_H)
-	history.add_child(_undo)
-	history.add_child(_redo)
-	row.add_child(history)
-	row.add_child(_ask.guard(Kit.icon_button("trash", "[paint_clear]", Callable(), ROW_H), clear))
-	return row
+## The tools and the colours, or the room's row in their place.
+func _swap(to_room: bool) -> void:
+	_room_row.visible = to_room
+	for c in _paints:
+		c.visible = not to_room
 
 
 ## The grid's size in room `room`: a point a whole number of UI px (POINT_LEAST at least), its
@@ -234,21 +279,13 @@ func _grid_size(room: Vector2) -> Vector2:
 
 ## The palette: a column a dye, its light, middle and dark shade from the top.
 func _palette_grid() -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = maxi(1, _palette.size())
-	g.add_theme_constant_override("h_separation", SWATCH_GAP)
-	g.add_theme_constant_override("v_separation", SWATCH_GAP)
-	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var side := _swatch_side(_palette.size())
+	var g := PaintTools.palette(_palette.size())
+	var side := PaintTools.side_for(_palette.size(), WIDTH)
 	# A mosaic's pebbles come in every shade of their stone by themselves (Picture.pebble_shade).
 	for shade: int in ([1] if _mosaic else [0, 1, 2]):
 		for d in _palette.size():
 			var p: int = 1 + d * 3 + shade
-			var b := Button.new()
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(side, side)
-			b.tooltip_text = Lang.t(Items.title(_palette[d]))
-			b.pressed.connect(_pick.bind(p))
+			var b := PaintTools.swatch(Lang.t(Items.title(_palette[d])), side, _pick.bind(p))
 			b.set_meta("point", p)
 			g.add_child(b)
 			_swatches.append(b)
@@ -276,24 +313,15 @@ func _pattern_row() -> GridContainer:
 	return g
 
 
-## A swatch's side when `n` stand in a row across the window.
-static func _swatch_side(n: int) -> int:
-	return mini(SWATCH, int((WIDTH + SWATCH_GAP) / maxi(1, n)) - SWATCH_GAP)
-
-
 ## «Рама»: a square of each colour the canvas's frame may have.
 func _frame_row() -> HBoxContainer:
 	var row := Kit.row(SWATCH_GAP)
 	var caption := Kit.caption("[paint_frame]")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(caption)
-	var side := _swatch_side(_palette.size() if not photo else _frames.size())
+	var side := PaintTools.side_for(_palette.size() if not photo else _frames.size(), WIDTH)
 	for i in _frames.size():
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(side, side)
-		b.tooltip_text = Lang.t("[paint_frame]")
-		b.pressed.connect(set_frame.bind(i))
+		var b := PaintTools.swatch(Lang.t("[paint_frame]"), side, set_frame.bind(i))
 		row.add_child(b)
 		_frame_swatches.append(b)
 	_style_frames()
@@ -303,22 +331,12 @@ func _frame_row() -> HBoxContainer:
 func _style_swatches() -> void:
 	for b in _swatches:
 		var p: int = b.get_meta("point")
-		_style(b, grid.colour_of(p), _has(_palette[(p - 1) / 3]), p == grid.ink)
+		PaintTools.paint(b, grid.colour_of(p), _has(_palette[(p - 1) / 3]), p == grid.ink)
 
 
 func _style_frames() -> void:
 	for i in _frame_swatches.size():
-		_style(_frame_swatches[i], _frames[i], true, i == frame)
-
-
-## A swatch of colour `c`, dim when not `has`, framed in the accent colour when `on`.
-static func _style(b: Button, c: Color, has: bool, on: bool) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = c if has else c.lerp(UiStyle.DARK_INK, 0.65)
-		s.border_color = UiStyle.ACCENT if on else UiStyle.DARK_INK
-		s.set_border_width_all(3 if on else 1)
-		b.add_theme_stylebox_override(state, s)
+		PaintTools.paint(_frame_swatches[i], _frames[i], true, i == frame)
 
 
 ## Copy | paste on the left, «Сохранить» filling the rest.
@@ -384,24 +402,7 @@ func _taken(p: int) -> void:
 
 
 func set_tool(t: int) -> void:
-	grid.tool = t
-	var buttons := _tools.get_children()
-	for i in buttons.size():
-		TabRow.light(buttons[i], TOOLS[i][0] == t)
-
-
-## The brush `w` points wide.
-func set_brush(w: int) -> void:
-	grid.brush = clampi(w, 1, PictureGrid.MOST_BRUSH)
-	var buttons := _brushes.get_children()
-	for i in buttons.size():
-		TabRow.light(buttons[i], i + 1 == grid.brush)
-
-
-## Rectangles and ovals filled, or outlined only.
-func toggle_solid() -> void:
-	grid.solid = not grid.solid
-	TabRow.light(_solid, grid.solid)
+	tools.set_tool(t)
 
 
 ## The frame of colour `i` of the canvas's `canvas.frames`.
@@ -411,6 +412,8 @@ func set_frame(i: int) -> void:
 	grid.queue_redraw()
 	_style_frames()
 	_changed()
+	if room.visible:
+		room.show_canvas(item, picture_text())
 
 
 func undo() -> void:
