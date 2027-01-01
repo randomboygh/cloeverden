@@ -49,10 +49,25 @@ static func is_out(p: Dictionary, s: int) -> bool:
 	return p.gone[s] or not p.dealt[s] or p.folded[s]
 
 
+## What seat `s` got of the bank, once the cards that decide it have come (CardMoves.tells_later).
+func _won(p: Dictionary, s: int) -> int:
+	return p.won[s] if p.street == Poker.SHOWN and not w.moves.tells_later() else 0
+
+
+## The chips seat `s` has, without the bank it is not seen to get yet.
+func _has(p: Dictionary, s: int) -> int:
+	return int(p.chips[s]) - (int(p.won[s]) if w.moves.tells_later() else 0)
+
+
+## Where card `i` of a hand laid open lies in cell `c`.
+func shown_at(c: Control, i: int) -> Vector2:
+	return Vector2(8 + i * 25, 24) if c.size.x < 90.0 else Vector2(c.size.x - 46 + i * 15, 7)
+
+
 func draw_cell(c: Control, s: int) -> void:
 	var p: Dictionary = w._p
 	var waited: bool = s == p.turn
-	var won: int = p.won[s] if p.street == Poker.SHOWN else 0
+	var won := _won(p, s)
 	var out := is_out(p, s)
 	c.draw_style_box(UiStyle.slot(waited or won > 0), Rect2(Vector2.ZERO, c.size))
 	var ink := UiStyle.MUTED if out else UiStyle.INK
@@ -62,11 +77,13 @@ func draw_cell(c: Control, s: int) -> void:
 	if shown.size() == 2 and narrow:
 		w._words_at(c, w._name(s), Vector2(8, 17), ink, end - 8)
 		for i in 2:
-			Face.card(c, shown[i], Vector2(8 + i * 25, 24), 1.0, w.hand.look, Color.WHITE, false)
+			if not w.moves.flights.hides(shown[i]):
+				Face.card(c, shown[i], shown_at(c, i), 1.0, w.hand.look, Color.WHITE, false)
 		return
 	if shown.size() == 2:
 		for i in 2:
-			Face.card(c, shown[i], Vector2(c.size.x - 46 + i * 15, 7), 1.0, w.hand.look, Color.WHITE, false)
+			if not w.moves.flights.hides(shown[i]):
+				Face.card(c, shown[i], shown_at(c, i), 1.0, w.hand.look, Color.WHITE, false)
 		end -= 42.0
 	elif not out and not narrow:
 		for i in 2:
@@ -75,7 +92,7 @@ func draw_cell(c: Control, s: int) -> void:
 		dealer(c, Vector2(end - 13, 6))
 		end -= 17.0
 	w._words_at(c, w._name(s), Vector2(8, 17), ink, maxf(end - 8, 10.0))
-	var has := str(int(p.chips[s]))
+	var has := str(_has(p, s))
 	var from := 23.0
 	# Who bet all they had says so in the place of the chips.
 	var all_in: bool = p.chips[s] == 0 and not out and p.street < Poker.SHOWN
@@ -84,9 +101,17 @@ func draw_cell(c: Control, s: int) -> void:
 		from = 8.0
 	else:
 		Face.chip(c, 1, Vector2(7, 24))
+	var more := "+%d" % (won if won > 0 else int(p.bet[s])) if won > 0 or p.bet[s] > 0 else ""
+	# Beside the cards there is no room for both: what was won is told, else what one has.
+	var room := c.size.x - (48.0 if shown.size() == 2 else 36.0) - from
+	if more != "" and not narrow and UiStyle.text_width(has) + 6.0 + UiStyle.text_width(more) > room:
+		if won > 0:
+			has = ""
+			from -= 6.0
+		else:
+			more = ""
 	w._words_at(c, has, Vector2(from, 33), ink)
 	from += UiStyle.text_width(has) + 6.0
-	var more := "+%d" % (won if won > 0 else int(p.bet[s])) if won > 0 or p.bet[s] > 0 else ""
 	if more != "":
 		if narrow:
 			w._words_at(c, more, Vector2(23, 44), UiStyle.ACCENT)
@@ -109,12 +134,12 @@ static func dealer(c: CanvasItem, at: Vector2) -> void:
 ## The player's strip left of its clock, whose words begin at `end`.
 func draw_mine(c: Control, s: int, end: float) -> void:
 	var p: Dictionary = w._p
-	var won: int = p.won[s] if p.street == Poker.SHOWN else 0
+	var won := _won(p, s)
 	var more := "+%d" % (won if won > 0 else int(p.bet[s])) if won > 0 or p.bet[s] > 0 else state(p, s)
 	end -= UiStyle.text_width(more)
 	w._words_at(c, more, Vector2(end, 19), UiStyle.ACCENT if more.begins_with("+") else UiStyle.MUTED)
 	end -= 10.0 if more != "" else 0.0
-	var chips := str(int(p.chips[s]))
+	var chips := str(_has(p, s))
 	end -= UiStyle.text_width(chips)
 	w._words_at(c, chips, Vector2(end, 19), UiStyle.INK)
 	end -= 16.0
