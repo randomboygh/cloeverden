@@ -34,6 +34,7 @@ const LEAP_MOST := 4.0
 func _init(g) -> void:
 	super()
 	game = g
+	inventory.copied = true
 
 
 func _where() -> Vector3:

@@ -37,9 +37,11 @@ const BAND_IN := 2.0
 const BAND := 2.0
 
 ## The parts of the game's screen by their instances' ids (`set_screen`): those that stand there all the time, whose
-## frames, however deep, are the screen's, and those that come and go over it.
+## frames, however deep, are the screen's, those that come and go over it, and those that come and go in a row with what
+## stands, each lit by itself.
 static var _standing := {}
 static var _passing := {}
+static var _alone := {}
 
 
 ## A frame that catches the light, as it was last drawn.
@@ -72,12 +74,13 @@ class Frame:
 
 ## What stands round a frame, one for all that one control holds: the part of the screen they are in sight in, the
 ## outermost lit frame that holds them (null: none), whether they are of the game's screen or of what comes and goes over
-## it (`set_screen`).
+## it (`set_screen`), and the part lit by itself that holds them, by its id (0: none).
 class Place:
 	var clip := Rect2(-1e6, -1e6, 2e6, 2e6)
 	var ground: Frame
 	var on_screen := false
 	var passes := false
+	var alone := 0
 
 
 ## A line: its frames in order along it, the length of the edge of each and of them all, whether it stands upright, and
@@ -107,14 +110,18 @@ static var _right := false
 
 
 ## The Hud tells which of its parts are the game's screen (`standing`) and which come and go over it (`passing`, the
-## messages and the chat): these have lines of their own, or each message would move the streaks of the screen.
-static func set_screen(standing: Array, passing: Array) -> void:
+## messages and the chat): these have lines of their own, or each message would move the streaks of the screen. So has
+## each of `alone`, a panel that comes and goes beside the buttons (the state, which the bag brings up).
+static func set_screen(standing: Array, passing: Array, alone: Array) -> void:
 	_standing = {}
 	for n: Node in standing:
 		_standing[n.get_instance_id()] = true
 	_passing = {}
 	for n: Node in passing:
 		_passing[n.get_instance_id()] = true
+	_alone = {}
+	for n: Node in alone:
+		_alone[n.get_instance_id()] = true
 	_stale = true
 
 
@@ -166,11 +173,6 @@ static func _lay() -> void:
 	_lines = []
 	_right = UiLight.side >= 0.5
 	var known := {}
-	var screen: Array[Frame] = []
-	var passing: Array[Frame] = []
-	# The windows (the frames no other holds) and what each of them holds.
-	var windows: Array[Frame] = []
-	var held := {}
 	for id: int in _frames.keys():
 		var f: Frame = _frames[id]
 		if not is_instance_valid(f.item):
@@ -182,7 +184,25 @@ static func _lay() -> void:
 		f.place = _place_in(f.item.get_parent(), known)
 		_find(f, f.item.get_global_transform())
 		_shown.append(f)
-		if f.place.passes or _passing.has(id):
+	_sort(_shown)
+
+
+## Parts `shown` into what stands together and adds the lines of each.
+static func _sort(shown: Array[Frame]) -> void:
+	var screen: Array[Frame] = []
+	var passing: Array[Frame] = []
+	var by_itself := {}
+	# The windows (the frames no other holds) and what each of them holds.
+	var windows: Array[Frame] = []
+	var held := {}
+	for f in shown:
+		var id := f.item.get_instance_id()
+		var own := id if _alone.has(id) else f.place.alone
+		if own != 0:
+			if not by_itself.has(own):
+				by_itself[own] = [] as Array[Frame]
+			by_itself[own].append(f)
+		elif f.place.passes or _passing.has(id):
 			passing.append(f)
 		elif f.place.on_screen or _standing.has(id):
 			screen.append(f)
@@ -194,6 +214,8 @@ static func _lay() -> void:
 			held[f.place.ground].append(f)
 	_part(screen)
 	_part(passing)
+	for frames: Array[Frame] in by_itself.values():
+		_part(frames)
 	for layer: Array[Frame] in _layers(windows):
 		var frames: Array[Frame] = []
 		for f in layer:
@@ -226,6 +248,7 @@ static func _place_in(box: Node, known: Dictionary) -> Place:
 	out.clip = over.clip
 	out.ground = over.ground
 	out.on_screen = over.on_screen or _standing.has(box.get_instance_id())
+	out.alone = box.get_instance_id() if _alone.has(box.get_instance_id()) else over.alone
 	out.passes = over.passes or _passing.has(box.get_instance_id())
 	var c := box as Control
 	if c != null:

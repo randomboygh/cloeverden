@@ -505,7 +505,7 @@ static func _light_enough(inv, id: String) -> int:
 	var each := Items.weight(id)
 	if each <= 0.0 or not inv.heavy:
 		return 1 << 30
-	return maxi(0, floori((inv.weight_limit - inv.weight()) / each + 0.0001))
+	return maxi(0, floori((inv.weight_limit - inv.carried()) / each + 0.0001))
 
 
 static func _is_held_back(held_back: Array[Vector3], at: Vector3) -> bool:

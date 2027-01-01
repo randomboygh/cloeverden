@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/pies/bundle.yaml
+"[plants.pies.bundle]": "Pies"
+
+# content/plants/pies/data/items.yaml
+"[plants.items.apple_pie]": "Apple pie"
+"[plants.items.apple_pie.about]": "Slices of apple laid like a rose, baked with honey. It can be set on a table."
+"[plants.items.berry_pie]": "Berry pie"
+"[plants.items.berry_pie.about]": "Any berries with honey under a lattice of dough. It can be set on a table."
+"[plants.items.fish_pie]": "Fish pie"
+"[plants.items.fish_pie.about]": "Baked in the shape of a fish, with a whole catch inside. Very filling. It can be set on a table."
+"[plants.items.mushroom_pie]": "Mushroom pie"
+"[plants.items.mushroom_pie.about]": "Any mushrooms in a closed crust, a mushroom of dough on its lid. It can be set on a table."
+
+# content/plants/pies/data/recipes.yaml
+"[plants.recipes.apple_pie]": "Apple pie"
+"[plants.recipes.berry_pie]": "Berry pie"
+"[plants.recipes.fish_pie]": "Fish pie"
+"[plants.recipes.mushroom_pie]": "Mushroom pie"

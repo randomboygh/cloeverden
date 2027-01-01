@@ -1703,8 +1703,10 @@ void fragment() {
 		vec3 own = own_autumn.rgb / max(ramp(row, 3.0), vec3(0.02));
 		tint_of = mix(foliage_tint, own, clamp((foliage_tint.r - 1.0) / (AUTUMN_RED - 1.0), 0.0, 1.0));
 	}
-	// Autumn colours differ from tree to tree (as the pictures' did); the evergreens' hardly change.
-	vec3 season = tint_of * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (tint_of - 1.0) * vec3(0.5, 0.8, 1.0));
+	// Autumn colours differ from tree to tree (as the pictures' did), the bushes' little by little over the land, so that a
+	// hedge of them (HedgeModel) turns with no seams; the evergreens' hardly change.
+	float own_hue = low ? 0.2 * sin(dot(foot_pos.xz, vec2(0.31, 0.43))) - 0.25 : hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5;
+	vec3 season = tint_of * (1.0 + own_hue * (tint_of - 1.0) * vec3(0.5, 0.8, 1.0));
 	// The evergreens' (and the hot zones', the palms' leaves and heart) colours hardly change over the year.
 	bool evergreen = year == YEAR_EVERGREEN || year == YEAR_HOT || k == KIND_PALM
 		|| (k == KIND_CORE && mod(floor(kind.y / 2.0), 2.0) > 0.5);

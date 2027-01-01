@@ -28,9 +28,9 @@ static func look_of(settings) -> int:
 
 
 ## Card `card` on `c` with its corner at `at`, `k` times as large as its picture; Party.NONE its back.
-static func card(c: CanvasItem, card_: int, at: Vector2, k: float, look: int, tint := Color.WHITE, shade := true) -> void:
-	if shade:
-		c.draw_rect(Rect2(at + Vector2(k, k * 2), SIZE * k - Vector2(0, k)), Color(0, 0, 0, 0.28))
+static func card(c: CanvasItem, card_: int, at: Vector2, k: float, look: int, tint := Color.WHITE, shaded := true) -> void:
+	if shaded:
+		shade(c, at + Vector2(1, 1) * k, k, 0.28 * tint.a)
 	_part(c, Rect2(Vector2(SIZE.x if card_ == Party.NONE else 0.0, 0), SIZE), at, k, tint)
 	if card_ == Party.NONE:
 		return
@@ -46,14 +46,29 @@ static func card(c: CanvasItem, card_: int, at: Vector2, k: float, look: int, ti
 		_part(c, Rect2((rank - JACK) * 8, 75, 7, 5), at + Vector2(14, 12) * k, k, tint)
 
 
+## The shade of a card whose corner is at `at`, `dark` as dark.
+static func shade(c: CanvasItem, at: Vector2, k: float, dark: float) -> void:
+	_part(c, Rect2(Vector2.ZERO, SIZE), at, k, Color(0, 0, 0, dark))
+
+
+## The outline of an empty place for a card whose corner is at `at`.
+static func place(c: CanvasItem, at: Vector2, k: float, colour: Color) -> void:
+	_part(c, Rect2(0, 100, SIZE.x, SIZE.y), at, k, colour)
+
+
+## The frame round a card whose corner is at `at`.
+static func frame(c: CanvasItem, at: Vector2, k: float, colour: Color) -> void:
+	_part(c, Rect2(SIZE.x, 100, SIZE.x + 4, SIZE.y + 4), at - Vector2(2, 2) * k, k, colour)
+
+
 ## The small sign of suit `suit` in the picture.
 static func small(suit: int, look: int) -> Rect2:
 	return Rect2((32 if look == FOREST else 0) + suit * 8, 34, 7, 7)
 
 
 ## A chip of `kind` 0..3 (1, 5, 25, 100 chips), its corner at `at`.
-static func chip(c: CanvasItem, kind: int, at: Vector2, k := 1.0) -> void:
-	_part(c, Rect2(kind * 12, 90, 12, 10), at, k, Color.WHITE)
+static func chip(c: CanvasItem, kind: int, at: Vector2, k := 1.0, tint := Color.WHITE) -> void:
+	_part(c, Rect2(kind * 12, 90, 12, 10), at, k, tint)
 
 
 static func ink(suit: int, look: int) -> Color:

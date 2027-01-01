@@ -27,6 +27,7 @@ const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const Vines := preload("res://src/shared/game/placed/vines.gd")
+const Hedges := preload("res://src/shared/game/placed/hedges.gd")
 const TubTrees := preload("res://src/shared/game/placed/tub_trees.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
@@ -809,7 +810,8 @@ static func is_sign(e: Dictionary) -> bool:
 ## (Protocol.clean_text's rules: no control or hiding marks) and cut to its `sign_width`
 ## letters, at most `sign_lines` lines, the empty lines at the end dropped. A line that
 ## is a whole key (Lang.is_key, the test world's signs, a bot's) of up to SIGN_KEY_MOST
-## letters stays whole: cut, it would show as a broken key.
+## letters stays whole: cut, it would show as a broken key. One cut at the sign's width already (a test world saved
+## before keys were kept whole, a map that remembers its signs) gets its end back (Lang.mended).
 static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
@@ -823,6 +825,9 @@ static func sign_text(item: String, text: String) -> String:
 	if int(Items.get_item(item).get("trellis", 0)) > 0:
 		# A trellis's text is its vine.
 		return Vines.clean(text)
+	if Hedges.bush_of(item) != "":
+		# A hedge's text is what it is trimmed to and when.
+		return Hedges.clean(text)
 	if Items.get_item(item).get("tub", false):
 		# A tub's text is its tree.
 		return TubTrees.clean(text)
@@ -856,7 +861,7 @@ static func sign_text(item: String, text: String) -> String:
 		if lines.size() >= most:
 			break
 		var clean := Protocol.clean_text(line, maxi(width, SIGN_KEY_MOST))
-		lines.append(clean if Lang.is_key(clean) else clean.left(width))
+		lines.append(clean if Lang.is_key(clean) else Lang.mended(clean) if clean.length() == width else clean.left(width))
 	while not lines.is_empty() and lines[-1] == "":
 		lines.pop_back()
 	return "\n".join(lines)

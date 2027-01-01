@@ -35,6 +35,8 @@ signal touched(card: int)
 var look := Face.COURT
 var _p: Dictionary = {}
 var _lit: Array = []
+## The cards on their way here are not drawn yet (CardFlights.hides).
+var hides := func(_card: int) -> bool: return false
 
 
 func _init(look_: int) -> void:
@@ -50,6 +52,34 @@ func show_table(p: Dictionary, lit: Array) -> void:
 	_lit = lit
 	custom_minimum_size.y = SHOW_TALL if p.is_empty() else (POKER_TALL if p.game == "poker" else TALL)
 	queue_redraw()
+
+
+## The corner of the deck.
+func _deck_at() -> Vector2:
+	return Vector2(20, floorf(size.y / 2.0) - 40)
+
+
+## Where cards come from and go to on the cloth, each [the corner, how large] (CardFlights): the top of the deck (at poker the
+## dealer's pack is nowhere drawn: over the middle), the card that lies as pair `i` or `over` it, card `i` of the
+## middle, the bank, and off the table.
+func deck_spot() -> Array:
+	return [Vector2((size.x - Face.SIZE.x * K) / 2.0, -20.0) if _p.get("game") == "poker" else _deck_at() - Vector2(4, 4), K]
+
+
+func pair_spot(i: int, over: bool) -> Array:
+	return [_pair_at(i) + (OVER if over else Vector2.ZERO), K]
+
+
+func board_spot(i: int) -> Array:
+	return [_board_at(i), K]
+
+
+func bank_spot() -> Array:
+	return [Vector2(floorf(size.x / 2.0) - 18, size.y - EDGE - 30), K]
+
+
+func off_spot() -> Array:
+	return [Vector2(size.x - EDGE - Face.SIZE.x * K * 0.6, floorf(size.y / 2.0) - 34), K]
 
 
 ## Where pair `i` lies.
@@ -84,25 +114,34 @@ func _draw() -> void:
 		var at := _pair_at(i)
 		if i >= _p.table.size():
 			if i < _p.most:
-				draw_rect(Rect2(at, Face.SIZE * K), CLOTH.lightened(0.09), false, 2)
+				Face.place(self, at, K, CLOTH.lightened(0.09))
 			continue
 		var pair: Array = _p.table[i]
+		if hides.call(pair[0]):
+			Face.place(self, at, K, CLOTH.lightened(0.09))
+			continue
 		Face.card(self, pair[0], at, K, look)
 		if pair[1] != Party.NONE:
-			Face.card(self, pair[1], at + OVER, K, look)
+			if not hides.call(pair[1]):
+				Face.card(self, pair[1], at + OVER, K, look)
 		elif pair[0] in _lit:
-			draw_rect(Rect2(at - Vector2(3, 3), Face.SIZE * K + Vector2(6, 6)), UiStyle.ACCENT, false, 2)
+			Face.frame(self, at, K, UiStyle.ACCENT)
+
+
+## Where card `i` of the middle lies.
+func _board_at(i: int) -> Vector2:
+	var wide := Face.SIZE.x * K
+	return Vector2(floorf((size.x - Poker.BOARD * wide - (Poker.BOARD - 1) * 7) / 2.0) + i * (wide + 7), 22)
 
 
 func _draw_board() -> void:
-	var wide := Face.SIZE.x * K
-	var from := floorf((size.x - Poker.BOARD * wide - (Poker.BOARD - 1) * 7) / 2.0)
+	var from := _board_at(0).x
 	for i in Poker.BOARD:
-		var at := Vector2(from + i * (wide + 7), 22)
-		if i < _p.board.size():
+		var at := _board_at(i)
+		if i < _p.board.size() and not hides.call(_p.board[i]):
 			Face.card(self, _p.board[i], at, K, look)
 		else:
-			draw_rect(Rect2(at, Face.SIZE * K), CLOTH.lightened(0.12), false, 2)
+			Face.place(self, at, K, CLOTH.lightened(0.12))
 	var bank: int = Poker.bank(_p)
 	var y := size.y - EDGE - 32
 	_words(Lang.t("[poker_blinds]"), Vector2(from, y + 10), UiStyle.MUTED)
@@ -127,7 +166,7 @@ func _words(t: String, at: Vector2, ink: Color) -> void:
 
 
 func _draw_deck() -> void:
-	var y := floorf(size.y / 2.0) - 40
+	var y := _deck_at().y
 	if _p.deck > 0:
 		# The trump lies across under the deck.
 		draw_set_transform(Vector2(104, y + 8), PI / 2.0)

@@ -93,6 +93,7 @@ func run() -> void:
 	_test_grid()
 	_test_piano()
 	_test_abc()
+	_test_abc_pasted()
 	_test_rows()
 	_test_window()
 
@@ -469,6 +470,27 @@ func _test_piano() -> void:
 	p.release_all()
 	_check(p.held().is_empty(), "every key let go")
 	p.free()
+
+
+## Any text may be pasted as a tune: a page of something else, a tune of thousands of fermatas or repeats is read in a moment
+## and never more than MelodyAbc.TEXT_MOST of it, which the largest melody written fits.
+func _test_abc_pasted() -> void:
+	var tracks := {}
+	for t: String in Melody.TRACKS:
+		tracks[t] = []
+		for i in Melody.MOST_MELODY_NOTES / Melody.TRACKS.size():
+			tracks[t].append(Melody.make(i * 2 % Melody.MOST_STEPS, i * 2 / Melody.MOST_STEPS, 1, 1 if i % 2 == 0 else 0, 1 + i % 8))
+	var full: Dictionary = Melody.clean({"beat": 0.25, "steps": Melody.MOST_STEPS, "tracks": tracks})
+	var text := MelodyAbc.write(full, "a".repeat(Melody.MOST_TITLE))
+	_check(text.length() < MelodyAbc.TEXT_MOST, "the largest melody written is read whole (%d letters)" % text.length())
+	var t := Time.get_ticks_msec()
+	for junk: String in ["HCz".repeat(6000), "|:C:|".repeat(4000), "(9:9:9C[CEG]".repeat(1500), "[".repeat(20000), "C!D.C.!".repeat(3000)]:
+		MelodyAbc.read("X:1\nK:C\n" + junk)
+	MelodyAbc.read("no tune at all ".repeat(200000))
+	t = Time.get_ticks_msec() - t
+	_check(t < 5000, "odd texts pasted do not hold the game (%d ms)" % t)
+	var held: Dictionary = MelodyAbc.read("X:1\nL:1/8\nK:C\nHC2 D2 HE2 F2").melody
+	_check(held.tracks.main.map(func(n: Array) -> int: return n[0]) == [0, 4, 6, 10], "fermatas hold what comes after them: %s" % [held.tracks.main])
 
 
 ## A melody as ABC notation (MelodyAbc, user 2026-12-15): each preset written and read back is

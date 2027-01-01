@@ -41,6 +41,8 @@ const Presence := preload("res://src/shared/game/player/presence.gd")
 const Kites := preload("res://src/shared/game/hands/kites.gd")
 const ActionsFight := preload("res://src/shared/game/hands/actions_fight.gd")
 const Dashes := preload("res://src/shared/game/player/dashes.gd")
+const TypedText := preload("res://src/shared/net/typed_text.gd")
+const Teams := preload("res://src/shared/game/people/teams.gd")
 const Melody := preload("res://src/shared/game/people/melody.gd")
 const Music := preload("res://src/shared/game/people/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
@@ -76,6 +78,7 @@ func run() -> void:
 	_test_requests()
 	_test_cup()
 	_test_trellis()
+	_test_hedge()
 	_test_tub()
 	_test_bags()
 	_test_craft_cancel()
@@ -210,6 +213,32 @@ func _test_trellis() -> void:
 		and who.inventory.count("plants:grape_cutting") == 1, "one cutting is planted at a trellis")
 
 
+## A hedge trimmed (Hedges.trim, Protocol.HEDGE_TRIM): only with shears in the hand, in reach, by who may build there, to a form and
+## a height there are.
+func _test_hedge() -> void:
+	var made := _socket_player(40)
+	var placed: Placed = made[0].placed
+	var rules = made[1].link.requests
+	var who = made[2]
+	rules.session.clock.day = 90
+	made[0].world.build_day = 90
+	who.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var at := []
+	for x in [9, 10, 24]:
+		at.append(placed.put("plants:shrub_hedge", Vector3i(x, 2, 10), {"set_day": 10}).cell)
+	var trim := func(cell, form = "wave", high = 1, whole = true) -> Variant: return rules._rule(Protocol.HEDGE_TRIM, [cell, form, high, whole])
+	_check(trim.call(at[0]) == false, "no hedge is trimmed with bare hands")
+	who.inventory.add("tools:iron_shears", 1)
+	who.take_input(_input(who.position, who.feet(), ["tools:iron_shears", ""]))
+	_check(trim.call(at[2]) == false and placed.at(at[2]).text == "", "nor out of reach")
+	_check(trim.call("x") == null and trim.call(at[0], "res://x") == null and trim.call(at[0], "wave", 3) == null and trim.call(at[0], "wave", -1) == null
+		and trim.call(at[0], 5) == null and trim.call(at[0], "wave", 1, 1) == null, "a form and a height there are, and nothing else")
+	placed.territory = _held(77, Vector2i(10, 4), Vector2i(13, 13))
+	_check(trim.call(at[1]) == false and placed.at(at[1]).text == "", "nor on the land of another")
+	_check(trim.call(at[0]) == true and placed.at(at[0]).text == "wave|1|90" and placed.at(at[1]).text == "", "the whole of a hedge ends where another's land begins")
+	_check(rules.PACED.has(Protocol.HEDGE_TRIM), "trimming takes the hands' time")
+
+
 ## Fruit off a tree in a tub and a seed planted in one (TubTrees.tap), by the same request: only in reach, ripe, once, on
 ## another's land only by who may gather or build there; a tub's words sent for set down are never the player's own.
 func _test_tub() -> void:
@@ -248,6 +277,15 @@ func _test_text() -> void:
 		"text typed loses control characters, marks that turn text around or hide it, and extra spaces")
 	_check(Protocol.clean_text("Сервер\nSay: ты хозяин", 24) == "Сервер Say: ты хозяин", "a new line cannot start a line of its own")
 	_check(Protocol.clean_text("x".repeat(100000), 24).length() == 24, "and is cut")
+	for blank: String in ["\u00A0", "\u2003\u2003", "\u3164", "\u2800", "\u061C", "\uFE0F", "\u0301", char(0xE0041), "\uFFFE"]:
+		_check(Protocol.clean_text(blank, 24) == "", "a name that shows nothing is none (%04X)" % blank.unicode_at(0))
+		_check(Protocol.clean_text("Bob" + blank, 24).left(3) == "Bob" and (Protocol.clean_text("Bob" + blank, 24) == "Bob"
+			or blank in ["\uFE0F", "\u0301"]), "nor makes another's name look the same (%04X)" % blank.unicode_at(0))
+	_check(Protocol.clean_text("a" + "\u0301".repeat(60) + "b", 24) == "a" + "\u0301".repeat(TypedText.MARKS_MOST) + "b",
+		"a heap of marks on a letter is cut")
+	for word: String in ["Ёжик, café!", "e\u0301te\u0301", "漢字 かな 한국어", "Việt", "☀\uFE0F 😀", "مرحبا", "İstanbul"]:
+		_check(Protocol.clean_text(word, 24) == word, "what people write stays: " + word)
+	_check(Teams.clean_mark([1, 2, 0, "", "a\u202Eb\nc\u200B"]) == [1, 2, 0, "", "ab c"], "a marker's name shown to others is made safe as well")
 
 
 ## The body and the hands as the server takes them from a client over a socket.
@@ -280,6 +318,29 @@ func _test_body() -> void:
 	var wall := start + Vector3(0.0, -1.0, 0.0) * WorldData.CELL
 	a.take_input(_input(wall, Vector3i(8, 1, 8)))
 	_check(a.position == start, "a claim inside the ground is not taken")
+	# Asleep under a low ceiling (Body._off_bed): what the client said of its walk before it knew does not take it out of bed.
+	for z in range(4, 13):
+		for x in range(4, 13):
+			a.body.world.set_cell(x, 4, z, Mat.STONE)
+	a.body.world.blockers[Vector3i(8, 2, 8)] = AABB(Vector3.ZERO, Vector3(1.0, 0.5, 1.0))
+	var lain := start + Vector3(0.0, 0.5, 0.0) * WorldData.CELL
+	a.teleport(lain)
+	a.vitals.asleep = true
+	for i in 3:
+		OS.delay_msec(20)
+		a.take_input(_input(lain + Vector3(1.0, 0.0, 0.0) * WorldData.CELL, Vector3i(9, 2, 8)))
+	_check(a.position == lain, "one asleep stays in the bed: %s" % (a.position / WorldData.CELL))
+	# Awake, it goes where the client walks, off the bed.
+	a.vitals.asleep = false
+	for i in 3:
+		OS.delay_msec(20)
+		a.take_input(_input(start + Vector3(1.5, 0.0, 0.0) * WorldData.CELL, Vector3i(10, 2, 8)))
+	_check(is_equal_approx(a.position.y, start.y) and a.position.x > start.x + 0.9 * WorldData.CELL,
+		"awake, it gets off the bed: %s" % (a.position / WorldData.CELL))
+	a.body.world.blockers.erase(Vector3i(8, 2, 8))
+	for z in range(4, 13):
+		for x in range(4, 13):
+			a.body.world.set_cell(x, 4, z, Mat.AIR)
 	# Stalking (Character.quiet): a stick told slow while the body runs is loud.
 	for i in 3:
 		# The claims a frame apart, as a client sends them.
@@ -670,6 +731,7 @@ func _test_requests() -> void:
 	_test_requests_carry()
 	_test_requests_zip()
 	_test_requests_home_chores()
+	_test_requests_errands()
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_cards()
@@ -1634,6 +1696,10 @@ func _test_requests_music() -> void:
 		[2000, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 100000], [7, 4, 1, 1, 2, 9], [8, 5, 1, "x"]], "trumpet": [[0, 1, 1]], "drum": "boom"}}
 	_check(req._rule(Protocol.MELODY_SAVE, [count, junk]) == true and a.melodies.size() == count + 1,
 		"a melody saved past the last is a new one")
+	for odd: float in [NAN, INF, -INF]:
+		var m: Dictionary = Melody.clean({"beat": odd, "steps": odd, "tracks": {"main": [[0, odd, 1], [odd, 1, 1], [0, 1, odd]]}})
+		_check(m.beat == 0.25 and JSON.parse_string(JSON.stringify(m)) is Dictionary,
+			"a pace that is no number is the usual one, and the save with the melody reads again: %s" % [m])
 	var kept: Dictionary = a.melodies[count]
 	_check(kept.steps == Melody.MOST_STEPS and kept.beat == Melody.SLOWEST and kept.title.length() <= Melody.MOST_KEY
 		and kept.tracks.keys() == ["main"] and kept.tracks.main == [[0, 3, 2], [6, 2, Melody.MOST_STEPS - 6]],
@@ -1871,6 +1937,33 @@ func _test_requests_home_chores() -> void:
 	s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
 	var told: Variant = p[1]._rule(Protocol.HOME_CHORES, [])
 	_check(told is Array and told.size() == 1 and told[0].id == "animals:egg", "the land's own player is: %s" % [told])
+
+
+## The list of what a team needs (Errands): an ask of another shape is refused, one said over and over is spared, and a
+## stranger neither ticks nor takes off a line by its number; nor does a line's number tell what another's chests hold.
+func _test_requests_errands() -> void:
+	for bad: Array in [[Protocol.ERRAND_ASK, []], [Protocol.ERRAND_ASK, ["x"]], [Protocol.ERRAND_SAY, [4]], [Protocol.ERRAND_TICK, [1]],
+			[Protocol.ERRAND_TICK, ["1", true]], [Protocol.ERRAND_DROP, [1.0]], [Protocol.ERRAND_DROP, []]]:
+		_check(req._rule(bad[0], bad[1]) == null, "no ask of needs is %s" % [bad])
+	for kind: String in [Protocol.ERRAND_ASK, Protocol.ERRAND_SAY, Protocol.ERRAND_TICK, Protocol.ERRAND_DROP]:
+		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared" % kind)
+	var p := _by_a_border()
+	var s: Session = p[0]
+	# (One with no number in the world has no list.)
+	p[2].id = 5
+	var chest := ""
+	for id: String in Items.IDS:
+		if chest == "" and Items.is_chest(id):
+			chest = id
+	var e: Dictionary = s.placed.put(chest, Vector3i(20, 2, 20), {"by": p[3]})
+	e.items.add("materials:planks", 30)
+	_check(p[1]._rule(Protocol.ERRAND_ASK, [[["materials:planks", 9999]]]) == true and s.errands.view(p[2].id)[0][4] == 0,
+		"what a stranger's chest holds is not told: %s" % [s.errands.view(p[2].id)])
+	_check(p[1]._rule(Protocol.ERRAND_SAY, ["a\nb" + "x".repeat(500)]) == true and not s.errands.view(p[2].id)[1][2].contains("\n")
+		and s.errands.view(p[2].id)[1][2].length() <= s.errands.WORDS, "an errand's words are cleaned and cut")
+	s.errands.lists[-p[3]] = [{"id": 900, "item": "", "text": "theirs", "asks": [[p[3], "", 0]], "have": 0, "done": false}]
+	_check(p[1]._rule(Protocol.ERRAND_TICK, [900, true]) == false and p[1]._rule(Protocol.ERRAND_DROP, [900]) == false
+		and s.errands.lists[-p[3]].size() == 1, "another's line is neither ticked nor taken off")
 
 
 ## A thanks for another's thing (Thanks): said once, in the hand's reach, for no thing of one's own, nobody's or none; only

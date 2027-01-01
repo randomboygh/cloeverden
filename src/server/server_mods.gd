@@ -80,7 +80,7 @@ func put_mod(mod: String, bytes: PackedByteArray, key: String) -> Dictionary:
 ## save and ServerMain), in the order their needs ask (Mods.resolve).
 func _join_bundles(bundles: Array) -> void:
 	var mods: Array = world_info.mods
-	var order: Array = Mods.resolve(mods + bundles.filter(func(b: String) -> bool: return not b in mods)).order
+	var order: Array = Mods.resolve(mods + bundles.filter(func(b: String) -> bool: return not b in mods), mods).order
 	mods.clear()
 	mods.append_array(order)
 

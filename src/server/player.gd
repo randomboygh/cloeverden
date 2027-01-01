@@ -184,6 +184,9 @@ func _take_claim(claim: Vector3, jumped_told: bool) -> void:
 	var to := Vector2(claim.x - _sim.x, claim.z - _sim.z) / CELL
 	var reach: float = body.speed_at(_sim) * dt
 	body.move_input = (to / reach).limit_length(1.0) if reach > 0.0 else Vector2.ZERO
+	if vitals.asleep:
+		# One asleep stays in the bed, whatever the client said before it heard of it (Body._off_bed).
+		body.move_input = Vector2.ZERO
 	# On a ladder the body climbs toward the height claimed, as fast as it climbs.
 	var on_ladder: bool = body.on_ladder(_sim)
 	var rise: float = BodyScript.CLIMB_SPEED * body.speed_scale * body.load_scale * dt

@@ -30,7 +30,7 @@ func _init(text: String, wide: float) -> void:
 	_count = Kit.caption("")
 	head.add_child(_count)
 	add_child(head)
-	box = Kit.text_box(Lang.t("[message_of_the_day_hint]"), wide, TALL)
+	box = Kit.text_box(Lang.t("[message_of_the_day_hint]"), wide, TALL, Motd.MOST)
 	box.text_changed.connect(_changed)
 	box.focus_exited.connect(_tell)
 	add_child(box)

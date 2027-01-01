@@ -70,7 +70,7 @@ content/animals/sparrow/
 
 ## What had to be added to the engine once
 
-New creature properties appeared in the schema (`SCHEMAS.creatures` in `src/shared/content/content_schema.gd`) and in the common
+New creature properties appeared in the schema (`SCHEMAS.creatures` in `src/shared/content/schema/creatures_schema.gd`) and in the common
 rules, so any kind of any mod can use them: `flies`, `flock`, `roost`,
 `likes`, `frames`. For example, `flock: [3, 6]` on deer gives herds, and `likes` on hares gives
 favourite meadows. The next birds (crow, owl, duck) and the butterfly are made with data alone and a

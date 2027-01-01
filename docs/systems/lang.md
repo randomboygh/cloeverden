@@ -21,7 +21,7 @@ data; each language, English too, maps the key to its own text (decision 186, op
   «Reset» does not touch the language; `Settings.language_override` is set by tests (`"ru"`).
 - `src/client/ui/settings/settings_menu.gd` — the «Language» row.
 - `tools/lang_check.py` — which keys of the code and content (and the content editor's field names, derived from
-  `content_schema.gd`) are in a language's files: `--missing <code>` —
+  `src/shared/content/schema/`) are in a language's files: `--missing <code>` —
   the list of untranslated, `--write <code>` — append them to the files with an empty value (and remove the
   unneeded), `--strict en,ru` — an error if something is missing (CI, `lint`). Without keys it also looks for
   errors: a key glued with values through `%` or `+` (`glued`; exceptions — `GLUE_OK`, the server's internal

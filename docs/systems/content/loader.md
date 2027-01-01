@@ -5,8 +5,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
 - `src/shared/content/content.gd` — the mods' data; one script divided by topic into a chain of inheritance
   (decision 168, like 145): each part extends the previous one and calls only its own and the earlier ones,
   from outside only `content.gd` is known (`Content.records`, `Content.SCHEMAS` — everything through it).
-  - `content_schema.gd` — `SCHEMAS` of all kinds, the common fields `COMMON`, the dictionary of links
-    `RELATIONS` and actions `ACTIONS`, `MOD_SCHEMA`, `BUNDLE_SCHEMA`; `schema`, `refs` / `target` / `named`
+  - `content_schema.gd` — `SCHEMAS` of all kinds (the fields of each in its own file, `src/shared/content/schema/<kind>_schema.gd`), the common fields `COMMON` (the dictionary of links
+    `RELATIONS` and actions `ACTIONS` is in `content_links.gd`, which the game does not load), `MOD_SCHEMA`, `BUNDLE_SCHEMA`; `schema`, `refs` / `target` / `named`
     (a kind's reference fields and what a record names by them), `qualify`.
   - `content_fields.gd` — reading a YAML file (from the build's cache `PARSED` or by parsing), checking a
     record's fields against the schema and conversion into the engine's types (`_check_fields`, `_convert`),
@@ -14,7 +14,7 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   - `content_mods.gd` — the mods and bundles on disk, read once (`universe`, `_scan`), `resolve` (the order
     and the dropped bundles), `closure`, `deps`, `BUNDLES`, `loaded`, `dropped`.
   - `content.gd` — loading a set (`load_all`), replacements (`replaces`) and patches, checking references (and
-    inside `entries`), warnings about names, `records` / `find` / `canon` / `origin`, `asset`, `sound_files`.
+    inside `entries`), `records` / `find` / `canon` / `origin`, `asset`, `sound_files`.
 - `src/shared/content/yaml.gd` — our own parsing of the part of YAML the data needs (keys with `:` inside,
   `{core:fiber: 1}`), and writing it back (`Yaml.write`: what `parse` reads as the same value; every data
   file of the game goes through both unchanged, `editor_test.gd`). It reads by lines and characters in GDScript, so
@@ -43,7 +43,7 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   rest, lists and mappings as one line of YAML; names light, changed ones amber, wrong ones red; each
   field named in the game's language with a paler line under it, its YAML name and what it does,
   `src/client/ui/editor/field_names.gd`, keys `[field.<kind>.<field>]`, `….about`, worked out from the field's
-  name; `tools/lang_check.py` derives the same keys from `content_schema.gd`, so a new field needs only its two lines
+  name; `tools/lang_check.py` derives the same keys from the files of `schema/`, so a new field needs only its two lines
   in `lang/`).
   «Save» writes the changed fields, the mod's bundles join the loaded set and the world played
   (`join`: `Content.BUNDLES`, `game.world_mods`, kept with the save), and the mods are read again at once
@@ -61,12 +61,13 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   `<folder>/<name>.png` with the field, one write to take back: a record of another mod gets
   `<mod>:<name>`, which `Content.asset` finds in that mod's folder. A model field (`ContentEdits.MODELS`) has
   «Edit model» too: the voxel editor (`src/client/ui/editor/voxel_editor.gd`, 4А) paints the model level by
-  level on a flat grid (`slice_grid.gd`: the level under it faint; paint, erase, fill, take a colour) beside
+  level on a flat grid (`slice_grid.gd`: the level under it faint) with the tools of every editor (`PaintTools`,
+  [../crafting/placed.md](../crafting/placed.md)) beside
   its 3D picture turning (`voxel_preview.gd`: `VoxelModel.build_mesh` in a small world of its own, a drag
   turns it, the level painted outlined); levels added, copied up and taken out, the slice made 4..32 across
   (round its middle for a thing lying, its corner for one placed on cells), a palette of the model's colours
-  and the game's, lighter and darker, a leaf switch (alpha 128, tinted by the season); «Undo» takes back a
-  stroke. The model is `voxel_sheet.gd` (`VoxelSheet`: the PNG of slices `VoxelModel.from_image` reads);
+  and the game's in three shades each, lighter and darker, a leaf switch (alpha 128, tinted by the season); a stroke is
+  undone and redone. The window takes the whole screen, upright too (user 2026-12-31: the model first, the tools after). The model is `voxel_sheet.gd` (`VoxelSheet`: the PNG of slices `VoxelModel.from_image` reads);
   «Save» writes it as a picture (`ContentEdits.picture`). Upright, one column; sideways, three (on a screen
   too low for one column, so then wider than the editor). «Export
   zip» packs the chosen own mod (`ModZip.pack`, `src/shared/content/mod_zip.gd`: `<mod>/…`, only files a

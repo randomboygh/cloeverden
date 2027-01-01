@@ -60,7 +60,7 @@ One line each; the full text is in `docs/CONTRIBUTOR_RULES.md` (read it before a
   request taking the hands' time goes into `Requests.PACED`; each fix gets a test in `security_test.gd`.
 - `main.gd` only builds the scene and runs the frame; new state goes into its module; a rule over time is a step
   of the session (`docs/systems/session.md`).
-- Content is data: numbers in the mod's YAML and `content_schema.gd`; code asks for content by role, not by id.
+- Content is data: numbers in the mod's YAML and the kind's schema (`src/shared/content/schema/`); code asks for content by role, not by id.
 - Nothing map- or chunk-sized runs in one frame (`frame_test`); the phone browser is ~10× slower than a desktop.
 - `ChunkMesher.step`, `Foliage.step` and the generator's terrain stage run in worker threads on a PC and in the APK:
   what they reach writes no static and fills no cache on the way, and reads only the job's copy of the world
