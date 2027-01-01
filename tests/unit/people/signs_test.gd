@@ -86,6 +86,10 @@ func _test_text() -> void:
 	_check(Placed.sign_text("tools:sign", "x".repeat(50)) == "x".repeat(20), "a line is cut to the sign's width")
 	_check(Placed.sign_text("tools:signpost", "[tg.workshop.what]\nК озеру, 120 шагов на север") == "[tg.workshop.what]\nК озеру, 120 шаг",
 		"a line that is a key longer than the sign's width stays whole, a written one is cut")
+	_check(Placed.sign_text("tools:signpost", "[tg.furnish]\n[tg.furnish.what") == "[tg.furnish]\n[tg.furnish.what]"
+		and Placed.sign_text("tools:signpost", "[tg.workshop.wha") == "[tg.workshop.what]", "a key an older save cut is whole again")
+	_check(Placed.sign_text("tools:signpost", "[no.such.key.at_") == "[no.such.key.at_" and Placed.sign_text("tools:signpost", "[tg.furnish.wha")
+		== "[tg.furnish.wha", "what is no cut key stays as written")
 	_check(Placed.sign_text("tools:sign", "a\u202eb\tc\n\n\n") == "ab c", "marks that turn text around go, a tab is a space, empty lines at the end go")
 	_check(Placed.sign_text("tools:notice_board", "1\n2\n3\n4\n5\n6\n7").split("\n").size() == 6, "a board keeps six")
 	_check(Placed.sign_text("tools:sign", "\n\nниз") == "\n\nниз", "empty lines before text stay")

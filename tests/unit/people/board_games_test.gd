@@ -38,6 +38,7 @@ func run() -> void:
 	_test_taken()
 	_test_news()
 	_test_window()
+	_test_moves()
 
 
 ## How many ways there are to make `n` moves from `s`.
@@ -487,3 +488,31 @@ func _test_window() -> void:
 	g.renewed.emit(g.thing, false)
 	_check(pressed.call("[board_new_game]") and w._setting_up(), "a new game over the old one")
 	screen.free()
+
+
+## Pieces go to their squares: the rook of a castling along, one taken leaves, a step back, a long taking gone over in part, a king that falls.
+func _test_moves() -> void:
+	var b := Look.new()
+	b.moves.always = true
+	var show := func(of: String, s: Dictionary, last: String) -> void: b.show_position(of, s, last, true, false)
+	var s := _fen("4k3/8/8/3p4/4P3/8/8/4K2R w K -")
+	show.call("chess", s, "")
+	_check(b.moves._goes.is_empty(), "a position come to stands still")
+	show.call("chess", Chess.after(s, "e1g1"), "e1g1")
+	_check(b.moves._goes.size() == 2 and b.moves.hides(Chess.square_of("g1")) and b.moves.hides(Chess.square_of("f1")), "king and rook go together")
+	show.call("chess", s, "")
+	_check(b.moves._goes.size() == 2 and b.moves.hides(Chess.square_of("e1")) and b.moves.hides(Chess.square_of("h1")), "and go back")
+	var took := Chess.after(s, "e4d5")
+	show.call("chess", took, "e4d5")
+	_check(b.moves._goes.size() == 1 and b.moves._gone.size() == 1 and b.moves._gone[0].s == Chess.square_of("d5"), "the one taken leaves")
+	for i in 30:
+		b.moves._process(0.05)
+	_check(b.moves._goes.is_empty() and b.moves._gone.is_empty() and not b.moves.hides(Chess.square_of("d5")) and not b.moves.is_processing(), "then all stands still")
+	b.fall(1)
+	_check(b.moves.hides(Chess.square_of("e8")), "the king of a lost game falls")
+	b.fall(-1)
+	var d := _draughts(["a1"], ["b2", "d4", "f6"], 0)
+	show.call("russian", d, "")
+	show.call("russian", Draughts.after(d, "a1c3e5g7"), "a1c3e5g7")
+	_check(b.moves._goes[0].points.size() == 4 and b.moves._gone.size() == 3 and b.moves._gone[0].at != b.moves._gone[2].at, "a long taking goes square by square")
+	b.free()

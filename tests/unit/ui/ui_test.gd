@@ -234,7 +234,7 @@ func _test_use_icons() -> void:
 	var later: Dictionary = load(UiStyle.LATER).ICONS
 	var missing := uses.keys().filter(func(k: String) -> bool: return not UiStyle.ICONS.has(uses[k][0]) and not later.has(uses[k][0]))
 	_check(missing.is_empty(), "every act of the bag's main button has a picture: %s" % [missing])
-	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out"]
+	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out", "back", "feed", "light"]
 	var seen := {}
 	for k: String in apart:
 		seen[uses[k][0]] = true
@@ -3864,6 +3864,15 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:raft", true]) == "boats"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
+	var kinds := {"tools:door": "parts", "tools:window": "parts", "tools:fence": "parts", "tools:wicket": "parts", "tools:stairs": "parts",
+		"tools:table": "decor", "tools:rug": "decor", "tools:scarecrow": "decor", "tools:chest": "things", "tools:cupboard": "things",
+		"tools:workbench": "things", "tools:wooden_bed": "things", "tools:bell": "things", "animals:fox_den": "lairs",
+		"animals:molehill": "lairs", "tools:sign": "signs", "tools:boundary_post": "land"}
+	for id: String in kinds:
+		_check(Minimap.kind_of_thing(id) == kinds[id], "%s is of the kind %s, not %s" % [id, kinds[id], Minimap.kind_of_thing(id)])
+	var at_first: Array = MapView.MapLayers.parse(Settings.DEFAULTS.map_hidden)
+	_check(at_first == ["lairs", "parts", "decor"] and ",".join(at_first) == Settings.DEFAULTS.map_hidden,
+		"at first the maps leave out what matters little: %s" % [at_first])
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
 	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
@@ -3951,6 +3960,17 @@ func _test_map_draft() -> void:
 		"another's name is told, and nothing may be done but pinning: " + map._sign_text.text)
 	map._toggle_pin()
 	_check(map._apply.disabled and marks.place_pins.size() == 1, "which is done at once")
+	# A sign's long line goes on to the next one: the window stays as large as with a short one, its words all in it.
+	map._sign = [cell, "Meadow\nTall grass, clover, sedge, sundew, mimosa, puffballs, a fairy ring of mushrooms"]
+	map.editing = -3
+	map._begin()
+	var long := map._sign_text.custom_minimum_size
+	_check(map._sign_text.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and long.x < map.WORDS_WIDTH + 20
+		and long.y >= 4 * UiStyle.font().get_height(UiStyle.FONT_SIZE), "a sign's long words are wrapped, with room for each line: %s" % long)
+	map._sign = [cell, "Meadow"]
+	map._begin()
+	_check(map._sign_text.autowrap_mode == TextServer.AUTOWRAP_OFF and map._sign_text.custom_minimum_size == Vector2.ZERO,
+		"a short one takes its own room")
 	map._hide_popup()
 	map._show_popup(0)
 	map._remove_marker()

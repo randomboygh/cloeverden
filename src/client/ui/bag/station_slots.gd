@@ -92,6 +92,11 @@ static func show_strip(game, g: Dictionary, e: Dictionary, armed := false) -> vo
 	g.bar.queue_redraw()
 
 
+## Whether the fire of station `e` burns with no room for another piece of fuel.
+static func fire_full(e: Dictionary) -> bool:
+	return e.lit and Items.get_item(e.item).fuel_max - float(e.get("fuel", 0.0)) < Placed.FUEL_ROOM
+
+
 static func _draw_charge(bar: Control, e: Dictionary) -> void:
 	if e.lit:
 		var share := Placed.fuel_share(e)
