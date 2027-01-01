@@ -211,7 +211,7 @@ func _fill_other() -> void:
 	_state = _say(_other, "")
 	_keep_lines(_state, STATE_LINES)
 	var row := Kit.row(4)
-	_field = Kit.field("[code_hint]", 0, 0, Kit.BUTTON_H)
+	_field = Kit.field("[code_hint]", 0, CharacterCode.TEXT_MOST, Kit.BUTTON_H)
 	_field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
 	_field.text_changed.connect(func(_t: String) -> void: _tell())
 	_field.text_submitted.connect(func(_t: String) -> void: _take())
@@ -289,7 +289,7 @@ func _paste() -> void:
 func _look_pasted() -> void:
 	match Clipboard.paste_state():
 		Clipboard.PASTE_GOT:
-			_field.text = Clipboard.pasted_text().strip_edges().left(64)
+			_field.text = Clipboard.pasted_text().strip_edges().left(CharacterCode.TEXT_MOST)
 			_tell()
 		Clipboard.PASTE_WAITING:
 			get_tree().create_timer(LOOK_EVERY).timeout.connect(_look_pasted)

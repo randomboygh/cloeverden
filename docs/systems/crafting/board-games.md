@@ -43,6 +43,9 @@ Cards are played the same way, with hands nobody else is told of: [card-games.md
   must take in draughts is framed; a taking of several goes square by square, or at once to its end where one way leads there. The board
   is as large as the screen has room for (squares of 30 to 42 UI pixels), turned for who plays the dark side; on a landscape screen it
   stands left of the rest. The pieces are `assets/ui/board_pieces.png`, drawn by `tools/art/board/board_pieces.py`.
+- **On the move** (`board_moves.gd`, over the board): a piece goes to its square, a long taking square by square, the rook of a castling along; one taken is lifted off as
+  it is passed; a step back in the line goes back the same way; a piece picked follows the finger; the king of a lost game of chess falls. `BoardLook._go_to` asks the rules
+  whether the position shown is one move away; any other is shown at once.
 - **While the window is shut** (`src/client/game/board_play.gd`) a toast tells the player that a rival sat down, moved, offered a draw or ended the
   game; a piece set down on any board near is heard.
 - **Tests**: `tests/unit/people/board_bots_test.gd` (the minds' moves against the rules', mates found, whole parties, a party on the server), `board_games_test.gd` (the moves counted against the known numbers, a whole party, the clock, the save, the

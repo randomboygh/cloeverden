@@ -267,20 +267,36 @@ def shaded(im,rs,x,y,s):
                 elif not at(i+1,j) or not at(i,j+1): k=SHD[s]
             im.putpixel((x+i,y+j),k)
 PAPER,PSH,PED,PLT=h('#f4e8cc'),h('#dcc9a0'),h('#5e4630'),h('#fff8e6')
+# How many pixels of a row are cut off at each end, from the card's top down (its foot the same): the round corners.
+ROUND = [4, 2, 1, 1]
+def inside(x, y, w=W, h=H, cut=ROUND):
+    row = min(y, h - 1 - y)
+    off = cut[row] if 0 <= row < len(cut) else 0
+    return 0 <= row and off <= x < w - off
+def rim(x, y, w=W, h=H, cut=ROUND):
+    return inside(x, y, w, h, cut) and not all(inside(x + i, y + j, w, h, cut) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
 def blank(fill=PAPER):
     im=Image.new('RGBA',(W,H))
     for y in range(H):
         for x in range(W):
-            e=min(x,W-1-x)+min(y,H-1-y)
-            if e<1: continue
-            edge=x in(0,W-1) or y in(0,H-1) or e==1 and False
-            im.putpixel((x,y),PED if edge or e<2 else PLT if y==1 or x==1 else PSH if y==H-2 or x==W-2 else fill)
+            if not inside(x, y): continue
+            near = lambda i, j: rim(x + i, y + j)
+            im.putpixel((x, y), PED if rim(x, y) else PLT if near(-1, 0) or near(0, -1) else PSH if near(1, 0) or near(0, 1) else fill)
+    return im
+def outline(w, h, cut):
+    """A white outline, drawn in the colour it is asked for: an empty place, the frame round a card."""
+    im = Image.new("RGBA", (w, h))
+    for y in range(h):
+        for x in range(w):
+            if rim(x, y, w, h, cut): im.putpixel((x, y), (255, 255, 255, 255))
     return im
 def back():
     im=blank(h('#2d4f7c')); D,M,L=h('#223c63'),h('#4a74a8'),h('#e9d9a8')
     for y in range(2,H-2):
         for x in range(2,W-2):
-            if x in(2,W-3) or y in(2,H-3): im.putpixel((x,y),L if True else M)
+            # A light line along the edge, two pixels in.
+            if rim(x-2,y-2,W-4,H-4,[2,1]): im.putpixel((x,y),L)
+            elif not inside(x-2,y-2,W-4,H-4,[2,1]): continue
             elif (x+y)%6==0 or (x-y)%6==0+3-3: im.putpixel((x,y),D)
     fir=rows("""
 .....L.....
@@ -314,9 +330,10 @@ ODDDRRRRDDDO
 
 def sheet():
     """Row 0 the paper and the back; then the small suits (usual, forest), the large ones, the court of each suit, the crowns of the
-    plain look, the ranks' signs and the chips."""
+    plain look, the ranks' signs, the chips and the two outlines."""
     im = Image.new("RGBA", (W * 12, 170))
     im.paste(blank(), (0, 0)); im.paste(back(), (W, 0))
+    im.paste(outline(W, H, ROUND), (0, 100)); im.paste(outline(W + 4, H + 4, [5, 3, 2, 1, 1]), (W, 100))
     for i, s in enumerate("schd"):
         shaded(im, rows(S7[s]), i * 8, 34, s); put(im, rows(F7[s]), 32 + i * 8, 34, FC)
         shaded(im, rows(S13[s]), i * 14, 42, s); put(im, rows(F13[s]), 56 + i * 14, 42, FC)
@@ -330,7 +347,7 @@ def sheet():
         put(im, SIGNS[k].split(), i * 7, 82, {"#": h("#ffffff")})
     for i, k in enumerate(["#d9c29a", "#b3363a", "#3f7a4a", "#2f3a5e"]):
         im.paste(chip(k, "#cf9f62", "#9c6a38"), (i * 12, 90))
-    return im.crop((0, 0, W * 12, 100))
+    return im.crop((0, 0, W * 12, 140))
 
 if __name__ == "__main__":
     sheet().save(OUT)

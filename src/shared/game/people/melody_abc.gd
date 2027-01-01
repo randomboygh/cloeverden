@@ -46,6 +46,9 @@ const MUSIC_CHARS := "ABCDEFGabcdefgzxZXyTHLMOPSuv^_=,'/0123456789|:[]()<>-~.!+\
 ## The step lengths a read tune may take (whole notes), the editor's eighth first.
 const STEP_KINDS := [0.125, 0.0625, 0.25]
 const EPS := 0.001
+## The letters of a text read: the largest melody written (`write`) is shorter; a page of something else pasted by mistake
+## would hold the game for seconds on a phone.
+const TEXT_MOST := 65536
 ## How many times as long a note under a fermata is held (every voice waits for it).
 const FERMATA := 2.0
 ## The dynamics' levels (Melody.LOUD) by their marks.
@@ -184,7 +187,7 @@ static func name_of(row: int) -> String:
 static func read(text: String) -> Dictionary:
 	# A message round the tune: its words before X: are not the tune's.
 	var from := text.find("X:")
-	var body := text.substr(maxi(from, 0)).replace("\r\n", "\n").replace("\r", "\n")
+	var body := text.substr(maxi(from, 0), TEXT_MOST).replace("\r\n", "\n").replace("\r", "\n")
 	var flat := not body.contains("\n")
 	var tune := _parse(_lines(body, flat), flat)
 	var out := {"melody": null, "moved": 0, "dropped": 0, "cut": 0, "rounded": false}
@@ -287,7 +290,7 @@ static func _shift_of(notes: Array) -> int:
 	return best
 
 
-## Spans [from, to] (whole notes) joined where they overlap, in order.
+## Spans [from, to] (whole notes) joined where they overlap, in order, each with the length of those before it.
 static func _merged(spans: Array) -> Array:
 	spans.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var out := []
@@ -296,18 +299,22 @@ static func _merged(spans: Array) -> Array:
 			out[-1][1] = maxf(out[-1][1], sp[1])
 		else:
 			out.append([sp[0], sp[1]])
+	var before := 0.0
+	for sp: Array in out:
+		sp.append(before)
+		before += sp[1] - sp[0]
 	return out
 
 
 ## Time `t` of the music once the fermatas' spans `holds` (merged) are held FERMATA times
 ## as long.
 static func _held_at(holds: Array, t: float) -> float:
-	var out := t
-	for h: Array in holds:
-		if t <= h[0]:
-			break
-		out += (minf(t, h[1]) - h[0]) * (FERMATA - 1.0)
-	return out
+	# The last span begun before `t`, found by halves: a tune may have thousands.
+	var i := holds.bsearch_custom(t, func(h: Array, at: float) -> bool: return h[0] < at) - 1
+	if i < 0:
+		return t
+	var h: Array = holds[i]
+	return t + (h[2] + minf(t, h[1]) - h[0]) * (FERMATA - 1.0)
 
 
 ## The step's length (whole notes) for the tune's notes: of the steps at a pace the editor

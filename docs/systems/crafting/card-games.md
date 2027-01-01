@@ -45,9 +45,17 @@ chips, the window, the looks of the deck (decision 403, the user's picks 2026-12
   (`card_hand.gd`): what may be played stands higher, the rest is dim on one's turn, more than twelve lie in rows. A tap plays a card where there is one
   way to; one that could beat several cards, or both beat and pass on, is picked first. On a landscape screen the hand stands beside the table.
   What a party of poker shows and asks is `poker_page.gd`: the others' chips and bets, the bank, the player's own best five in words, the bet to raise to.
-- **The looks** (`card_face.gd`, the setting `card_look`, everyone's own): plain; the usual suits with a hare, a fox and a bear for the court (default);
+- **On the move** (`card_moves.gd`, drawn by `card_flights.gd`): cards and chips go from place to place. The window shows the party as it is
+  at once; `CardMoves.became` tells from how it was and is what happened (dealt, thrown, beaten, taken, swept away, drawn; at poker bets, a hand given up, the
+  cards of the middle, hands laid open, the bank) and sends each on its way, and its place leaves it out until it has come (`hides`). The player's own card sets out
+  before the server answers and slides back when refused. Who got the bank is told after the cards have come (`tells_later`). The last card of an attack is never in
+  a told `table`, so durak keeps the table as it lay in `off` (`off_to`: who took it). The hand's cards slide to their places (`CardHand`). Any act of the
+  player's ends what still moves.
+- **The looks** (`card_face.gd`, the setting `card_look`, everyone's own; round corners, `ROUND` in the generator): plain; the usual suits with a hare, a fox and a bear for the court (default);
   the forest's suits. Drawn from parts in `assets/ui/playing_cards.png` (`tools/art/board/playing_cards.py`). The court's letters are those of the player's
   language (`[card_ranks]`, four letters out of `CardFace.SIGNS`).
+- **Names**: a world played alone knows its player by number only (`player_name` ""), so the windows read a party by `BoardPlay.party_of`, which gives such a seat
+  the name of the «Character» page.
 - **While the window is shut** (`src/client/game/board_play.gd`) a toast tells that the cards are dealt, that it is one's turn, how it ended; a card laid down is heard.
 - **Tests**: `tests/unit/people/poker_test.gd` (hands, bets, side banks, random parties, the branches on the server, the window), `card_bots_test.gd` (whole parties of bots, one player with them), `card_games_test.gd` (rules, random parties, the server, what is told, the clock, the window by touches),
   `security_test`, `request_fuzz_test`, `own_player_test`. Shots `card-games`, `card-window-*`.

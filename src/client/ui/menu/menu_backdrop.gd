@@ -63,8 +63,10 @@ const MOTION_STEP := 0.05
 const SIT_WORKING := [1.0, 2.5]
 ## Columns of the picture from which its head dips when it pecks.
 const SPARROW_HEAD := 5
-## Seconds a hop takes and how high it goes (UI px), and how far one carries it.
-const HOP_TIME := 0.22
+## Seconds a hop takes, the part of them it crouches on the board before it and again after it (the rest it is in the air),
+## how high it goes (UI px), and how far one carries it.
+const HOP_TIME := 0.3
+const HOP_CROUCH := 0.14
 const HOP_HIGH := 12.0
 const HOP_STEP := 16.0
 ## One pixel of the sparrow in the logo's pixels.
@@ -123,7 +125,9 @@ var _sparrow_frames := 1
 ## side is the first).
 var _sparrow_walk := 0
 var _sparrow_views := 1
-## The sparrow as the menu first found it: [picture, frames, walk frames, views]. The
+## The frame it crouches in before and after a hop (the first of its hop on the ground), 0 when it has none.
+var _sparrow_crouch := 0
+## The sparrow as the menu first found it: [picture, frames, walk frames, views, the crouch]. The
 ## menu is built again with every return from a world (main.gd restart), and the creatures
 ## loaded then are that world's (Mods.activate, already at the start: the last world is
 ## chosen before the menu is built): one played without the sparrow's bundle, or on a
@@ -278,13 +282,15 @@ func _take_sparrow(spec: Dictionary) -> void:
 		spec = _sparrow_on_disk()
 	var picture: Texture2D = CreaturePictures.picture(spec) if not spec.is_empty() else null
 	if picture != null:
-		_sparrow_kept = [picture, spec.frames, CreaturePictures.walk_frames(spec), CreaturePictures.rows_of(spec)]
+		_sparrow_kept = [picture, spec.frames, CreaturePictures.walk_frames(spec), CreaturePictures.rows_of(spec),
+			CreaturePictures.hop_first(spec)]
 	if _sparrow_kept.is_empty():
 		return
 	_sparrow_picture = _sparrow_kept[0]
 	_sparrow_frames = _sparrow_kept[1]
 	_sparrow_walk = _sparrow_kept[2]
 	_sparrow_views = _sparrow_kept[3]
+	_sparrow_crouch = _sparrow_kept[4]
 
 
 ## The creature marked `menu` as written in the bundle that owns it (Content.universe: every bundle
@@ -325,7 +331,7 @@ func _move_sparrow(delta: float) -> void:
 		_sparrow.queue_redraw()
 		return
 	if _bird_do == "hop":
-		var t := clampf(1.0 - _bird_left / HOP_TIME, 0.0, 1.0)
+		var t := _hop_way()
 		_bird_x = lerpf(_bird_from, _bird_to, t)
 	if _bird_left <= 0.0:
 		_bird_x = _bird_to if _bird_do == "hop" else _bird_x
@@ -363,8 +369,13 @@ func _sparrow_size() -> Vector2:
 	return Vector2(_sparrow_picture.get_width() / _sparrow_frames, _sparrow_picture.get_height() / _sparrow_views) * BIRD_PX
 
 
+## How far through the air of its hop the sparrow is: 0 crouched before it, 1 crouched after it.
+func _hop_way() -> float:
+	return clampf((1.0 - _bird_left / HOP_TIME - HOP_CROUCH) / (1.0 - 2.0 * HOP_CROUCH), 0.0, 1.0)
+
+
 ## Where the sparrow is drawn in the logo's px (its frame's rect), and its frame:
-## [rect, frame]. A hop lifts it, flying in it comes down an arc from the left.
+## [rect, frame]. A hop lifts it, flying in it comes down an arc from the left beating its wings.
 func _bird_place() -> Array:
 	var top := LogoPlaces.BOARD.position.y + FEET
 	var size := _sparrow_size()
@@ -372,10 +383,11 @@ func _bird_place() -> Array:
 	var x := _bird_x
 	var frame := 0
 	if _bird_do == "hop":
-		var t := clampf(1.0 - _bird_left / HOP_TIME, 0.0, 1.0)
+		# Its wings stay folded: crouched on the board, in the air as it sits.
+		var t := _hop_way()
 		lift = floorf(HOP_HIGH * 4.0 * t * (1.0 - t))
-		if _sparrow_walk > 0:
-			frame = 1 + int(t * 3.0) % _sparrow_walk
+		if t <= 0.0 or t >= 1.0:
+			frame = _sparrow_crouch
 	elif _bird_do == "fly":
 		var t := clampf(1.0 - _bird_left / FLY_TIME, 0.0, 1.0)
 		var ease := 1.0 - (1.0 - t) * (1.0 - t)
@@ -396,7 +408,7 @@ func _bird_rect() -> Rect2:
 	return _bird_place()[0]
 
 
-## The sparrow on the top of the board: raised in a hop beating its wings, its head
+## The sparrow on the top of the board: raised in a hop with its wings folded, its head
 ## down when it pecks; nothing while it is blown away.
 func _draw_sparrow() -> void:
 	if _sparrow_picture == null or _bird_do == "gone":

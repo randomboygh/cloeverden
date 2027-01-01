@@ -16,6 +16,7 @@ const Placed := preload("res://src/shared/game/placed/placed.gd")
 const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const Party := preload("res://src/shared/game/people/board_party.gd")
 const Chess := preload("res://src/shared/game/people/chess_rules.gd")
+const BoardPlay := preload("res://src/client/game/board_play.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Look := preload("res://src/client/ui/things/board_look.gd")
@@ -163,7 +164,7 @@ func refresh() -> void:
 	if e.is_empty():
 		close.call_deferred()
 		return
-	var p := BoardGames.party_at(e, slot)
+	var p := BoardPlay.party_of(e, slot, _me())
 	if Party.moves(p).size() != Party.moves(_p).size() or p.get("who") != _p.get("who"):
 		_at = -1
 		_sent = ""
@@ -186,6 +187,8 @@ func _show() -> void:
 		s = Party.rules(of).after(s, _sent)
 		last = _sent
 	board.show_position(of, s, last, may, _near() == 1)
+	# Who lost a game of chess has their king fallen.
+	board.fall(1 - int(_p.won) if not setting and _at < 0 and _p.won >= 0 else -1)
 	line.show_moves(PackedStringArray() if setting else Party.said(_p), n)
 	_line_row.visible = not setting
 	_back.disabled = n == 0

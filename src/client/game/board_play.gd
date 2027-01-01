@@ -11,6 +11,7 @@ const Party := preload("res://src/shared/game/people/board_party.gd")
 const CardParty := preload("res://src/shared/game/people/card_party.gd")
 const Durak := preload("res://src/shared/game/people/durak_rules.gd")
 const Poker := preload("res://src/shared/game/people/poker_rules.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 
 var game
 ## [thing's key, place] -> the party as it was last told.
@@ -27,13 +28,29 @@ func follow(placed) -> void:
 	placed.renewed.connect(_renewed)
 
 
+## The party at place `slot` of `e` with a name for every seat taken. A world played alone knows its player by a number only, so
+## their own seat gets the name of the «Character» page; a seat still without one is «Player».
+static func party_of(e: Dictionary, slot: int, mine: int) -> Dictionary:
+	var p := BoardGames.party_at(e, slot)
+	if not p.get("names", []).has(""):
+		return p
+	p = p.duplicate()
+	p.names = p.names.duplicate()
+	for s in p.names.size():
+		if p.names[s] != "" or p.who[s] == Party.EMPTY:
+			continue
+		var own: String = ServerList.player_name() if p.who[s] == mine else ""
+		p.names[s] = own if own != "" else Lang.t("[player_n2]")
+	return p
+
+
 func _renewed(e: Dictionary, _whose: bool) -> void:
 	_came(e)
 
 
 func _came(e: Dictionary) -> void:
 	for slot in e.get("parties", []).size():
-		var p := BoardGames.party_at(e, slot)
+		var p := party_of(e, slot, game.link.my_id(0))
 		var key := [Placed.key_of(e), slot]
 		var was: Dictionary = _known.get(key, {})
 		if p.is_empty():

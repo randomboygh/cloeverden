@@ -24,6 +24,8 @@ const HIDDEN_WORLDS := 32
 const MET := 16
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
+## Letters of an address read (normalize).
+const ADDRESS_MOST := 512
 
 
 static func _read() -> ConfigFile:
@@ -241,12 +243,15 @@ static func set_player_looks(looks: Dictionary) -> void:
 	cfg.save(path)
 
 
-## The address `text` as the socket takes it: spaces gone, `https://` read as `wss://`
+## The address `text` as the socket takes it: spaces and line ends gone, `https://` read as `wss://`
 ## and `http://` as `ws://`, none at all as `wss://` for a name (a tunnel's) and `ws://`
 ## for numbers or `localhost` (the home network); `ws://` without a port gets the
 ## server's port by default (Protocol.PORT). A slash at the end goes. "" stays "".
 static func normalize(text: String) -> String:
-	var t := text.strip_edges().replace(" ", "")
+	var t := ""
+	for c in text.left(ADDRESS_MOST):
+		if c.unicode_at(0) > 32:
+			t += c
 	if t == "":
 		return ""
 	var lower := t.to_lower()
@@ -272,7 +277,7 @@ static func normalize(text: String) -> String:
 ## does not allow but at the device itself.
 static func problem(url: String, secure: bool) -> String:
 	var host := url.get_slice("://", 1).get_slice("/", 0).get_slice(":", 0)
-	if url == "" or host == "":
+	if not "://" in url or host == "":
 		return "[enter_the_server_address]"
 	if secure and url.begins_with("ws://") and host != "localhost" and host != "127.0.0.1":
 		return "[from_a_browser_only_wss]"

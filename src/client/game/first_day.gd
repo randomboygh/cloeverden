@@ -1,6 +1,6 @@
 extends RefCounted
 ## A newcomer's first day (decision 242, backlog 2ш item 1): the milestones of the knowledge book's article that has
-## `steps` (guide, content_schema.gd), which of them the player's character has come to, the one that comes next and
+## `steps` (guide, guide_schema.gd), which of them the player's character has come to, the one that comes next and
 ## what is left of it: the line on the screen (NextStep) and the article's card (FirstDayRows) tell it. Only told:
 ## nothing is given for a milestone (decision 92), and none has to be done.
 ##

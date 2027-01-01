@@ -60,7 +60,7 @@ is told nothing, so no client can show more than its player's skill does. A leve
   for the first time comes up over `RISE` 1 s.
 
 **A new species** gets a trail by one field, `track`; a new shape of prints is an entry of `Trails.SHAPES` and a value of the
-field in `content_schema.gd` (`trails_test` holds the two together).
+field in `creatures_schema.gd` (`trails_test` holds the two together).
 
 **Tests.** `tests/unit/world/trails_test.gd` (ways, loops, the past, flocks, the drawing, walking over it, a beast gone, the
 benchmark's case), `skills_test.gd` (`_test_trail_reach`), `net_requests_test.gd` (`_test_requests_trail`), `far_world_test.gd`

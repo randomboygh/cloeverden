@@ -16,6 +16,7 @@ One chain in `src/client/input/`; a part calls only itself and earlier parts. `C
 | Script | What is in it |
 |---|---|
 | `pilot_base.gd` | what it says (`goal`, `doing`, `changed`), the job at hand, what is left alone for a while (`_leave_alone`), the way to a place (`_go`) |
+| `pilot_show.gd` | its thoughts (`_think`, keys `[pilot_th_…]` with item ids and numbers) and the bag's window it opens for what is done there (`_opens_bag`, `_opens_craft`, `_shuts_bag`) |
 | `pilot_look.gd` | where the world gives a thing (`sources`, read off the content), the look round for the nearest one, `LOOK_USEC` a frame (`_look`) |
 | `pilot_hands.gd` | the jobs (`_run`): pick up, gather, mow, fell, dig, climb out of a pit, hunt, set down, craft, roast, feed the fire, stow |
 | `pilot_make.gd` | how a thing is come by (`_get_thing`): worked out anew each time from the bag, the recipes and `sources` |
@@ -26,7 +27,8 @@ One chain in `src/client/input/`; a part calls only itself and earlier parts. `C
 
 ## What it goes for
 
-1. The milestones of the first day (`FirstDay`), then food laid by, a knife, a pickaxe, a shovel, a chest, the hut.
+1. The newcomer's hints in their order: the milestones of the first day (`FirstDay`), the fire of the night from the dusk on among
+   them (`_night_fire`); then food laid by, a knife, a pickaxe, a shovel, a chest, the hut.
 2. The nearest steps of the knowledge book (`NearestSteps`).
 3. With nothing to be come by, a walk into new land.
 
@@ -44,7 +46,12 @@ legs at the most (`for_water` marks such a walk, which the thirst does not break
 rules out the water `BANK_NEAR` cells round it.
 
 The stick or the action button takes the body over; it goes on `YIELDS` seconds after they are let go. The panel
-(`src/client/ui/hud/pilot_panel.gd`) tells what it does and what for; its cross ends it.
+(`src/client/ui/hud/pilot_panel.gd`) tells what it does and what for, by which of the newcomer's hints, what the aim takes and how much of it is there (`parts`), what comes
+after and the last thoughts; a tap folds it to its first lines, its cross ends it. Over the bag's window it keeps to two lines.
+
+Nothing is done behind the player's back: a thing is made on the craft tab opened on its recipe (`LOOKS` seconds to see it, the button
+lit, the queue running), what is eaten, put on or thrown away is chosen in the bag first, a chest is opened before it is filled. A
+window the player has opened by hand is left alone.
 
 ## Pitfalls
 

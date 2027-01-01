@@ -11,6 +11,7 @@ const PlayerLink := preload("res://src/server/player_link.gd")
 const CardWindow := preload("res://src/client/ui/things/card_window.gd")
 const CardTableModel := preload("res://src/client/view/models/card_table_model.gd")
 const BoardPlay := preload("res://src/client/game/board_play.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 
 const CELL := WorldData.CELL
@@ -33,6 +34,8 @@ func run() -> void:
 	_test_news()
 	_test_model()
 	_test_window()
+	_test_moves()
+	_test_names()
 
 
 ## Card `name`: its rank ("6".."10", J, Q, K, A) and its suit (s, c, h, d).
@@ -468,3 +471,80 @@ func _test_window() -> void:
 	_check("x" in w._says.text and pressed.call("[card_again]") and g.asked[-1][1][3] == "again", "it is over, once more: %s" % w._says.text)
 	_check(pressed.call("[board_new_game]") and w._setting_up(), "or another one is set up")
 	screen.free()
+
+
+## A window with party `p`, its player in seat 0 holding `hand`.
+func _shown(g: Game, p: Dictionary):
+	g.thing = {"item": "tools:card_table", "key": Vector3i(3, 1, 3), "cell": Vector3i(3, 1, 3), "parties": [Party.open(p)]}
+	var w := CardWindow.new(g, g.thing, 0)
+	var screen := Control.new()
+	screen.size = Vector2(400, 869)
+	screen.add_child(w)
+	w.size = screen.size
+	w._ready()
+	w.moves.always = true
+	w._got_hand([p.drawn[0], p.hidden.hands[0].duplicate()])
+	return w
+
+
+## Cards go from place to place: the one played at once, the last of an attack before the table is swept, those drawn after it.
+func _test_moves() -> void:
+	var p := _laid(["7s 8d 9c", "9s Kc"], "6s 6c 10c Jc Qd Kd Ad 7c 8c 9d")
+	var g := Game.new()
+	var w: CardWindow = _shown(g, p)
+	var show := func(party: Dictionary) -> void:
+		party.n += 1
+		g.thing.parties = [Party.open(party).duplicate(true)]
+		g.renewed.emit(g.thing, false)
+	var flights = w.moves.flights
+	_check(not flights.busy(), "nothing moves in a party one comes to")
+	w.play(_c("7s"))
+	_check(flights.hides(_c("7s")), "a card played sets out at once")
+	w._done(false, _c("7s"))
+	_check(not flights.busy() and w._held().size() == 3, "refused, it is back in the hand")
+	w.play(_c("7s"))
+	Durak.throw(p, 0, _c("7s"))
+	show.call(p)
+	w._got_hand([p.drawn[0], p.hidden.hands[0].duplicate()])
+	_check(flights._all.size() == 1, "the server's word of it sends no second one")
+	for i in 20:
+		flights._process(0.05)
+	_check(not flights.busy(), "it has come, and lies there")
+	# Beaten with the last card that can be: the table is clear in the same word, and all draw.
+	Durak.beat(p, 1, _c("7s"), _c("9s"))
+	Durak.done(p, 0)
+	_check(p.table.is_empty() and p.off == [[_c("7s"), _c("9s")]] and p.off_to == Party.NONE, "what lay there last is told: %s" % [p.off])
+	show.call(p)
+	w._got_hand([p.drawn[0], p.hidden.hands[0].duplicate()])
+	_check(flights._all.filter(func(one: Dictionary) -> bool: return one.card == _c("9s")).size() == 2, "the card that beat comes, then goes")
+	var drew: Array = p.hidden.hands[0].filter(func(c: int) -> bool: return not c in _cards("8d 9c"))
+	_check(drew.size() == 4 and drew.all(flights.hides), "the cards drawn are on their way into the hand: %s" % [drew])
+	for i in 80:
+		flights._process(0.05)
+	_check(not flights.busy() and w._held().size() == 6, "and come")
+	w.get_parent().free()
+	# The last card of a party is seen on its table before the end's page clears it.
+	p = _laid(["7s 8d", "9s", "Kc"], "")
+	p.gone[2] = true
+	w = _shown(g, p)
+	Durak.throw(p, 0, _c("7s"))
+	show.call(p)
+	Durak.beat(p, 1, _c("7s"), _c("9s"))
+	show.call(p)
+	_check(p.stage == "over" and w.moves.end_table.table == [[_c("7s"), _c("9s")]] and w.cloth._p.table.size() == 1, "the end: %s %s" % [p.stage, w.moves.end_table.get("table")])
+	w._process(2.0)
+	_check(w.moves.end_table.is_empty() and w.cloth._p.is_empty(), "then it is cleared")
+	w.get_parent().free()
+
+
+## A world played alone tells of no names: one's own stands on the table all the same.
+func _test_names() -> void:
+	var was := ServerList.path
+	ServerList.path = "user://test_names.cfg"
+	ServerList.set_player_name("Мира")
+	var p := _laid(["7s", "9s", "8s"], "6s")
+	p.names = ["", "Боря", ""]
+	var e := {"parties": [p]}
+	_check(BoardPlay.party_of(e, 0, 1).names == ["Мира", "Боря", Lang.t("[player_n2]")] and p.names[0] == "", "a seat without a name gets one: %s" % [BoardPlay.party_of(e, 0, 1).names])
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.path = was

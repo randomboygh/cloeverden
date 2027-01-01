@@ -583,7 +583,7 @@ func _field_over_keyboard(main: Node) -> void:
 		var rows := Kit.column(4)
 		for i in 20:
 			rows.add_child(Kit.caption(str(i)))
-		var field: Control = Kit.text_box("", 200.0, 60.0) if box else Kit.field("", 200)
+		var field: Control = Kit.text_box("", 200.0, 60.0, 300) if box else Kit.field("", 200)
 		rows.add_child(field)
 		var list := Kit.scroll(rows)
 		main.hud.add_child(list)
@@ -9350,12 +9350,42 @@ func _autopilot(main: Node) -> void:
 	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
 	c.bench_move = Vector2.ZERO
 	c.read_move()
+	await _autopilot_shows(main)
 	await _autopilot_bag(main)
 	await _autopilot_thirst(main)
 	_autopilot_pit(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
+## What it makes is made before one's eyes: the bag opens on the recipe and is shut after; what it thinks is told on the panel.
+func _autopilot_shows(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var kept := _bags_emptied(main)
+	main.host.player.inventory.add("resources:fiber", 6)
+	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6, 5000)
+	pilot._done()
+	# One more than there is: in the whole test it has made some already.
+	var own: int = main.character.count("materials:cord")
+	var there: int = main.workshop.stock().count("materials:cord")
+	var got: String = pilot._get_thing("materials:cord", there + 1)
+	_check(got == "busy" and pilot._job.get("what", "") == "craft", "with all there it makes it: %s, %s (%d there)" % [got, pilot._job, there])
+	await _until(func() -> bool: return main.hud.bag_open(), 5000)
+	_check(main.hud.bag_open() and main.hud.bag.craft.visible and main.hud.bag.craft._chosen == pilot._job.get("recipe", ""), "the bag is open on the recipe")
+	await _until(func() -> bool: return main.character.count("materials:cord") > own, 20000)
+	_check(main.character.count("materials:cord") > own, "it is made with the window open")
+	_check(pilot.thoughts.any(func(t: Array) -> bool: return t[0] == "[pilot_th_all]"), "it tells what it thinks: %s" % [pilot.thoughts])
+	pilot._shuts_bag(true)
+	_check(not main.hud.bag_open(), "its window is shut after")
+	main.hud.toggle_bag()
+	pilot._shuts_bag(true)
+	_check(main.hud.bag_open(), "a window of the player's own is left open")
+	main.hud.toggle_bag()
+	for held in kept:
+		held.from_dict(kept[held])
+	pilot._done()
+	await _frames(4)
 
 
 ## A bag full of junk with no chest near is emptied and not filled with the same again (user 2026-12-31: it went round for good).
@@ -10423,7 +10453,8 @@ func _run_throw() -> void:
 			gone_at = p._work_time / p.work_length
 			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
 	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
-	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	# The strike stands a rounding short of the half (0.7 * 3 / 6 < 0.35), and a frame may end right there.
+	_check(gone_at > 0.4999 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
 	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
 	await _frames(2)
 	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")

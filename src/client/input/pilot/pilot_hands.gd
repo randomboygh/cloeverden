@@ -1,5 +1,5 @@
 extends "res://src/client/input/pilot/pilot_look.gd"
-## The third part of the autopilot: the work itself. A job (PilotBase._job) is brought to its end a frame at a time (_run):
+## The fourth part of the autopilot: the work itself. A job (PilotBase._job) is brought to its end a frame at a time (_run):
 ## the body comes up to the thing, takes the tool for it and works as long as something comes of it.
 
 
@@ -51,6 +51,8 @@ func _take_up(job: Dictionary) -> void:
 		"cook": "[pilot_waits_for]", "fire": "[pilot_fire]", "leg": "[pilot_explores]", "stroll": "[pilot_strolls]", "station": "[pilot_goes]",
 		"stow": "[pilot_stows]", "climb": "[pilot_climbs]", "drink": "[pilot_drinks]", "home": "[pilot_home]", "build": "[pilot_builds]", "sack": "[pilot_sack]"}
 	_tell(say.get(job.what, ""), job.get("item", ""))
+	if job.what != "craft":
+		_shuts_bag(job.what != "stow")
 	if job.what != "leg":
 		_legs = 0
 	Journal.info("game", "autopilot: %s %s at %s" % [job.what, job.get("item", ""), job.get("cell", "")], true)
@@ -402,9 +404,18 @@ func _queue() -> Array:
 
 func _run_craft() -> void:
 	_stop_walk()
+	if not _job.has("shown"):
+		# The recipe looked at first, then its button pressed.
+		_job.shown = true
+		_opens_craft(_job.recipe)
+		return
+	_opens_bag_on()
 	var queue: Array = _queue()
 	if not _asked:
 		_asked = true
+		_think("[pilot_th_all]", [_job.item])
+		if _bag_mine:
+			_bag_window().craft.show_pressed()
 		game.net.request(Protocol.CRAFT, [_job.recipe, _job.runs]).then(func(v: Variant) -> void: _reply = v)
 		_wait = 0.3
 	elif _reply is int and _reply <= 0 or _spent > MAKE_MOST:
@@ -416,6 +427,7 @@ func _run_craft() -> void:
 		if _job.get("alone", false):
 			_take_up({"what": "cook", "cell": _job.station, "at": _job.at, "item": _job.item})
 			return
+		_think("[pilot_th_done]", [_job.item])
 		if _job.get("proud", false):
 			_glad()
 		_done(0.5)
@@ -478,6 +490,13 @@ func _run_fire(delta: float) -> void:
 
 func _run_stow(delta: float) -> void:
 	if not _go(_job.at, BY_THING * CELL, _job.cell, delta):
+		return
+	if not _job.has("shown"):
+		# The chest looked into under the bag, and what goes into it seen going.
+		_job.shown = true
+		var e: Dictionary = game.placed.at(_job.cell)
+		if _opens_bag("bag") and not e.is_empty() and e.get("items") != null:
+			_bag_window().show_chest(e)
 		return
 	if not _asked:
 		_asked = true

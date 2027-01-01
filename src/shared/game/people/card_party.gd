@@ -9,7 +9,8 @@ extends RefCounted
 ## left, "idle" whose time ran out last, "said" who throws no more, "deck" the cards left in it, "trump" the card that
 ## lies open under it, "table" the pairs [the card thrown, the one it is beaten with or -1], "att" and "def" the seats of who
 ## leads and who beats, "most" the cards that may be thrown now, "taking" whether the one beating takes, "first" whether
-## nothing was beaten off yet.
+## nothing was beaten off yet; "off" the pairs of the attack before, as they lay when it ended, and "off_to" the seat that took them (NONE: beaten
+## off): the last card of an attack is never told of on the table, so the window shows it from here.
 ## Poker's own (PokerRules), by seat: "chips", "bet" what each has bet on this street, "put" in the whole hand, "won" what they got of the
 ## last one, "dealt" who has a hand, "folded" who gave it up, "acted" who spoke since the last raise, "shown" the hands laid open, "count",
 ## "drawn", "gone" and "idle" as in durak; "id" a number of the party's own, "stake" the cup's chips,
@@ -134,11 +135,9 @@ static func clean(d: Variant) -> Dictionary:
 	p.most = clampi(_number(d.get("most"), 0), 0, SEATS)
 	p.taking = d.get("taking") is bool and d.taking
 	p.first = d.get("first") is bool and d.first
-	p.table = []
-	for pair: Variant in d.table if d.get("table") is Array else []:
-		var two := _numbers(pair, NONE, CARDS - 1)
-		if two.size() == 2 and two[0] != NONE and p.table.size() < SEATS:
-			p.table.append(two)
+	p.table = _pairs(d.get("table"))
+	p.off = _pairs(d.get("off"))
+	p.off_to = clampi(_number(d.get("off_to"), NONE), NONE, seats - 1)
 	var hidden: Variant = d.get("hidden")
 	if hidden is Dictionary and hidden.get("hands") is Array and hidden.hands.size() == seats:
 		p.hidden = {"deck": _numbers(hidden.get("deck"), 0, CARDS - 1), "hands": hidden.hands.map(func(h: Variant) -> Array: return _numbers(h, 0, CARDS - 1))}
@@ -178,6 +177,16 @@ static func _clean_poker(p: Dictionary, d: Dictionary) -> Dictionary:
 		if not _once(all) or all.size() != CARDS:
 			p.erase("hidden")
 	return p
+
+
+## The pairs of `list`, a card thrown and the one it is beaten with or NONE.
+static func _pairs(list: Variant) -> Array:
+	var out: Array = []
+	for pair: Variant in list if list is Array else []:
+		var two := _numbers(pair, NONE, CARDS - 1)
+		if two.size() == 2 and two[0] != NONE and out.size() < SEATS:
+			out.append(two)
+	return out
 
 
 ## Whether no card of `all` is there twice.

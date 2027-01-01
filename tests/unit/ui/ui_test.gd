@@ -4087,6 +4087,18 @@ func _test_menu_sparrow() -> void:
 	again._take_sparrow({})
 	_check(again._sparrow_picture == first._sparrow_picture and again._sparrow_views == first._sparrow_views,
 		"the menu's sparrow stays with no sparrow in the creatures loaded")
+	# Its hop is made with the wings folded: crouched, up in the air as it sits, crouched again.
+	_check(first._sparrow_crouch == 19 and cold._sparrow_crouch == 19 and again._sparrow_crouch == 19,
+		"the sparrow crouches in the first frame of its hop: %d, %d, %d" % [first._sparrow_crouch, cold._sparrow_crouch, again._sparrow_crouch])
+	first._bird_do = "hop"
+	var ground: float = LogoPlaces.BOARD.position.y + MenuBackdrop.FEET
+	var shown := []
+	for part: float in [0.05, 0.3, 0.5, 0.7, 0.95]:
+		first._bird_left = MenuBackdrop.HOP_TIME * (1.0 - part)
+		var place: Array = first._bird_place()
+		shown.append([place[1], place[0].end.y < ground])
+	_check(shown == [[19, false], [0, true], [0, true], [0, true], [19, false]],
+		"the sparrow on the logo hops with no beat of its wings: [frame, in the air] %s" % [shown])
 	for m in [cold, first, again]:
 		m.free()
 
@@ -4519,6 +4531,7 @@ func _test_typed_coords() -> void:
 	_check(SettingsMenu.parse_coords("5", "") == null, "one number is not a place")
 	_check(SettingsMenu.parse_coords("", "abc") == null, "letters are not a place")
 	_check(SettingsMenu.parse_coords("99999999", "1") == null, "too far is refused")
+	_check(SettingsMenu.parse_coords("4294967301", "1") == null, "a number longer than a cell holds too")
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines

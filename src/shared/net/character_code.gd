@@ -18,6 +18,8 @@ const Seal := preload("res://src/shared/net/seal.gd")
 ## no vowels, so that no code says a word. Their number is prime: the check rests on it.
 const SYMBOLS := "0123456789CFHJKMNPRTWXY"
 const LENGTH := 16
+## Letters of a text a code is looked for in: the code with its dashes and spaces, no page pasted by mistake.
+const TEXT_MOST := 64
 ## A code is shown and copied in groups of so many, a dash between.
 const GROUP := 4
 ## What is typed for a symbol by mistake: letters like it, the Russian ones of the same look too.
@@ -94,6 +96,8 @@ static func symbols_of(text: String) -> String:
 
 ## The code typed or pasted as `text`, "" when it is none: too short, too long, a strange symbol, a wrong check.
 static func read(text: String) -> String:
+	if text.length() > TEXT_MOST:
+		return ""
 	var code := symbols_of(text)
 	if code.length() != LENGTH:
 		return ""

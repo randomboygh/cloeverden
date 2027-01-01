@@ -454,10 +454,10 @@ static func parse_coords(x: String, y: String) -> Variant:
 	var most := 1000000
 	if found.size() < 2:
 		return null
-	var cell := Vector2i(found[0], found[1])
-	if absi(cell.x) > most or absi(cell.y) > most:
+	# Before they are a cell, which keeps only the lower half of a long number.
+	if found[0] < -most or found[0] > most or found[1] < -most or found[1] > most:
 		return null
-	return cell
+	return Vector2i(found[0], found[1])
 
 
 ## A place as a row: a swatch of `color`, `name` and the column `cell`, and a button
