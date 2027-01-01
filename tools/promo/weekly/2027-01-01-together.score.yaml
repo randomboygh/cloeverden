@@ -1,0 +1,72 @@
+# The music of the video «Together» (2027-01-01-together.json), written out note by note and played with the game's own
+# notes by tools/music_preview.gd --score. G major, four steps a second, a section a scene, the end card over the last.
+#  1 the picture: a few steps of the lyre on the path, then the kalimba draws line by line over it, a chord as «Draw» is
+#    tapped (26), the friends' run
+#  2 the dance: lyre and drum as in the scene, the flute turns with the spin (10), stamps with the squat (18), sways (26)
+#  3 chess: plucked moves, question and answer (7, 9, 13), the queen's way up (16-19), a fall as the king lies down (22)
+#  4 cards: a patter as they are dealt (7), low and waiting, a note higher for each card of the middle (21, 23, 26), the
+#    bank rings (29)
+#  5 the lanterns: a slow wide tune, a bell for each one let go (4, 6, 8, 10, 12), the last chord under the end card
+step: 0.25
+key: -5
+lead: 0.0
+tail: 2.0
+echo: [0.375, 0.2]
+sections: [36, 32, 28, 36, 48]
+tracks:
+  # The lyre.
+  - sound: note_pluck
+    loud: 0.6
+    notes:
+      - "0:1 4:1 7:1 4:1 2:2 0:2 2:2 4:2 -2:2 0:2 2:2 4:2 -4:2 -2:2 0:2 3:2 -3+1+4!:4 0+2+4:2 4:1 5:1"
+      - "0+4:2 2+4:2 -3:2 1+4:2 -2+2:2 2+5:2 -4:2 0+3:2 0+4:2 2+4:2 -3:2 1+4:2 -2+2:2 0+5:2 -3+1:2 0+2+4:2"
+      - "0:2 2+4:2 -2:3 2!:2 5!:3 -3?:1 1!:1 4:2 2:1 3:1 4:1 6:1 7+9!:2 3?:1 1?:1 0+2+4:4"
+      - "0:2 2+4:2 -2:3 7:1 5:1 4:1 2:1 -2:2 2!:2 -4:2 0!:2 -3?:2 -2+0+2:2 -1+1+4:3 0+4+7!:3 2:1 4:1 7:1 9:1 0+2+4:3"
+      - "0:2 4:2 7:2 9:2 -2:2 2:2 5:2 7:2 -4:2 0:2 3:2 5:2 -3:2 1:2 4:2 6:2 0+4:2 7:2 -2+2:2 5:2 -4+0+3+7:8"
+  # The kalimba.
+  - sound: note_kalimba
+    loud: 0.55
+    notes:
+      - "-:7 9:1 7:1 9:1 11:2 9:1 7:1 8:1 9:1 7:1 5:1 7:2 4:1 5:1 7:1 8:1 9:2 11+9!:4 7:1 9:1 11:2 9:2"
+      - "-:10 7:1 9:1 11:1 9:1 7:1 9:1 11:2 7+9:1 -:1 7+9:1 -:1 6+8:1 -:1 6+8:1 -:1 7:1 9:1 8:1 6:1 7+9:2"
+      - "-:24 7:1 9:1 11:2"
+      - "-:21 7!:2 8!:3 11!:1 9:1 11:1 14!:3 9:1 11:1 14:2"
+      - "-:32 9?:1 11?:1 14?:2 12?:1 9?:1 7?:2 9:8"
+  # The flute.
+  - sound: note_flute
+    loud: 0.5
+    cut: true
+    notes:
+      - "-:8 4:4 7:3 5:1 4:2 2:4 3:2 4:2 -:2 7:2 9:4 7:2"
+      - "4:2 5:1 7:1 9:2 7:1 5:1 4:2 7:2 9:1 11:1 9:2 7:2 5:2 7:2 4:2 9:2 7:2 8:2 7:2"
+      - "-:28"
+      - "-:8 2?:4 4?:4 3?:4 5:2 6:2 7:5 9:3 7:4"
+      - "-:4 4:4 7:4 9:4 7:2 5:2 7:6 8:2 9:4 11:4 9:4 -:8"
+  # The drum of the dance, a knock for each piece set down and each tap at the cards.
+  - sound: drum_boom
+    loud: 0.5
+    bend: 0.333
+    notes:
+      - "-:36"
+      - "-:2 0:2 0:2 0:2 0:2 0:2 0:2 0:2 0!:2 0:1 0:1 0!:2 0:1 0:1 0:2 0:2 0:2 0!:2"
+      - "-:13 0?:6 0!:9"
+      - "-:13 0?:2 0!:21"
+      - "-:48"
+  - sound: drum_tap
+    loud: 0.4
+    bend: 0.333
+    notes:
+      - "-:36"
+      - "-:3 0:2 0:2 0:2 0:1 0:1 0:1 0:1 0:1 0:1 0:1 0:2 0:2 0:2 0:2 0:1 0:1 0:2 0:2 0:2"
+      - "-:7 0:2 0:19"
+      - "-:7 0:1 0:1 0:1 0:1 0:1 0:24"
+      - "-:48"
+  # The bells.
+  - sound: note_bell
+    loud: 0.34
+    notes:
+      - "-:26 11:10"
+      - "-:32"
+      - "-:20 9:2 2?:6"
+      - "-:29 11:2 14:5"
+      - "-:4 7:2 11:2 9:2 12:2 14:8 11?:6 14?:6 9?:6 7+11:10"
