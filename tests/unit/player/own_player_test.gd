@@ -301,7 +301,9 @@ func _test_renumber() -> void:
 			{"item": "tools:kiln", "by": 2, "items": _kiln([0.0, 2.0])},
 			{"item": "tools:game_table", "by": 2, "parties": [{"game": "chess", "who": [0.0, 2.0]}]},
 			{"item": "tools:card_table", "by": 2, "parties": [{"game": "durak", "who": [2.0, 0.0], "fool": 0.0}, {"game": "durak", "who": [2.0, 3.0], "fool": 2}]}],
-		"tame": [{"kind": "wolf", "owner": 0}, {"kind": "wolf", "owner": 2}, {"kind": "wolf"}],
+		"tame": [{"kind": "wolf", "owner": 0}, {"kind": "wolf", "owner": 2}, {"kind": "wolf"}, {"kind": "horse", "owner": 2, "bags": ["tools:saddlebags", 1, 0,
+			{"slots": [["tools:note", 1, 0, null, 0, Notes.make("tools:note", 0, "", "packed")], null]}]}],
+		"place_names": [["top", 1, 2, 3, "Old Oak", 0, "Ann", 1.5], ["lake", 4, 5, 6, "Deep", 2, "Bob", 1.5], "broken"],
 		"vessels": [raft, {"id": 2, "item": "tools:raft", "by": -1}],
 		"sea_post": [{"at": 1.0, "by": 0, "item": "tools:note", "text": Notes.make("tools:note", 0, "", "far")}, {"at": 2.0, "by": 2}],
 		"sky_post": [{"due": 1.0, "by": 0, "item": "tools:sky_lantern_fallen", "text": SeaPost.seal({"slots": [["tools:note", 1, 0, null, 0, Notes.make("tools:note", 0, "", "high")]]})}],
@@ -313,6 +315,8 @@ func _test_renumber() -> void:
 	_check(land.played == {"2": 1.0, "5": 6.5} and land.skilled == {"5": 9} and land.rights == {"5": [255, 3]} and land.colors == {"5": 4},
 		"the days add up, the skills are the higher, what they had set for their land stays, else what was set alone: %s" % [land])
 	_check(meta.placed[0].by == 5 and meta.placed[1].by == 2 and not meta.placed[2].has("by"), "the things set down")
+	_check(Notes.read(meta.tame[3].bags[3].slots[0][5]).by == 5 and meta.tame[3].owner == 2, "what they wrote in an animal's bags: %s" % [meta.tame[3]])
+	_check(meta.place_names[0][5] == 5 and meta.place_names[1][5] == 2, "the names they gave to the land: %s" % [meta.place_names])
 	var note: Array = meta.placed[0].items.slots[1]
 	_check(Notes.read(note[5]).by == 5 and Notes.read(note[5]).body == "in it" and Books.read(meta.placed[3].books[1]).by == 5
 		and meta.placed[3].books[0] == "plants:dye_red", "what they wrote, in a chest and a bookcase")
@@ -323,7 +327,7 @@ func _test_renumber() -> void:
 	kiln.from_dict(meta.placed[4].items)
 	_check(kiln.works.values().map(func(w: Dictionary) -> int: return w.get("by", -1)) == [5, 2, -1] and kiln.finished == [[5, "materials:brick", 3], [2, "materials:brick", 1]],
 		"what they laid into a station, and the points for what is done there: %s, %s" % [kiln.works, kiln.finished])
-	_check(meta.tame.map(func(a: Dictionary) -> int: return a.owner) == [5, 2, 5], "the animals tamed: %s" % [meta.tame])
+	_check(meta.tame.map(func(a: Dictionary) -> int: return a.owner) == [5, 2, 5, 2], "the animals tamed: %s" % [meta.tame])
 	_check(meta.vessels[0].by == 5 and meta.vessels[1].by == -1 and Notes.read(meta.vessels[0].items.slots[0][5]).by == 5, "the boats, with what is in them")
 	_check(meta.sea_post[0].by == 5 and Notes.read(meta.sea_post[0].text).by == 5 and meta.sea_post[1].by == 2, "the bottles at sea")
 	_check(meta.sky_post[0].by == 5 and Notes.read(SeaPost.unseal(meta.sky_post[0].text).note[1]).by == 5, "the lanterns in the sky")

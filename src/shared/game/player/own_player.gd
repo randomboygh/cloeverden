@@ -221,6 +221,8 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 		_renumber_bag(e.get("items"), from, to)
 	for a: Dictionary in _dicts(meta.get("tame")):
 		_change(a, "owner", from, to, true)
+		# What lies in its saddlebags or its cart (Tack.to_data: one slot).
+		_renumber_bag({"slots": [a.get("bags")]}, from, to)
 	for v: Dictionary in _dicts(meta.get("vessels")):
 		_change(v, "by", from, to)
 		_renumber_bag(v.get("items"), from, to)
@@ -240,6 +242,10 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 		_change(t, "from", from, to)
 		_change(t, "to", from, to)
 	_join(_dict(thanks.get("counts")), "played", from, to)
+	# The names they gave to the land (PlaceNames.to_saved), theirs to mend for a day.
+	for e: Variant in meta.get("place_names") if meta.get("place_names") is Array else []:
+		if e is Array and e.size() == 8 and (e[5] is int or e[5] is float) and int(e[5]) in from:
+			e[5] = to
 	# The branches they are to get back from a table of cards (CardGames.owed).
 	_join(_dict(meta.get("chips_owed")), "played", from, to)
 
