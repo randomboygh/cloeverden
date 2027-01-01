@@ -208,7 +208,7 @@ func _test_mods_closure() -> void:
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
 	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 73), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
-		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 84)", "a set is summed up by mods")
+		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 85)", "a set is summed up by mods")
 
 
 func _test_mods_test_mods() -> void:
