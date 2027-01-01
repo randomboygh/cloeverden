@@ -3,7 +3,7 @@
 # Butter is churned (prop: churn), and it fries eggs as well as fat does (`groups`: frying). Cheese: milk curdled with salt on
 # a fire is a young cheese, the cheese press (prop: cheese_press) makes it a cheese in `ferments` game days, and left there
 # longer an aged one, which never spoils. The press ripens by the fermenting barrel's rule (`brews`, Inventory.ferment),
-# but nothing except what names it (`brews_picky`, the cheeses' `ferments_in`), and shows what lies in it (`fill_models`: a
+# but nothing except what names it (`brews_picky`, the cheeses' `ferments.inside`), and shows what lies in it (`fill_models`: a
 # young cheese, a ripe one). Fields as for the core's items.
 - id: milk
   title: "[animals.items.milk]"
@@ -17,7 +17,7 @@
   model: milk
   icon: milk
   anim: eat
-  pot: core:milk
+  pot: {kind: core:milk}
 - id: sour_milk
   title: "[animals.items.sour_milk]"
   description: "[animals.items.sour_milk.about]"
@@ -30,8 +30,7 @@
   model: sour_milk
   icon: sour_milk
   anim: eat
-  pot: core:milk
-  pot_color: "#e5c0aa"
+  pot: {kind: core:milk, color: "#e5c0aa"}
 - id: butter
   groups: [frying]
   title: "[animals.items.butter]"
@@ -65,9 +64,7 @@
   food: 14
   spoils: 6
   rots_to: core:rot
-  ferments: 2
-  ferments_to: cheese
-  ferments_in: cheese_press
+  ferments: {days: 2, to: cheese, inside: cheese_press}
   model: young_cheese
   icon: young_cheese
   anim: eat
@@ -81,9 +78,7 @@
   heal: 2
   spoils: 40
   rots_to: core:rot
-  ferments: 6
-  ferments_to: aged_cheese
-  ferments_in: cheese_press
+  ferments: {days: 6, to: aged_cheese, inside: cheese_press}
   model: cheese
   icon: cheese
   anim: eat

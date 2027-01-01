@@ -343,7 +343,7 @@ func _test_bellows() -> void:
 			shop.placed.put("tools:bellows", Vector3i(22, 1, 22))
 		_queue(shop, "tools:copper_bar", 20)
 		made.append(_away(shop, float(bar.time) * 10.0).who.inventory.count(bar.makes))
-	_check(made[0] == 10 and made[1] == int(10.0 * Items.get_item("tools:bellows").blow_pace), "bellows beside a forge blow on: %s bars" % [made])
+	_check(made[0] == 10 and made[1] == int(10.0 * Items.get_item("tools:bellows").bellows.pace), "bellows beside a forge blow on: %s bars" % [made])
 
 
 ## A thing queued after its parts takes them as it comes first; when they are gone it is cancelled and the rest goes on.

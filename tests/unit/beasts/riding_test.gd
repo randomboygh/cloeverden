@@ -223,7 +223,7 @@ func _test_strength() -> void:
 	horse.bags.add(STONE, 400)
 	_go(a, 1.0, 0.0)
 	var slow := a.who.load_pace()
-	_check(slow < spec.ride_run and slow >= spec.ride_run * (1.0 - Items.get_item(BAGS).cargo_slow) - 0.001, "laden, it gallops slower: %.2f" % slow)
+	_check(slow < spec.ride_run and slow >= spec.ride_run * (1.0 - Items.get_item(BAGS).cargo.slow) - 0.001, "laden, it gallops slower: %.2f" % slow)
 	a.who.inventory.add(STONE, 400)
 	_check(a.who.load_pace() == slow, "what the rider bears is nothing to it")
 	_end()

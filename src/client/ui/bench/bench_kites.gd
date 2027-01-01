@@ -18,7 +18,7 @@ var _feet: Array[Vector3] = []
 
 ## `count` kites round the player of `game`; null where no item is a kite.
 static func make(game, count: int) -> RefCounted:
-	var ids := Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("kite_line", 0.0) > 0.0)
+	var ids := Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("kite", {}).get("line", 0.0) > 0.0)
 	if ids.is_empty():
 		return null
 	var out := new()

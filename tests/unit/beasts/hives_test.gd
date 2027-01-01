@@ -150,18 +150,18 @@ func _test_pollen() -> void:
 	e.items.add("plants:bee_colony", 1)
 	hives.index_pollen()
 	var near: Vector2 = hives.pollen_at(Vector2i(30, 20))
-	_check(rec.hive_crop > 0.0 and rec.hive_fruit > 0.0 and is_equal_approx(near.x, rec.hive_crop)
-			and is_equal_approx(near.y, rec.hive_fruit), "a settled hive pollinates beds and fruit trees round it: %s" % near)
-	_check(hives.pollen_at(Vector2i(24 + int(rec.hive_reach) + 1, 24)) == Vector2.ZERO, "but not beyond its reach")
+	_check(rec.hive.crop > 0.0 and rec.hive.fruit > 0.0 and is_equal_approx(near.x, rec.hive.crop)
+			and is_equal_approx(near.y, rec.hive.fruit), "a settled hive pollinates beds and fruit trees round it: %s" % near)
+	_check(hives.pollen_at(Vector2i(24 + int(rec.hive.reach) + 1, 24)) == Vector2.ZERO, "but not beyond its reach")
 	# The same ripe beds reaped with and without the bees.
 	var plain := _reaped(null)
 	var pollinated := _reaped(hives)
-	_check(pollinated > plain * (1.0 + rec.hive_crop * 0.5) and pollinated < plain * (1.0 + rec.hive_crop * 1.6),
+	_check(pollinated > plain * (1.0 + rec.hive.crop * 0.5) and pollinated < plain * (1.0 + rec.hive.crop * 1.6),
 		"pollinated beds give about a quarter more: %d against %d" % [pollinated, plain])
 	var more := 0
 	for k in 1000:
-		more += WorldActions.pollen_more(1, rec.hive_fruit)
-	_check(absf(more - 1000.0 * rec.hive_fruit) < 80.0 and WorldActions.pollen_more(3, 0.0) == 0,
+		more += WorldActions.pollen_more(1, rec.hive.fruit)
+	_check(absf(more - 1000.0 * rec.hive.fruit) < 80.0 and WorldActions.pollen_more(3, 0.0) == 0,
 		"a pollinated fruit tree drops a fruit more at its share of the times (%d of 1000)" % more)
 
 

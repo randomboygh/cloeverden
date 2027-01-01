@@ -51,10 +51,5 @@
   category: tools
   icon: canoe
   model: canoe
-  vessel: 1.05
-  windage: 0.3
-  hull: [0.45, 2.5, 0.85]
-  oars: 1
-  cargo: 3
-  cargo_full: 60.0
-  cargo_slow: 0.3
+  vessel: {speed: 1.05, windage: 0.3, hull: [0.45, 2.5, 0.85], oars: 1}
+  cargo: {places: 3, full: 60.0, slow: 0.3}

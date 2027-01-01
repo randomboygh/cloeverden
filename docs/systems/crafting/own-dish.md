@@ -8,18 +8,18 @@ fireplace, whatever they are; the dish and what a bowl of it gives follow from t
 milk, honey): how much more filling than raw a handful becomes (`food`), what it adds to each bowl (`heal`, `fortify`,
 `wakes`, `warms`, `drink`), its `taste`, how a piece looks (`look`, `color`). An item is a product with
 
-- `pot`: its kind; `pot_amount`: how many go in at once (a handful of grain is four);
-- `pot_food`: what one is worth in the pot where its raw `food` does not say it (grain nobody eats raw);
-- `pot_look`, `pot_color`: its piece in the bowl, where its kind's does not fit.
+- `pot`: its kind; `pot.amount`: how many go in at once (a handful of grain is four);
+- `pot.food`: what one is worth in the pot where its raw `food` does not say it (grain nobody eats raw);
+- `pot.look`, `pot.color`: its piece in the bowl, where its kind's does not fit.
 
-The dishes are items too (`content/tools/pot_dishes/`, `pot_dish: true`). The first by `pot_rank` whose `pot_has` (kinds) and
-`pot_tastes` are all in the pot is made: sweet with savoury is a strange brew (`pot_share` 0.6), meat with fish a solyanka, then
-what is of meat, fish, grain, berries, milk, mushrooms, vegetables, eggs. `pot_bowls`, `pot_time`, `pot_level`, `pot_at`,
-`pot_water` are its recipe. **A new food gets a `pot`** or it cannot be cooked so; the validator asks for a dish of any product
+The dishes are items too (`content/tools/pot_dishes/`, `meal.made: true`). The first by `meal.rank` whose `meal.has` (kinds) and
+`meal.tastes` are all in the pot is made: sweet with savoury is a strange brew (`meal.share` 0.6), meat with fish a solyanka, then
+what is of meat, fish, grain, berries, milk, mushrooms, vegetables, eggs. `meal.bowls`, `meal.time`, `meal.level`, `meal.at`,
+`meal.water` are its recipe. **A new food gets a `pot`** or it cannot be cooked so; the validator asks for a dish of any product
 alone (`Dishes.check`).
 
-**What a bowl gives** (`Dishes._item`): the sum of `food × pot_amount × the kind's food`, ×1.1 for each further kind, × the
-dish's `pot_share`, by its bowls; golden health no more than 20. A ready recipe is usually more filling (the user's pick 2А),
+**What a bowl gives** (`Dishes._item`): the sum of `food × pot.amount × the kind's food`, ×1.1 for each further kind, × the
+dish's `meal.share`, by its bowls; golden health no more than 20. A ready recipe is usually more filling (the user's pick 2А),
 and products equal to a recipe the character knows give that recipe's dish (3А, `PotCook.recipe`; a dye is never cooked so).
 
 **A bowl's own id** (`src/shared/content/dishes.gd`). A slot keeps the dish's id and in its text the products, sorted, with

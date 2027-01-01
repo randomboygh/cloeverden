@@ -35,7 +35,7 @@ func _test_things() -> void:
 	var item := Tools.weapon(BALL)
 	_check(Tools.shoots(item) and Tools.bursts(item) and int(item.power) == 0, "a snowball is thrown and has no power")
 	_check(not Tools.bursts(Tools.weapon("tools:flint_spear")), "a spear does not break up")
-	_check(Mat.index(item.bursts) == Mat.SNOW, "it breaks up into snow")
+	_check(Mat.index(item.shot.bursts) == Mat.SNOW, "it breaks up into snow")
 	var r: Dictionary = Crafting.BY_ID["resources:snowball"]
 	_check(r.needs == {"resources:snow": 1} and r.get("at", "") == "", "moulded by hand out of snow")
 	_check(DuelView.things([[BALL, 5], ["tools:flint_spear", 1]], 5) == ["tools:flint_spear"], "no weapon of a duel")

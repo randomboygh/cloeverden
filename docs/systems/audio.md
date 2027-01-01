@@ -65,7 +65,7 @@ voices, steps, quiet music from notes.
   away from the fire, out of the cave, off the boat, awake, out of the water) or the player is hurt, `let_go` drops the
   notes still to come and glides the held tone out. The piece by a fire is seeded by the fire's place and the day, so
   all who sit there hear the same one. The instruments' notes (pipe, gusli, drum) are played as their items say
-  (`note_octave`, `note_hold`: the pipe's held note is cut at its length), `Score.STAND_INS` when their bundle is off;
+  (`instrument.octave`, `instrument.hold`: the pipe's held note is cut at its length), `Score.STAND_INS` when their bundle is off;
   a voice whose note is over is the first taken for a new one.
 - `src/client/audio/music_score.gd` — composes a piece from a theme (kind `music`): a random key and pace, one of the
   theme's motifs and its meter (4/4, a 3/4 waltz, a rocking 6/8) and mode, phrases taking turns between the motif
@@ -157,11 +157,11 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 
 ## Players' instruments (decision 210)
 
-- The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli, a flute, a kalimba, a lyre, bells): an item with `note_sound` is an instrument
+- The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli, a flute, a kalimba, a lyre, bells): an item with `instrument.sound` is an instrument
   (`Tools.use_of` "play"); held, the action button says «Играть» and opens the music window (`MusicWindow`,
   [ui/hud.md](ui/hud.md)), or «Подыграть» when someone within `Music.JOIN_REACH` plays a melody (`Instruments.lead_near`).
 - The rule is the server's `src/shared/game/people/music.gd` (a module of the session, `Session.music`): live keys held and
-  let go (`PLAY_NOTE` [semitone above C4, on]: within the item's `note_lowest`..`note_highest`, at most C3..C7
+  let go (`PLAY_NOTE` [semitone above C4, on]: within the item's `instrument.lowest`..`instrument.highest`, at most C3..C7
   `Melody.LOWEST_SEMI`..`HIGHEST_SEMI`; at most `NOTES_A_SECOND` struck a second and `MOST_KEYS` held; none while
   playing along with another's melody; put away or joining, the instrument lets them go), a melody of the player's from a step (`PLAY_MELODY`
   [slot, step]: a paused one goes on), joining one (`PLAY_JOIN`: from where it is, on the joiner's instrument's track
@@ -209,12 +209,12 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   music is not exported (user 2026-12-15: its themes are composed anew each time).
 - The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes (a track's notes indexed by
   their step once a melody starts, so a long one costs a lookup a step): the item's sample at the
-  note's pitch (`Melody.semi`), its loudness times the sample's volume (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
-  a `note_hold` note (the pipe, the flute) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
+  note's pitch (`Melody.semi`), its loudness times the sample's volume (`instrument.octave`, `instrument.bend`, `instrument.high` for a drum's rim), 3D from the musician, on the Sounds bus;
+  a `instrument.hold` note (the pipe, the flute) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
   here. The main menu's music editor has an `Instruments` of its own, `flat`: with no world and no ear its notes come
   from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
-- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, drawn by `tools/art/player/player_moves_art.gd`) as a gesture
+- The figure plays its item's `instrument.anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, drawn by `tools/art/player/player_moves_art.gd`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - Those near may dance to it, each in time with the melody: [body.md](character/body.md) «Dances».
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
@@ -224,7 +224,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   Over another player they start over the name (`Player.tune_high`, set by Others). Shot `music-notes`.
 - By a burning fire with music within `Music.FIRE_NEAR` (8 cells) of it, stamina comes back at rest
   `Music.FIRE_REST` (×1.5) faster (`Character.music_rest`).
-- Tunes from the sea: a third of the message bottles (`resources/bottle`, `opens_or_chance`) hold a sheet of notes
+- Tunes from the sea: a third of the message bottles (`resources/bottle`, `opens.other_chance`) hold a sheet of notes
   (`resources:sea_tune`) instead of the traveller's note. It comes with a number as its slot's text
   (`Treasure.open`), from which `src/shared/game/people/sea_tune.gd` composes the same melody on the server and on every
   client (`Treasure.tune_of`, named one of the sheet's `tune_titles` by the number): the game's music's ways

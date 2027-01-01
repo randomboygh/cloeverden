@@ -206,7 +206,7 @@ func heard(kind: String, args: Array, value: Variant) -> void:
 
 
 func _burns(item: String) -> bool:
-	return Items.get_item(item).get("fire", false)
+	return Items.get_item(item).get("fire", {}).get("here", false)
 
 
 ## What was done for the first time, when it was.

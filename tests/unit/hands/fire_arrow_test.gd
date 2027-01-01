@@ -1,5 +1,5 @@
 extends "res://tests/unit/test_case.gd"
-## The shots that burn (an item's `burning_shot`: a fire arrow): which arrow a bow takes (Tools.shot_of), what they set
+## The shots that burn (an item's `shot.burning`: a fire arrow): which arrow a bow takes (Tools.shot_of), what they set
 ## alight and when (ActionsFight.step_shots), what is left of them and what others see of them (Others).
 
 const Wildfire := preload("res://src/shared/game/nature/wildfire.gd")
@@ -147,8 +147,8 @@ func _sure_shot() -> void:
 
 
 func _test_harder() -> void:
-	var more: int = Items.get_item(FIRE).shot_power
-	_check(more > 0 and int(Items.get_item(ARROW).get("shot_power", 0)) == 0, "a fire arrow burns whom it hits")
+	var more: int = Items.get_item(FIRE).shot.power
+	_check(more > 0 and int(Items.get_item(ARROW).get("shot", {}).get("power", 0)) == 0, "a fire arrow burns whom it hits")
 
 
 ## What another's shot looks like: the flight of what they had ready beside the bow.

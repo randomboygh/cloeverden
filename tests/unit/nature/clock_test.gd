@@ -1076,7 +1076,7 @@ func _test_garden_decor() -> void:
 	_check(PlacedReg.is_chime({"item": "tools:wind_chime"}) and not PlacedReg.is_sundial({"item": "tools:wind_chime"})
 		and PlacedReg.is_sundial({"item": "tools:sundial"}) and not PlacedReg.is_chime({"item": "tools:weather_vane"}),
 		"a wind chime and a sundial are told by their items")
-	_check(ItemsReg.get_item("tools:wind_chime").get("chime_gale", 0.0) > ItemsReg.get_item("tools:wind_chime").get("chime_calm", 0.0),
+	_check(ItemsReg.get_item("tools:wind_chime").get("chime", {}).get("gale", 0.0) > ItemsReg.get_item("tools:wind_chime").get("chime", {}).get("calm", 0.0),
 		"a chime rings more often in a gale than in a breeze")
 	var c := Clock.new()
 	c.time_of_day = 14.0 / 24.0

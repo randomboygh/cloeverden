@@ -694,7 +694,7 @@ func _test_fireflies() -> void:
 
 
 ## A gold pan held facing a river washes its sand (backlog 2г item 31): now and then grains of gold, flint or clay;
-## a stretch of river gives no more than the pan's `pan_spot` grains a game day, again the next; the grains are
+## a stretch of river gives no more than the pan's `pan.spot` grains a game day, again the next; the grains are
 ## likelier high over the sea; with no water in front the pan finds nothing.
 func _test_gold_pan() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
@@ -720,7 +720,7 @@ func _test_gold_pan() -> void:
 			actions.act_in_front(who, 40)
 	wash.call(400)
 	var grains: int = who.inventory.count("tools:gold_grain")
-	_check(grains == int(pan.pan_spot) and who.inventory.count("resources:flint") > 0 and who.inventory.count("resources:clay") > 0,
+	_check(grains == int(pan.pan.spot) and who.inventory.count("resources:flint") > 0 and who.inventory.count("resources:clay") > 0,
 		"washes find flint and clay now and then, and the stretch's grains of gold for the day: %d grains" % grains)
 	# A tap on the river's bed, seen through its water, washes there too, thirsty or not; it drank (2026-12-25).
 	who.vitals.energy = Vitals.MAX
@@ -731,13 +731,13 @@ func _test_gold_pan() -> void:
 	_check(actions.pan_tapped(who, Vector3i(10, 1, 13), Vector3i.UP) == null, "on the bank the pan meets no water")
 	clock.day += 1
 	wash.call(400)
-	_check(who.inventory.count("tools:gold_grain") == grains + int(pan.pan_spot), "the next day the stretch gives its grains again")
+	_check(who.inventory.count("tools:gold_grain") == grains + int(pan.pan.spot), "the next day the stretch gives its grains again")
 	var water := Vector3(10.5, 2.0, 11.5) * WorldData.CELL
 	clock.day += 1
 	var low := actions.pan_chance(who, pan, "tools:gold_grain", water)
-	w.sea_level = 1 - int(pan.pan_rise)
+	w.sea_level = 1 - int(pan.pan.rise)
 	var high := actions.pan_chance(who, pan, "tools:gold_grain", water)
-	_check(is_equal_approx(high, low * WorldActions.PAN_HIGH / WorldActions.PAN_LOW) and is_equal_approx(low, float(pan.pans["tools:gold_grain"]) * WorldActions.PAN_LOW * (1.0 + who.skills.extra_chance("dig"))),
+	_check(is_equal_approx(high, low * WorldActions.PAN_HIGH / WorldActions.PAN_LOW) and is_equal_approx(low, float(pan.pan.finds["tools:gold_grain"]) * WorldActions.PAN_LOW * (1.0 + who.skills.extra_chance("dig"))),
 		"a river high over the sea is richer in gold than one at its level: %.3f against %.3f" % [high, low])
 	var had: int = who.inventory.count("resources:flint") + who.inventory.count("resources:clay") + who.inventory.count("tools:gold_grain")
 	who.at = Vector3(10.5, 2.0, 30.5) * WorldData.CELL

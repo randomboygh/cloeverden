@@ -1,7 +1,7 @@
 extends SceneTree
 ## Writes the pictures canvases come painted with (tools/art/things/painting_art.gd) into their items'
-## `canvas_picture` in the mod's data/items.yaml: the line replaced, or added after the record's
-## `canvas_frames` (else `canvas_at` or `canvas_fringe`). Run after changing a picture (data only, no `--import`):
+## `canvas.picture` in the mod's data/items.yaml: the line of its `canvas:` replaced, or added after the record's
+## `canvas.frames` (else `canvas.at` or `canvas.fringe`). Run after changing a picture (data only, no `--import`):
 ## godot --headless --path . --script res://tools/art/make_paintings.gd
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -30,14 +30,14 @@ func _init() -> void:
 		for line in lines:
 			if line.begins_with("- id: "):
 				if pending != "":
-					printerr("%s: no canvas_frames, canvas_at or canvas_fringe in %s" % [path, record])
+					printerr("%s: no line of `canvas:` with frames, at or fringe in %s" % [path, record])
 				record = line.substr(6).strip_edges()
 				pending = by_file[path].get(record, "")
-			if by_file[path].has(record) and line.begins_with("  canvas_picture:"):
+			if by_file[path].has(record) and line.begins_with("    picture:"):
 				continue
 			out.append(line)
-			if pending != "" and (line.begins_with("  canvas_frames:") or (line.begins_with("  canvas_at:") or line.begins_with("  canvas_fringe:")) and not _has_frames(lines, record)):
-				out.append("  canvas_picture: \"%s\"" % pending)
+			if pending != "" and (line.begins_with("    frames:") or (line.begins_with("    at:") or line.begins_with("    fringe:")) and not _has_frames(lines, record)):
+				out.append("    picture: \"%s\"" % pending)
 				print("wrote %s %s: %d letters" % [path, record, pending.length()])
 				pending = ""
 		var f := FileAccess.open(path, FileAccess.WRITE)
@@ -56,12 +56,12 @@ static func _file_of(mod: String, name: String) -> String:
 	return ""
 
 
-## Whether record `record` of `lines` has a `canvas_frames` line.
+## Whether record `record` of `lines` has a `canvas.frames` line.
 static func _has_frames(lines: PackedStringArray, record: String) -> bool:
 	var inside := false
 	for line in lines:
 		if line.begins_with("- id: "):
 			inside = line.substr(6).strip_edges() == record
-		elif inside and line.begins_with("  canvas_frames:"):
+		elif inside and line.begins_with("    frames:"):
 			return true
 	return false
