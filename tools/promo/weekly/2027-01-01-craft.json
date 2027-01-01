@@ -1,0 +1,68 @@
+{
+  "about": "Themed video «Craft» of 2027-01-01: hunting and craft, PRs #2010-#2075 (tools/promo/README.md, The weekly video). Shots in 2027-01-01-craft.gd.",
+  "fps": 24,
+  "week": [
+    "2026-12-28",
+    "2027-01-01"
+  ],
+  "caption_y": 0.2,
+  "scenes": [
+    {
+      "shot": "craft-cloak",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Wear a bear cloak",
+      "prs": [
+        2074
+      ]
+    },
+    {
+      "shot": "craft-outfits",
+      "seconds": 7.0,
+      "kind": "new",
+      "title": "Swap outfits in a tap",
+      "prs": [
+        2075
+      ],
+      "caption_y": 0.64
+    },
+    {
+      "shot": "craft-soup",
+      "seconds": 8.5,
+      "kind": "new",
+      "title": "Cook with anything",
+      "prs": [
+        2044
+      ],
+      "caption_y": 0.81
+    },
+    {
+      "shot": "craft-statue",
+      "seconds": 7.5,
+      "kind": "new",
+      "title": "Carve a stone beast",
+      "prs": [
+        2061,
+        2058
+      ],
+      "caption_y": 0.09
+    },
+    {
+      "shot": "craft-trophies",
+      "seconds": 9.0,
+      "kind": "new",
+      "title": "Show off trophies",
+      "prs": [
+        2010
+      ]
+    }
+  ],
+  "music": {
+    "score": "tools/promo/weekly/2027-01-01-craft.score.yaml"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "Made by your own hands",
+    "line": "What's new: Dec 28 - Jan 1"
+  }
+}
