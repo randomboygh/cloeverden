@@ -92,7 +92,8 @@ func _init(gen: WorldGen, from: String, meta: Dictionary, now: Dictionary, add: 
 	if WorldStore.new(dir).exists():
 		error = "[update_world_there_already]"
 		return
-	_mods = Mods.resolve(Mods.of_world(meta) + add).order
+	var theirs := Mods.of_world(meta)
+	_mods = Mods.resolve(theirs + add, theirs).order
 	# What nature let fall and what was gathered goes back onto the chunks as they are made.
 	_gen.world.lights_from_list(meta.get("nature"))
 	var changed := {}

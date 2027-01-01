@@ -14,7 +14,7 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   - `content_mods.gd` — the mods and bundles on disk, read once (`universe`, `_scan`), `resolve` (the order
     and the dropped bundles), `closure`, `deps`, `BUNDLES`, `loaded`, `dropped`.
   - `content.gd` — loading a set (`load_all`), replacements (`replaces`) and patches, checking references (and
-    inside `entries`), warnings about names, `records` / `find` / `canon` / `origin`, `asset`, `sound_files`.
+    inside `entries`), `records` / `find` / `canon` / `origin`, `asset`, `sound_files`.
 - `src/shared/content/yaml.gd` — our own parsing of the part of YAML the data needs (keys with `:` inside,
   `{core:fiber: 1}`), and writing it back (`Yaml.write`: what `parse` reads as the same value; every data
   file of the game goes through both unchanged, `editor_test.gd`). It reads by lines and characters in GDScript, so

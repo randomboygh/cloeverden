@@ -39,8 +39,8 @@ the fields is a comment at the start of each YAML and the schema in `content.gd`
   what the worlds saved before the list `known` knew.
 
 **What it costs.** The mods' data is read at the game's start, before the menu: parsing YAML (`read_ms`) and
-loading the set (`load_ms`: dependencies, schemas, patches, references), the registries — a couple of
-milliseconds. `tools/bench_content.gd [bundles]` measures this on the present data and with an invented mod
+loading the set (`load_ms`: dependencies, schemas, patches, references), the registries — some 65 ms, most of it the
+trees' looks (2026-12-31). `tools/bench_content.gd [bundles]` measures this on the present data and with an invented mod
 added. On a PC without a screen on 2026-10-30: 219 records — reading 41 ms, loading 14 ms, the graph 20 ms;
 1019 records — 122, 64 and 275 ms (the graph is built only by the validator and reports). A phone's browser is
 about ten times slower; what comes out on a phone is seen in «Data for the test». The search of a record by id
@@ -83,6 +83,12 @@ the folder. In the container's browser on 2026-11-01 on 419 records the reading 
 - The materials' numbers go in the order of loading: a world's set of bundles cannot be changed, an old world
   is translated chunk by chunk by the orders kept in `world.json` `numberings` (materials, trees, bushes,
   biomes; `src/shared/world/numbering.gd`, see `docs/systems/saving.md`).
+- A new recipe that names a thing of a bundle with cells or trees never reaches the worlds begun before that bundle, and
+  that is fine: in a saved world the recipe alone is left out (`Content.unmade`), its bundle stays. Any other record with a
+  hard reference to such a bundle still takes its whole bundle out of them: `_test_past_worlds` fails then (it makes the
+  worlds of every day out of `tests/unit/content/bundle_dates.yaml`, written by `tools/bundle_dates.py`).
+- A mod with mistakes harms only itself: `patch` or `replaces` that is no bool leaves that record out, a field a patch
+  writes wrong stays as the record had it, a file of an unknown kind in `data/` is a problem (`_test_bad_mod`).
 - A reference without a namespace means the mod of the file where it is written: in a patch of another's
   record — the patch's mod (`Content._qualified` appends it before merging), not the record's mod.
 - A return typed with one's own script (`-> VoxelModel`) without `class_name` is a parse error on which the
