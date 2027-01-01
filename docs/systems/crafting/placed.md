@@ -224,6 +224,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
+- **One set of tools** (user 2026-12-31): `src/client/ui/things/paint_tools.gd` (`PaintTools`) is the two rows of tools and
+  the look of the colours for every editor that draws on a grid: the painter (a book's cover, a mosaic), the model editor
+  (`VoxelEditor`), the chalk on a wall (`SketchDesk`). An editor leaves out a tool (`without`) or adds its own switch
+  (`extra`); a new one takes these rows, never its own. Colours are squares filled whole, the picked one ticked
+  (`ColorPick.paint`, `small`), a column a colour, its three shades from the top.
+- **A canvas in its place** (user 2026-12-31): the house in the painter's head shows a picture or a hung rug on a wall, a
+  rug on a floor, a banner before a house in place of the grid, with four walls and day | evening to choose from
+  (`src/client/ui/things/room_view.gd`, `RoomView`). The room is drawn by hand into an `Image` from the game's own voxel
+  models and materials, a voxel a pixel in the game's view: no 3D, no shader to build. It is drawn once (~30 ms on a PC);
+  only the canvas is laid over it anew. A mosaic and a book's cover have no room. Shot `paintings-window-room`.
 - Photos on canvases (backlog 2аг line 11, the user's picks 2026-12-29: larger canvases, a photo's own colours, a button of
   the photo mode, a canvas and a portion each of red, yellow and blue): any canvas with `photo_needs` (what it takes) takes
   a picture of the photo mode ([../ui/hud.md](../ui/hud.md)). Its text is a picture's whose list names, in place of dyes,
