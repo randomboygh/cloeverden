@@ -6,7 +6,7 @@ walls and floors: signs, arrows, pictures (decision 401, line 8).
 ## Rules (`src/shared/game/placed/drawings.gd`, the server)
 
 - A drawing lies on faces of cells: `Vector4i(cell, way)`, the ways of `WAYS` (four walls and the top). A face is 8 by 8 points
-  of two bits: empty or one of three inks. The ink is an item's `ink` (1..3) with its `ink_tones`; `ink_points` points use a
+  of two bits: empty or one of three inks. The ink is an item's `ink` (1..3) with its `ink.tones`; `ink.points` points use a
   piece up, what is gone of the one begun is kept with the player (`Character.inks`).
 - A material takes drawings when its record has `draws: true` (stone and its ores, basalt, brick, cut stone, whitewash, boards,
   logs, paving). The block is whole (no slope, no cut corner, no form) and the cell before it is air (`takes`).
@@ -29,6 +29,6 @@ walls and floors: signs, arrows, pictures (decision 401, line 8).
   first): no window, the surface itself. The camera faces it and comes near (`CameraRig.look_close`, `free_at`), what stands
   before it in a cave is thinned out (`ChunkStreamer.desk_base`), the HUD and the player are hidden. The frame is 1 to 12 blocks
   each way; arrows move it along the surface. `sketch_grid.gd` holds a board of 37 by 37 faces round the one tapped, so what is
-  drawn stays when the frame moves or shrinks; its tools are those of the canvas (`picture_grid.gd`). Nothing is sent before «Draw».
+  drawn stays when the frame moves or shrinks; its tools are those of the canvas (`picture_grid.gd`, `paint_tools.gd`). Nothing is sent before «Draw».
 
 Tests: `drawings_test.gd`, `sketch_test.gd`, `security_test.gd`. The benchmark draws a square over in «what lies on the ground held».

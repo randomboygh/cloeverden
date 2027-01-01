@@ -20,5 +20,4 @@
   model: onion
   icon: onion
   anim: eat
-  pot: core:vegetable
-  pot_color: "#e8b050"
+  pot: {kind: core:vegetable, color: "#e8b050"}

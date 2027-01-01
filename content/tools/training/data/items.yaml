@@ -12,9 +12,7 @@
   prop: target
   weathers: []
   # Shots at it teach Hunting at half a beast's points, up to level 4; up to 6 arrows or stones stick in it.
-  trains: hunt
-  train_share: 0.5
-  train_until: 4
+  train: {kind: hunt, share: 0.5, until: 4}
   target: 6
 - id: straw_dummy
   title: "[tools.items.straw_dummy]"
@@ -27,6 +25,4 @@
   prop: dummy
   weathers: []
   # Blows at it teach Hunting at half a beast's points, up to level 4.
-  trains: hunt
-  train_share: 0.5
-  train_until: 4
+  train: {kind: hunt, share: 0.5, until: 4}

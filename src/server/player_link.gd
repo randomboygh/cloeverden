@@ -201,6 +201,8 @@ var _zip := true
 var _starving := 0
 ## The player was thanked for what they built, or thanked (Thanks.changed): a THANKS is due.
 var _thanks := true
+## The list of what the player's team needs changed (Errands.changed): an ERRANDS is due.
+var _errands := true
 ## The names of the land to tell ([kind, cell] each, PlaceNames.changed), all of them at first; what the player is at is due
 ## (PlaceNames.moved), and whether they were told they may take names off.
 var _names: Array = []
@@ -395,6 +397,7 @@ func _init(s) -> void:
 	session.carries.changed.connect(_on_carry)
 	session.zips.changed.connect(_on_zip)
 	session.thanks.changed.connect(_on_thanks)
+	session.errands.changed.connect(_on_errands)
 	session.place_names.changed.connect(_on_place_names)
 	session.place_names.moved.connect(_on_place_moved)
 	session.riding.changed.connect(_on_ride)
@@ -461,6 +464,7 @@ func leave() -> void:
 	session.carries.changed.disconnect(_on_carry)
 	session.zips.changed.disconnect(_on_zip)
 	session.thanks.changed.disconnect(_on_thanks)
+	session.errands.changed.disconnect(_on_errands)
 	session.place_names.changed.disconnect(_on_place_names)
 	session.place_names.moved.disconnect(_on_place_moved)
 	session.riding.changed.disconnect(_on_ride)
@@ -524,6 +528,7 @@ func rejoin() -> void:
 	_skills_now = true
 	_all = true
 	_starving = 0
+	_errands = true
 	_clock_sent = -1.0
 	_snap_sent = -1.0
 	_people_sent = -1.0
@@ -702,6 +707,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _thanks:
 		_thanks = false
 		out.append(_event(Protocol.THANKS, session.thanks.view(who.id)))
+	if _errands:
+		_errands = false
+		out.append(_event(Protocol.ERRANDS, [session.errands.view(who.id)]))
 	var starving: int = session.yard.dying.get(who.id, 0)
 	if starving != _starving:
 		_starving = starving
@@ -1524,6 +1532,12 @@ func _on_thanks(ids: Array) -> void:
 		_thanks = true
 
 
+## The list of needs of players `ids` changed: this one's when among them.
+func _on_errands(ids: Array) -> void:
+	if ids.has(who.id):
+		_errands = true
+
+
 func _on_place_names(entries: Array) -> void:
 	if not _names_all:
 		_names.append_array(entries)
@@ -2050,8 +2064,8 @@ func _on_opened(e: Dictionary) -> void:
 		_push(Protocol.PROP_OPENED, [e.key, not e.shutters.shut if e.has("shutters") else e.open])
 
 
-## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its
-## mark kept on their minimap for its `bell_call` when they or a teammate rang it. Told over the
+## A bell rang (Placed.ring): heard by this player within its `bell.reach` across the ground, its
+## mark kept on their minimap for its `bell.call` when they or a teammate rang it. Told over the
 ## loop too: the team is the server's to know.
 ## The melodies played within Music.HEARD of the player, the player's own too: one begun or
 ## come within hearing is told whole with how far it is (MUSIC), one ended or gone out of
@@ -2165,10 +2179,10 @@ func _on_map_passed(from: int, to: int, piece: Variant, data: PackedByteArray) -
 func _on_rang(e: Dictionary, by: int, item: String) -> void:
 	var it := Items.get_item(item)
 	var at: Vector3 = session.placed.center(e)
-	var reach := float(it.get("bell_reach", 0.0)) * WorldData.CELL
+	var reach := float(it.get("bell", {}).get("reach", 0.0)) * WorldData.CELL
 	if Vector2(at.x - who.position.x, at.z - who.position.z).length() > reach:
 		return
-	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell_sound", ""))])
+	_push(Protocol.RANG, [at, reach, float(it.get("bell", {}).get("call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell", {}).get("sound", ""))])
 
 
 ## A shield took a blow (Guards.blocked): the player's own, or that of one they see.

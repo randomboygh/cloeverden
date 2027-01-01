@@ -5,6 +5,9 @@ extends RefCounted
 const Content := preload("res://src/shared/content/content.gd")
 const Pictures := preload("res://src/shared/content/pictures.gd")
 
+## The frames that stand in a row after those of the hop, by their fields in the species' record.
+const AFTER_HOP := ["attack", "limp", "call", "kneel", "sit", "run", "hurt", "death", "leap", "ridden", "sits_up", "fetching", "root", "petted"]
+
 
 ## The picture of species `spec` (a record of AiRules.SPECIES); after a hot reload read
 ## from its file (Content.live).
@@ -55,6 +58,18 @@ static func walk_frames(spec: Dictionary) -> int:
 	var walk: int = spec.get("walk", -1)
 	var most: int = spec.frames - 1 - spec.get("leap", 0) - spec.get("ridden", 0)
 	return most if walk < 0 else mini(walk, most)
+
+
+## The first frame of species `spec`'s hop on the ground (its `hop` frames stand before those of its blow, cry, rest, run,
+## hurt and death), 0 when it has none.
+static func hop_first(spec: Dictionary) -> int:
+	var hop: int = spec.get("hop", 0)
+	if hop <= 0:
+		return 0
+	var after := 0
+	for what: String in AFTER_HOP:
+		after += int(spec.get(what, 0))
+	return maxi(0, int(spec.get("frames", 1)) - after - hop)
 
 
 ## How many rows species `spec`'s picture has: one for each of its `views`, over again for each of its `breeds`, and all

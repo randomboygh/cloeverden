@@ -13,4 +13,4 @@
   on_table: true
   music_box: lullaby
   box_sound: music_box_note
-  note_octave: 1
+  instrument: {octave: 1}

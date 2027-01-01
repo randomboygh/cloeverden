@@ -36,7 +36,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   From 15 December to 15 January the far end of the board wears a New Year hat
   (`assets/ui/santa_hat.png`, drawn by `tools/art/player/santa_hat.py`); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
   «Load world». An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
-  the «Testing» buttons (a flask icon and a line of the menu over the game, `Settings.testing_unlocked`, static: it holds on
+  the «Testing» buttons (a flask icon in the game and a line of the menu's first page, there at once, with or without a world behind it: before one
+  what is done to a world, `SettingsMenuBase._may_now`, is faded; `Settings.testing_unlocked`, static: it holds on
   a move to another world, to a server and on creating a server; before that they are not there, and it is not
   saved: after the game restarts they are gone again; the switches kept by «Save» of «Testing» are used
   only in this mode: loaded but not applied before it, applied at once when the egg turns it on,
@@ -209,7 +210,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   - «Music» — `music_desk.gd` (`MusicDesk`): the music window `whole` (no «Play», nothing to fold into) over the melodies of
     the device, heard by voices of its own that come from no place (`Instruments`, `flat`).
   - «Paintings, rugs, banners» and «Books» — `works_window.gd` (`WorksWindow`): the blank canvases and the works made, in
-    tiles; a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
+    tiles that fill their rows (`_fit_tiles`; the blank ones at one scale, `save_test` `_works_tiles`); a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
     `PaintWindow.free_dyes`; the line under the palette tells how many dyes the picture takes in a world) or
     `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»). The menu has the mods of the world opened
     last: with that of the books off, the list of books is a line that says so.

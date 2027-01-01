@@ -11,12 +11,8 @@
   icon: cherry
   anim: eat
   pips: {cherry_pit: 0.25}
-  pot: core:berry
-  pot_amount: 3
-  pot_color: "#e15c52"
-  tub_grows: 8.0
-  tub_ripens: 5.0
-  tub_gives: [5, 7]
+  pot: {kind: core:berry, amount: 3, color: "#e15c52"}
+  tub: {grows: 8.0, ripens: 5.0, gives: [5, 7]}
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: cherry_pit
   title: "[plants.items.cherry_pit]"
@@ -25,4 +21,4 @@
   model: cherry_pit
   icon: cherry_pit
   tree: cherry
-  tub_fruit: cherry
+  tub: {fruit: cherry}

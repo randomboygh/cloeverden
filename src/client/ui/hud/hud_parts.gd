@@ -20,6 +20,7 @@ const Deposits := preload("res://src/client/game/deposits.gd")
 const MapShare := preload("res://src/client/ui/map/map_share.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
 const VitalsPanel := preload("res://src/client/ui/hud/vitals_panel.gd")
+const PinnedErrands := preload("res://src/client/ui/hud/pinned_errands.gd")
 const PinnedRecipe := preload("res://src/client/ui/hud/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/hud/walk_panel.gd")
 const PilotPanel := preload("res://src/client/ui/hud/pilot_panel.gd")
@@ -41,6 +42,7 @@ const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const OutfitList := preload("res://src/client/ui/bag/outfit_list.gd")
 const SignWindow := preload("res://src/client/ui/things/sign_window.gd")
 const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
+const HedgeWindow := preload("res://src/client/ui/things/hedge_window.gd")
 const StatueWindow := preload("res://src/client/ui/things/statue_window.gd")
 const BookWindow := preload("res://src/client/ui/things/book_window.gd")
 const BookshelfWindow := preload("res://src/client/ui/things/bookshelf_window.gd")
@@ -140,6 +142,8 @@ var perf: PanelContainer
 var vitals: VitalsPanel
 ## The recipe pinned in the craft tab, under the state (PinnedRecipe).
 var pinned: PinnedRecipe
+## The team's errands this player pinned, under it (PinnedErrands).
+var pinned_errands: PinnedErrands
 ## The walk to a marker far off, under the state (WalkPanel, MarkerWalk).
 var walk_panel: WalkPanel
 var work_panel: WorkPanel

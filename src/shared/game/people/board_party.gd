@@ -10,6 +10,8 @@ extends RefCounted
 
 const Chess := preload("res://src/shared/game/people/chess_rules.gd")
 const Draughts := preload("res://src/shared/game/people/draughts_rules.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 
 const GAMES := ["chess", "russian", "english"]
 const MINUTES := [0, 5, 10, 30]
@@ -22,6 +24,10 @@ const MOST_MOVES := 1000
 const MOVE_LONG := 40
 ## The longest name kept of a player.
 const NAME_LONG := 64
+## The seats the server plays itself: their numbers begin here, over any player's own and under the rivals of duels. At a board the
+## number is BOT_ID and the level, one of BOTS (BoardBots), its name a key each game puts into its own language.
+const BOT_ID := 1 << 28
+const BOTS := ["[card_bot_hare]", "[card_bot_fox]", "[card_bot_owl]"]
 ## Positions remembered: the one after the moves of each party looked at lately.
 const REMEMBERED := 8
 
@@ -55,6 +61,18 @@ static func waiting(p: Dictionary) -> bool:
 ## The side player `id` plays, -1 for one who only looks on.
 static func side_of(p: Dictionary, id: int) -> int:
 	return p.who.find(id) if not p.is_empty() and id != EMPTY else -1
+
+
+## How strong the bot on side `side` is (a place in BOTS), -1 where a player or nobody sits.
+static func level_of(p: Dictionary, side: int) -> int:
+	var level: int = p.who[side] - BOT_ID
+	return level if level >= 0 and level < BOTS.size() else -1
+
+
+## The name of who plays side `side` as it is read.
+static func name_of(p: Dictionary, side: int) -> String:
+	var level := level_of(p, side)
+	return Lang.t(BOTS[level]) if level >= 0 else Protocol.clean_text(p.names[side], NAME_LONG)
 
 
 static func moves(p: Dictionary) -> PackedStringArray:

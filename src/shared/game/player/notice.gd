@@ -244,13 +244,13 @@ func _events(who, knows, clock) -> void:
 			var item := Items.get_item(id)
 			if Items.is_station(id):
 				knows.note("events", "station", "seen")
-			if item.get("fire", false):
+			if item.get("fire", {}).get("here", false):
 				knows.note("events", "campfire", "seen")
 			if item.get("fossil", false):
 				knows.note("events", "fossil", "seen")
 			if item.get("vane", false):
 				knows.note("events", "weather_signs", "seen")
-			if item.get("insect", false):
+			if item.get("insect", {}).get("here", false):
 				knows.note("events", "insect", "seen")
 			# What spoilt food turns into (_rotten) in the bag: the article on cellars.
 			if _rotten().has(id):

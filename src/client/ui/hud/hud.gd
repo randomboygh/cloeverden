@@ -94,7 +94,7 @@ func _ready() -> void:
 	add_child(CodeReminder.new(self))
 	late = LateNotices.new(self)
 	add_child(late)
-	GlintLines.set_screen([_left] + fader.parts(), fader.others())
+	GlintLines.set_screen([_left] + fader.parts(), fader.others(), [vitals])
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
@@ -157,6 +157,9 @@ func _build_left() -> void:
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
 	pinned.unpinned.connect(pin_recipe.bind(""))
+	pinned_errands = PinnedErrands.new(game)
+	_left.add_child(pinned_errands)
+	pinned_errands.opened.connect(open_chores)
 	next_step = NextStep.new(game)
 	next_step.waits = _hints_wait
 	_left.add_child(next_step)
@@ -813,10 +816,12 @@ func _update_marks() -> void:
 		if _marks_of != null:
 			_marks_of.added.disconnect(_on_marks_changed)
 			_marks_of.removed.disconnect(_on_marks_changed)
+			_marks_of.removed.disconnect(_on_thing_gone)
 			_marks_of.renewed.disconnect(_on_renewed)
 		_marks_of = game.placed
 		_marks_of.added.connect(_on_marks_changed)
 		_marks_of.removed.connect(_on_marks_changed)
+		_marks_of.removed.connect(_on_thing_gone)
 		_marks_of.renewed.connect(_on_renewed)
 		_marks_dirty = true
 	# A compass in the bag keeps the player's own things at the minimap's edge.
@@ -824,7 +829,7 @@ func _update_marks() -> void:
 	var stamp := [bag_now.get_instance_id(), bag_now.stamp]
 	if stamp != _compass_stamp:
 		_compass_stamp = stamp
-		# Each compass keeps its kinds (`compass_keeps`, none listed: all); together they keep all theirs.
+		# Each compass keeps its kinds (`compass.keeps`, none listed: all); together they keep all theirs.
 		var found := false
 		var keeps := {}
 		var rose := false
@@ -833,12 +838,12 @@ func _update_marks() -> void:
 			if s == null:
 				continue
 			var item: Dictionary = Items.get_item(s[0])
-			if not item.get("compass", false):
+			if not item.get("compass", {}).get("points", false):
 				continue
 			found = true
-			rose = rose or item.get("compass_rose", true)
-			trail_s = maxf(trail_s, item.get("compass_trail", 600.0))
-			var kinds: Array = item.get("compass_keeps", [])
+			rose = rose or item.get("compass", {}).get("rose", true)
+			trail_s = maxf(trail_s, item.get("compass", {}).get("trail", 600.0))
+			var kinds: Array = item.get("compass", {}).get("keeps", [])
 			for k in (Minimap.COMPASS_KINDS if kinds.is_empty() else kinds):
 				keeps[k] = true
 		var listed := Minimap.COMPASS_KINDS.filter(func(k: String) -> bool: return keeps.has(k))
@@ -871,6 +876,12 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## A thing taken away takes the name and the pin given it on the map with it; one only told anew (RemotePlaced.still) keeps them.
+func _on_thing_gone(e: Dictionary) -> void:
+	if not game.placed.get("still") and map_view != null and map_view.markers != null:
+		map_view.markers.forget_place(map_view.spots.pin_of({"item": e.item, "cell": Vector2i(e.cell.x + 1, e.cell.z + 1)}))
 
 
 ## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).
@@ -1180,6 +1191,13 @@ func open_craft_at(id: String) -> void:
 	bag.craft.choose_recipe(id)
 
 
+## Opens the bag's window on the page «Chores» (a tap on the needs pinned).
+func open_chores() -> void:
+	if not bag_open():
+		toggle_bag()
+	bag.show_tab("home")
+
+
 ## Opens the knowledge book on the article of the newcomer's first day (a tap on NextStep).
 func open_first_day() -> void:
 	var article := FirstDay.article()
@@ -1197,7 +1215,7 @@ func _hints_on() -> bool:
 ## Whether the next step (NextStep) waits for what matters more: a recipe pinned has its place; a duel, a card of the
 ## entry (EntryCards), the controls still to be told among them, the screen.
 func _hints_wait() -> bool:
-	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
+	return pinned.visible or pinned_errands.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
 
 
 ## Whether the line of the article needed now (BookHint) waits: for the cards of the entry, for another player's ask,

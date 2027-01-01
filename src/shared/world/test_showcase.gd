@@ -439,7 +439,7 @@ func plan_things() -> Array:
 	var row_z := wall_z + 4 + ((stood.size() + per_row - 1) / per_row) * 4
 	var x := FURNISH.position.x + 2
 	for id: String in listed("lights") + listed("fires"):
-		var fuel: float = Items.get_item(id).get("fuel_max", 0.0) if Items.has(id) else 0.0
+		var fuel: float = Items.get_item(id).get("fire", {}).get("most", 0.0) if Items.has(id) else 0.0
 		out.append([id, Vector3i(x, g + 1, row_z), 0] + ([fuel] if fuel > 0.0 else []))
 		x += 4
 	x = FURNISH.position.x + 2

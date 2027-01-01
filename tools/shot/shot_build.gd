@@ -807,7 +807,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			for i in 4:
 				await process_frame
 	if shot.has("board_window"):
-		# `card_bots`: the switch of «Testing», bots may be called to the cards.
+		# `card_bots`: the switch of «Testing», bots may be called to the cards and the boards.
 		main.settings.card_bots = shot.get("card_bots", false)
 		# The board for draughts and chess nearest in the list opened (BoardWindow): the squares touched on it one after
 		# another, or {back: n}, the board as it stood after move n; {card: "Qc"}: at cards, that one of the hand touched;
@@ -827,6 +827,10 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			bw._game = int(shot.board_window.game)
 			bw._rule = {"durak": 0, "poker": int(shot.board_window.get("rule", 0))}
 			bw._show()
+		elif shot.board_window is Dictionary and shot.board_window.has("rival"):
+			BoardWindow._rival = int(shot.board_window.rival)
+			bw._show()
+			bw._choices.refresh()
 		elif shot.board_window is Dictionary:
 			bw._look_back(int(shot.board_window.back))
 		else:
@@ -909,11 +913,11 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		for i in 6:
 			await process_frame
 	if shot.has("pole_window"):
-		# The window of the nearest carved pole or stone statue (PoleWindow, StatueWindow), the beasts `met` in the book.
+		# The window of the nearest carved pole, stone statue or hedge (PoleWindow, StatueWindow, HedgeWindow), the beasts `met` in the book.
 		for id: String in shot.get("met", []):
 			main.workshop.knowledge.creatures["animals:" + id] = {"seen": 1}
 		for e: Dictionary in main.placed.things:
-			if Placed.is_carved(e):
+			if Placed.is_carved(e) or Placed.Hedges.is_hedge(e):
 				main.hud.open_sign(e)
 				break
 		for i in 6:
@@ -965,7 +969,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# point to point ([[x, y], [x, y]]) and «Сохранить» pressed (it turns green a frame later).
 		var acts: Dictionary = shot.get("paint_acts", {})
 		var pw = main.hud.sign_window
-		if not acts.is_empty() and pw != null and pw.has_method("set_brush"):
+		if not acts.is_empty() and pw != null and pw.get("tools") != null:
 			if acts.has("frame"):
 				pw.set_frame(acts.frame)
 			if acts.has("dye"):
@@ -973,15 +977,20 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			if acts.has("tool"):
 				pw.set_tool(acts.tool)
 			if acts.has("brush"):
-				pw.set_brush(acts.brush)
+				pw.tools.set_brush(acts.brush)
 			if acts.get("solid", false):
-				pw.toggle_solid()
+				pw.tools.toggle_solid()
 			for st: Array in acts.get("strokes", []):
 				pw.grid.press(Vector2i(st[0][0], st[0][1]))
 				pw.grid.drag(Vector2i(st[1][0], st[1][1]))
 				pw.grid.lift(Vector2i(st[1][0], st[1][1]))
 			if acts.get("save", false):
 				pw.save()
+			# `room`: the canvas in its place, `evening` there, its `walls` (RoomView.WALLS).
+			if acts.get("room", false):
+				pw.room.evening = acts.get("evening", false)
+				pw.room.walls = acts.get("walls", 0)
+				pw.show_room(true)
 			for i in 6:
 				await process_frame
 	if shot.get("test", false) or shot.get("menu", false) or shot.get("bag", false) or shot.get("chest", false) \

@@ -96,8 +96,14 @@ signal filled
 
 
 func _row(kind: String, r: Array) -> Button:
-	var b := Kit.button("", func() -> void: picked.emit(kind, r[4]), ROW_W, ROW_H)
+	var b := row_of(r, func() -> void: picked.emit(kind, r[4]))
 	b.set_meta("what", r[4])
+	return b
+
+
+## A row of [picture, name, a note, cells away (none: not told)], `action` done by a press.
+static func row_of(r: Array, action: Callable) -> Button:
+	var b := Kit.button("", action, ROW_W, ROW_H)
 	var row := Kit.row(5)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 6
@@ -121,7 +127,8 @@ func _row(kind: String, r: Array) -> Button:
 	row.add_child(name)
 	if r[2] != "":
 		row.add_child(UiStyle.label(r[2], UiStyle.MUTED))
-	row.add_child(UiStyle.label(Measure.distance(r[3] * WorldData.CELL), UiStyle.ACCENT))
+	if r.size() > 3:
+		row.add_child(UiStyle.label(Measure.distance(r[3] * WorldData.CELL), UiStyle.ACCENT))
 	return b
 
 

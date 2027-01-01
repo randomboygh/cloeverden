@@ -950,7 +950,7 @@ func _test_requests_fire() -> void:
 	var fire := placed.put(Placed.CAMPFIRE, fire_cell)
 	placed.put_out(fire)
 	host.flush(net)
-	var start: float = Items.get_item(Placed.CAMPFIRE).fuel_start
+	var start: float = Items.get_item(Placed.CAMPFIRE).fire.start
 	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day,
 			"items": fire.items.to_dict()}]])
 		and events.has([Protocol.PROP_LIT, [fire_cell, false]]) and not copy.at(fire_cell).lit,
@@ -962,7 +962,7 @@ func _test_requests_fire() -> void:
 	host.flush(net)
 	_check(events.has([Protocol.PROP_FUEL, [fire_cell, fire.fuel]]) and is_equal_approx(copy.at(fire_cell).fuel, fire.fuel)
 		and copy.at(fire_cell).lit, "a fire lit again and burning down is told to the copy with what it has left")
-	# A stove whose stone takes the heat in (`keeps_heat`) tells it beside the fuel, burning and cooling.
+	# A stove whose stone takes the heat in (`fire.keeps_heat`) tells it beside the fuel, burning and cooling.
 	var stove := placed.put("tools:soapstone_stove", fire_cell + Vector3i(4, 0, 0), {"lit": true, "fuel": 500.0})
 	placed.step(Placed.FUEL_TELL * 2.0)
 	host.flush(net)

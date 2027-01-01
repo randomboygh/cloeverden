@@ -24,7 +24,7 @@ const Workshop := preload("res://src/shared/game/craft/workshop.gd")
 const Felling := preload("res://src/shared/game/hands/felling.gd")
 const Plans := preload("res://src/shared/game/plans/plans.gd")
 
-## The work that gives a thing in the world (Content.ACTIONS), the usual one first, and the skill's role it teaches.
+## The work that gives a thing in the world (ContentLinks.ACTIONS), the usual one first, and the skill's role it teaches.
 const ACTS := {"fell": "chop", "gather": "gather", "mow": "gather", "dig": "dig"}
 ## What the work of the hands done only for a skill's level gets, by the skill's role: the points are in the seconds
 ## worked, whatever is got, so it is what is of use on the road; for building, the block laid (earth, the cheapest).

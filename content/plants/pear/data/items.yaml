@@ -13,12 +13,8 @@
   icon: pear
   anim: eat
   pips: {pear_seeds: 0.25}
-  pot: core:berry
-  pot_look: round
-  pot_color: "#c0cc58"
-  tub_grows: 8.0
-  tub_ripens: 5.0
-  tub_gives: [5, 7]
+  pot: {kind: core:berry, look: round, color: "#c0cc58"}
+  tub: {grows: 8.0, ripens: 5.0, gives: [5, 7]}
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: pear_seeds
   title: "[plants.items.pear_seeds]"
@@ -27,7 +23,7 @@
   model: pear_seeds
   icon: pear_seeds
   tree: pear
-  tub_fruit: pear
+  tub: {fruit: pear}
 - id: dried_pears
   title: "[plants.items.dried_pears]"
   description: "[plants.items.dried_pears.about]"
@@ -38,7 +34,4 @@
   model: dried_pears
   icon: dried_pears
   anim: eat
-  pot: core:berry
-  pot_food: 6
-  pot_look: round
-  pot_color: "#c09050"
+  pot: {kind: core:berry, food: 6, look: round, color: "#c09050"}

@@ -156,6 +156,8 @@ def russian_in_code():
 TOOL_FIELD = re.compile(r"(?:^|[{,\s])tool:\s*([a-z_]+)")
 GROUPS_FIELD = re.compile(r"^\s+groups:\s*\[([^\]]*)\]")
 BREEDS_FIELD = re.compile(r"^\s+breeds:\s*\[([^\]]*)\]")
+# What is no text: the `line` of a kite is its length.
+NUMBER = re.compile(r"^[\d.]+$")
 YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description|line|hint|advice):\s*(.+?)\s*$")
 
 
@@ -249,32 +251,30 @@ def content_phrases():
                     if not m:
                         continue
                     s = yaml_scalar(m.group(2))
-                    if s and not KEY.match(s):
+                    if s and not KEY.match(s) and not NUMBER.match(s):
                         NOT_KEYS.append("%s: %s" % (where, s))
     return out
 
 
 SCHEMA = os.path.join("src", "shared", "content", "content_schema.gd")
+KINDS = os.path.join("src", "shared", "content", "schema")
 FORM = os.path.join("src", "client", "ui", "editor", "record_form.gd")
 
 
-def _schema_fields(text, const):
-    """{name: [field]} of the mapping `const` of content_schema.gd: the keys at one tab are
-    the names, those at two tabs their fields (a flat mapping gives {"": [field]})."""
-    start = text.index("const %s := {" % const)
-    out, name = {}, ""
-    for line in text[start:].split("\n")[1:]:
-        if line.startswith("}"):
-            break
-        top = re.match(r'^\t"([a-z_]+)": \{\s*$', line)
-        if top and const == "SCHEMAS":
-            name = top.group(1)
-            out[name] = []
-            continue
-        depth = 2 if const == "SCHEMAS" else 1
-        m = re.match(r'^%s"([a-z_]+)":' % ("\t" * depth), line)
-        if m:
-            out.setdefault(name, []).append(m.group(1))
+def _schema_fields(path, const):
+    """[field] of the mapping `const` of script `path`: its keys at one tab, for a group those its fields had before it (`old`):
+    their phrases kept those names."""
+    with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
+        text = fh.read()
+    body = text[text.index("const %s := {\n" % const):]
+    out = []
+    for line in body[:body.index("\n}")].split("\n"):
+        m = re.match(r'(\t\t?)"([a-z_]+)": \{"type": "([a-z]+)', line)
+        old = re.search(r'"old": "([a-z_]+)"', line)
+        if m and m.group(1) == "\t" and m.group(3) != "group":
+            out.append(m.group(2))
+        elif m and m.group(1) == "\t\t" and old:
+            out.append(old.group(1))
     return out
 
 
@@ -282,19 +282,20 @@ def field_phrases():
     """{phrase: where} of the content editor's field names (FieldNames.of): for every field of
     every kind of the schema, its COMMON ones too, but the ones RecordForm.HIDDEN leaves out,
     `[field.<kind>.<field>]` and its `.about` line."""
-    with open(os.path.join(ROOT, SCHEMA), encoding="utf-8") as fh:
-        text = fh.read()
     with open(os.path.join(ROOT, FORM), encoding="utf-8") as fh:
         hidden = re.search(r"^const HIDDEN := \[(.*)\]", fh.read(), re.M).group(1)
     hidden = re.findall(r'"([a-z_]+)"', hidden)
-    common = _schema_fields(text, "COMMON")[""]
+    common = _schema_fields(SCHEMA, "COMMON")
     out = {}
-    for kind, fields in _schema_fields(text, "SCHEMAS").items():
-        for f in fields + common:
+    for file in sorted(os.listdir(os.path.join(ROOT, KINDS))):
+        if not file.endswith("_schema.gd"):
+            continue
+        path = os.path.join(KINDS, file)
+        for f in _schema_fields(path, "FIELDS") + common:
             if f not in hidden:
-                key = "[field.%s.%s" % (kind, f)
-                out.setdefault(key + "]", SCHEMA)
-                out.setdefault(key + ".about]", SCHEMA)
+                key = "[field.%s.%s" % (file[:-len("_schema.gd")], f)
+                out.setdefault(key + "]", path)
+                out.setdefault(key + ".about]", path)
     return out
 
 

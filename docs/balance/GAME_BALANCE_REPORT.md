@@ -39,7 +39,7 @@
 ## Что изменено
 
 Код:
-- `src/shared/content/content_schema.gd`: `materials.toughness`; `skills.effort` (0,4), `might` (0), `care` (0,5);
+- `src/shared/content/schema/`: `materials.toughness`; `skills.effort` (0,4), `might` (0), `care` (0,5);
   `first` 120, `growth` 1,45 по умолчанию.
 - `src/shared/content/tools.gd`: `swing_time` по прочности, `toughness`, `hits_to`, `ROLE_OF` / `role_of`.
 - `src/shared/game/player/skill_set.gd`: `effort`, `blow`, `care_chance`, `spares`.

@@ -111,6 +111,8 @@ func _go_to_place(shot: Dictionary) -> void:
 			shot.get("lamps", false), shot.get("door_first", false))
 	if shot.get("hung_room", false):
 		main.player.position = places.hung_room(main.world, main.player.position)
+	if shot.has("hedges"):
+		main.player.position = places.hedges(main.world, main.player.position, shot.hedges, shot.get("hedge_things", []), shot.get("hedge_stand", [14, 12]))
 	if shot.has("vineyard"):
 		main.player.position = places.vineyard(main.world, main.player.position, shot.vineyard)
 	if shot.has("tub_trees"):
@@ -262,7 +264,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("insect_room", false):
 		# A room of insects (places.insect_room): a case and frames on its north wall.
 		main.player.position = places.insect_room(main.world, main.player.position)
-	if shot.get("tank_room", false):
+	if shot.get("tank", {}).get("room", false):
 		# A room of aquariums (places.tank_room): the three of them with fish by its north wall.
 		main.player.position = places.tank_room(main.world, main.player.position)
 	if shot.get("trophy_room", false):
@@ -934,9 +936,9 @@ func _settle(shot: Dictionary) -> void:
 			# {bees: combs}: a beehive settled, with that many combs in it (Hives).
 			if more.has("bees") and not e.is_empty() and e.items != null:
 				var rec := Items.get_item(e.item)
-				e.items.add(rec.hive_bees, 1)
+				e.items.add(rec.hive.bees, 1)
 				if int(more.bees) > 0:
-					e.items.add(rec.hive_comb, int(more.bees))
+					e.items.add(rec.hive.comb, int(more.bees))
 	# Things set down on the bottom of shallow water (fish traps): [item, turn] each, at the water cells a
 	# cell deep (air over them, the bottom under them) nearest the player, 3 cells apart at least.
 	if shot.has("put_wet"):

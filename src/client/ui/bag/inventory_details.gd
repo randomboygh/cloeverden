@@ -42,7 +42,8 @@ const USES := {
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 	"fly": ["act_fly", "[let_the_lantern_go]"],
 	"pot": ["to_chest", "[into_the_pot]"], "cook": ["campfire", "[cook_it]"], "unpot": ["from_chest", "[out_of_the_pot]"],
-	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
+	"back": ["undo", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"], "ready": ["from_chest", "[take_out_ready]"],
+	"feed": ["feed", "[add_fuel]"], "light": ["light", "[light_the_fire]"],
 }
 
 ## The tab «Персонаж», in a list that scrolls only where the window is short of room for
@@ -225,7 +226,8 @@ func _build_use() -> void:
 		elif _takes_out:
 			_take_out()
 		elif _lays_in:
-			NewsMarks.see("station/lay")
+			if _use_icon == USES.lay[0]:
+				NewsMarks.see("station/lay")
 			_put_chosen(_station())
 		elif CardThings.is_card(id):
 			game.net.request(Protocol.ALBUM_PUT, [_at])
@@ -379,7 +381,7 @@ func _show_info(inv) -> void:
 		var breed := Inventory.breed_of(s)
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else Lang.f("[with_tree_s]", [Lang.t(Items.title(TubTrees.fruit_on({"text": Inventory.text_of(s)})))]) if Items.get_item(id).get("tub", false) and Inventory.text_of(s) != "" \
+				else Lang.f("[with_tree_s]", [Lang.t(Items.title(TubTrees.fruit_on({"text": Inventory.text_of(s)})))]) if Items.get_item(id).get("tub", {}).get("here", false) and Inventory.text_of(s) != "" \
 				else trophy if trophy != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
 				else Lang.f("[fell_on_day]", [int(Placed.plate_day(id, Inventory.text_of(s)))]) if Placed.plate_day(id, Inventory.text_of(s)) >= 0.0 \
 				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) \
@@ -485,8 +487,12 @@ func _show_info(inv) -> void:
 	_lays_in = not into.is_empty() and taken_from != into.items and taken_from.contents(_at) == null \
 		and StationLoads.fits(game.workshop, into, s[0])
 	if _lays_in:
-		_show_use("lay")
-		_use.disabled = false
+		# What only its fire burns feeds or lights it.
+		var on_fire := StationLoads.is_fuel(game.workshop, into, s[0], StationLoads.picks(game.workshop, into, s[0]))
+		_show_use("lay" if not on_fire else "feed" if into.lit else "light")
+		_use.disabled = on_fire and StationSlots.fire_full(into)
+		if _use.disabled:
+			_use.tooltip_text = Lang.t("[add_fuel]") + Lang.t("[full]")
 		return
 	# An arrow shot in place of the plain one is taken in hand out of the quiver as out of the bag.
 	if taken_from == inv.quiver and Items.get_item(s[0]).get("stands_for", "") != "":
@@ -496,7 +502,8 @@ func _show_info(inv) -> void:
 	# A thing in a chest that only the bag's own could be used for: the main button takes it out.
 	_takes_out = not mine and _use.disabled
 	if _takes_out:
-		_show_use("out")
+		# What a station has done comes out of it ready.
+		_show_use("ready" if chests.any(func(c: Dictionary) -> bool: return is_same(c.items, taken_from) and StationSlots.is_station(c)) else "out")
 		_use.disabled = false
 
 

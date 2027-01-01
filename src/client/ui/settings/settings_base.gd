@@ -254,8 +254,9 @@ const DEFAULTS := {
 	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,
-	# The kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»), comma-separated.
-	"map_hidden": "",
+	# The kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»), comma-separated:
+	# at first what matters little (the user, 2026-12-31): lairs, doors with fences, furniture.
+	"map_hidden": "lairs,parts,decor",
 	# The crosses and the sacks of deaths tell who died there and of what (SignLabels.show_deaths,
 	# «Кто здесь погиб»; 2о item 6): on by default.
 	"death_words": true,
@@ -442,6 +443,8 @@ const DEFAULTS := {
 	"light_trees_default": true,
 	# Saved once «Предел FPS» has «ровно», 20, 40 and 45: an index saved before (none, 30, 60) is taken over (load).
 	"fps_steps_default": true,
+	# Saved once the maps leave out what matters little (map_hidden): kinds hidden before that are kept, these added (load).
+	"map_hidden_default": true,
 	## The bundles (or whole mods) a new world is made without, comma-separated ids
 	## (everything found is on).
 	"world_mods_off": "",
@@ -573,7 +576,8 @@ var debug_tips := false
 ## Playtest switch: what the animals near have in mind, drawn over them (AiDebug; F4). Only
 ## in a single game and for a host of a server (Protocol.AI_DEBUG). Not saved.
 var ai_debug := false
-## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT).
+## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT) and to a board for chess and draughts
+## (a row of a new game, Protocol.BOARD_BEGIN).
 var card_bots := false
 ## Playtest switch: under a sign's window, what the page did with the keys (SignWindow
 ## KEYS_LOG: the element that has them, the last keys, input and focus). Not saved.

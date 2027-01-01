@@ -84,7 +84,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | File | Why it matters |
 |---|---|
 | `src/client/main.gd` (← `main_base`, `main_scene`, `main_loading`, `main_world`, `main_frame`) | builds the scene and all modules, runs the frame; modules get Main as `game` |
-| `src/shared/content/content.gd` | the mods' data: the schemas of all kinds (`content_schema.gd`), reading and checking fields (`content_fields.gd`), mods and bundles on disk, dependencies (`content_mods.gd`), loading a set and patches |
+| `src/shared/content/content.gd` | the mods' data: the schemas of all kinds (`content_schema.gd`, a file a kind in `src/shared/content/schema/`), reading and checking fields (`content_fields.gd`), mods and bundles on disk, dependencies (`content_mods.gd`), loading a set and patches |
 | `src/shared/content/materials.gd`, `items.gd` | the most used registries (over 100 dependent files, `python3 tools/doc_index.py uses <path>`) |
 | `src/shared/world/world_data.gd` | the world, its cells and shapes (some 200 dependents) |
 | `src/shared/world/world_gen.gd` | the generator by stages and jobs |
@@ -105,7 +105,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | How to show, ask for or sound it | the layer's folder in `src/client/`, in `view/` and `input/` the topic's folder there (never a folder called `build`: git ignores it) |
 | A line for the log | `Journal.info/warn/error/debug(category, text, detail)` (`src/shared/log/journal.gd`), never `print` (lint): [systems/logs.md](systems/logs.md) |
 | A new system | a new module script; Main creates it and passes itself as `game`; a row in [SYSTEMS.md](SYSTEMS.md) |
-| Numbers and records of content | the mod's YAML and the schema in `content_schema.gd`, not code constants ([DATA_MODEL.md](DATA_MODEL.md)) |
+| Numbers and records of content | the mod's YAML and the kind's schema in `src/shared/content/schema/`, not code constants ([DATA_MODEL.md](DATA_MODEL.md)) |
 | A new creature, plant, tool, biome | a bundle folder in its mod (`content/animals/<name>/` …), see the mod's README |
 | A 3D shader | `shaders/`, with `#include "res://shaders/common.gdshaderinc"` ([systems/rendering.md](systems/rendering.md)) |
 | A test of a rule | `tests/unit/<folder>/<topic>_test.gd`, found by `tests/run_tests.gd` itself; a generative one — `tests/unit/content/properties_test.gd` ([testing/TESTING_GUIDE.md](testing/TESTING_GUIDE.md)) |
@@ -130,7 +130,7 @@ New top-level folders are not created without need.
 - `tools/art/icons/icon_art.gd` with its parts `tools/art/icons/icon_*_art.gd` (nature, materials, tools, wear, build; `icon_layer_art.gd`: pictures laid of several drawings, a heap of seeds under its plant, a cup with its herb): the items' icons, drawn by `tools/art/make_icons.gd`.
 - `tools/art/voxels/voxel_trophy_art.gd`: the beasts' trophies, small as they lie and hang in a frame, and as large as their icons (`icon_trophy_art.gd`) on a trophy board.
 - `tools/art/voxels/voxel_insect_art.gd`: the insects caught with the net (letter grids), the net and the cork back of a case for them (backlog 2г item 12).
-- `tools/art/things/painting_art.gd`: the pictures canvases come painted with, written into their `canvas_picture` by `tools/art/make_paintings.gd`.
+- `tools/art/things/painting_art.gd`: the pictures canvases come painted with, written into their `canvas.picture` by `tools/art/make_paintings.gd`.
 - `tools/art/make_*`, `tools/art/{icons,voxels,player,things}/`: asset drawing tools, big tables of pixels (the animals are drawn in `tools/art/animals/`).
 - `src/shared/world/test_ground.gd`: the test world's sites, needed only for them.
 - `src/shared/world/test_showcase.gd`: the test world's grounds of v0.3 and later, its paths and signs.

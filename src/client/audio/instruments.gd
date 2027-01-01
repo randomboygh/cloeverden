@@ -2,7 +2,7 @@ extends RefCounted
 ## The players' music as this player hears it (decision 210, Music on the server): the
 ## melodies played within Music.HEARD (Protocol.MUSIC, MUSIC_STOP, the player's own too),
 ## the live notes (MUSIC_NOTE) and a melody listened to in the editor (`listen`, heard only
-## here). Each note is its instrument's sample (an item's `note_*`, content_schema.gd) at
+## here). Each note is its instrument's sample (an item's `note_*`, items_schema.gd) at
 ## the note's pitch, from where the player stands, quieter with the distance; a pipe's
 ## note is cut at its end (CUT of its length, faded over FADE), the others ring out.
 ## The player's own melodies (Protocol.MELODIES) are kept here for the music window.
@@ -22,7 +22,7 @@ const Score := preload("res://src/client/audio/music_score.gd")
 
 ## The voices notes are played by (the oldest one is taken when all sound).
 const VOICES := 24
-## A held note (`note_hold`) stops at this share of its length, fading over FADE seconds.
+## A held note (`instrument.hold`) stops at this share of its length, fading over FADE seconds.
 const CUT := 0.92
 const FADE := 0.08
 ## The distance (world units) a note is heard at full, and the farthest.
@@ -461,7 +461,7 @@ func _pose_own() -> void:
 		item = shows[me].item
 	elif _time < _pose_until:
 		item = _pose_item
-	var anim: String = Items.get_item(item).get("play_anim", "") if item != "" and Items.has(item) else ""
+	var anim: String = Items.get_item(item).get("instrument", {}).get("anim", "") if item != "" and Items.has(item) else ""
 	var now: String = p.gesture
 	if anim != "" and not game.character.moving() and now != anim:
 		p.set_gesture(anim)
@@ -476,7 +476,7 @@ func note(item: String, n: Array, beat: float, at: Vector3, id := LISTEN) -> voi
 	var length: int = n[2]
 	var v: Variant = _strike(item, clampi(Melody.semi(n), Melody.LOWEST_SEMI, Melody.HIGHEST_SEMI), at,
 		float(Melody.LOUD[Melody.loud_of(n)]))
-	if v != null and Items.get_item(item).get("note_hold", false):
+	if v != null and Items.get_item(item).get("instrument", {}).get("hold", false):
 		_held.append([v[0], _time + float(length) * beat * CUT, v[1]])
 
 
@@ -487,11 +487,11 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 	if not sound.unlocked or sound.mute or not at.is_finite():
 		return null
 	var it := Items.get_item(item)
-	var name: String = it.get("note_sound", "") if it.get("music_box", "") == "" else it.box_sound
-	if it.get("note_high", "") != "":
+	var name: String = it.get("instrument", {}).get("sound", "") if it.get("music_box", "") == "" else it.box_sound
+	if it.get("instrument", {}).get("high", "") != "":
 		# A drum: the octave's top C and over are its rim, each half counted from its own C.
 		if semis >= 12:
-			name = it.note_high
+			name = it.instrument.high
 		semis = posmod(semis, 12)
 	var id: String = sound.resolve(name)
 	if id == "":
@@ -507,7 +507,7 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 		if _keys[k][0] == v:
 			_keys.erase(k)
 	var volume: float = sound.records[id].volume * loud
-	var over := float(semis) * float(it.get("note_bend", 1.0)) + 12.0 * float(it.get("note_octave", 0))
+	var over := float(semis) * float(it.get("instrument", {}).get("bend", 1.0)) + 12.0 * float(it.get("instrument", {}).get("octave", 0))
 	var file := Score.pick(sound.records[id].get("pitches", []), list.size(), over, randf())
 	v.stream = list[file[0]]
 	v.pitch_scale = file[1]

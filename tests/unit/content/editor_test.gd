@@ -220,7 +220,7 @@ func _test_field_names() -> void:
 	var english := Lang.english()
 	var bad := []
 	for kind: String in Content.SCHEMAS:
-		for field: String in Content.schema(kind):
+		for field: String in Content.fields(kind):
 			if field in RecordForm.HIDDEN:
 				continue
 			var keys: Array = FieldNames.of(kind, field)
@@ -330,6 +330,33 @@ func _test_voxels() -> void:
 	grid.use(Vector2i(1, 0), false)
 	grid.use(Vector2i(2, 0), false)
 	_check(p.history.size() == 1 and p.undo() and p.count() == was, "a stroke is one step back")
+	grid.redo()
+	_check(p.count() != was and p.future.is_empty(), "and done again")
+	grid.undo()
+	# The painter's shapes and brushes, on an empty sheet.
+	var bare: VoxelSheet = VoxelSheet.of(null)
+	grid.sheet = bare
+	grid.tool = SliceGrid.Tool.RECT
+	grid.use(Vector2i(2, 2), true)
+	grid.use(Vector2i(9, 9), false)
+	grid.use(Vector2i(6, 5), false)
+	_check(bare.count() == 14 and bare.history.size() == 1, "a rectangle follows the finger, one step back: %d" % bare.count())
+	grid.undo()
+	grid.solid = true
+	grid.use(Vector2i(2, 2), true)
+	grid.use(Vector2i(6, 5), false)
+	_check(bare.count() == 20, "filled: %d" % bare.count())
+	_check(bare.clear_level(0) and bare.count() == 0 and not bare.clear_level(0), "a level cleared, an empty one is not")
+	grid.tool = SliceGrid.Tool.PAINT
+	grid.brush = 3
+	grid.use(Vector2i(8, 8), true)
+	_check(bare.count() == 9 and bare.future.is_empty(), "a brush 3 wide: %d" % bare.count())
+	grid.brush = 1
+	grid.tool = SliceGrid.Tool.LINE
+	grid.use(Vector2i(0, 0), true)
+	grid.use(Vector2i(15, 0), false)
+	_check(bare.count() == 25, "a line: %d" % bare.count())
+	grid.sheet = p
 	grid.tool = SliceGrid.Tool.TAKE
 	grid.use(Vector2i(0, 0), true)
 	grid.free()

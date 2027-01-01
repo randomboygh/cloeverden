@@ -272,6 +272,20 @@ static func is_key(s: String) -> bool:
 	return true
 
 
+## Key `s` cut short of its end, `[tg.furnish.what`, whole again: the only key of the game that begins so; `s` itself
+## when it is no such thing, or several do.
+static func mended(s: String) -> String:
+	if not s.begins_with("[") or not is_key(s + "]"):
+		return s
+	var whole := ""
+	for key: String in english().words:
+		if key.begins_with(s):
+			if whole != "":
+				return s
+			whole = key
+	return whole if whole != "" else s
+
+
 ## Text `s` (a phrase or a line, as given to a Label) goes on the screen: while
 ## `watching`, kept in `missed` when Russian would still show a key in it, or English (a
 ## word of three Latin letters and no Cyrillic one).

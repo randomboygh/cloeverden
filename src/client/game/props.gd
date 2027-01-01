@@ -66,6 +66,7 @@ const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const IvyView := preload("res://src/client/game/ivy_view.gd")
+const HedgeView := preload("res://src/client/game/hedge_view.gd")
 const DrawingsView := preload("res://src/client/game/drawings_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
@@ -264,6 +265,8 @@ var baskets
 var vines
 ## The ivies on the walls (IvyView).
 var ivies
+## The living hedges (HedgeView).
+var hedges
 ## The drawings in chalk on the walls and floors (DrawingsView).
 var drawings
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
@@ -289,6 +292,7 @@ func _init(g) -> void:
 	lines = ZipRopes.new(g)
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
+	hedges = HedgeView.new(g)
 	baskets = HangingFlowers.new(g, self)
 	vines = VinesView.new(g, self)
 	drawings = DrawingsView.new(g, self)
@@ -460,7 +464,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
 		if m == null:
 			m = VoxelProps.prop(kind)
-		if other != "" and Items.get_item(Items.with_prop(kind.trim_suffix(other))).get("tub", false):
+		if other != "" and Items.get_item(Items.with_prop(kind.trim_suffix(other))).get("tub", {}).get("here", false):
 			# A tub with its tree is that tub in all else.
 			kind = kind.trim_suffix(other)
 			m = VinesView.in_tub(Items.get_item(Items.with_prop(kind)), other)
@@ -562,7 +566,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			# A tile lies in the floor, flush with it: no line of its contour at its edges.
 			m.goes_on = 63
 		m.boards = VoxelBoards.colours(m if Carvings.is_carved(item) else VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
-		if Picture.is_canvas(item) or pinned or CardThings.is_card(item) or int(Items.get_item(item).get("tank", 0)) > 0:
+		if Picture.is_canvas(item) or pinned or CardThings.is_card(item) or int(Items.get_item(item).get("tank", {}).get("holds", 0)) > 0:
 			# A picture keeps its own colours, an aquarium its water.
 			m.creases = VoxelShade.NONE
 		else:
@@ -589,6 +593,10 @@ func _on_added(e: Dictionary, still := false) -> void:
 		ivies.add(e)
 		return
 	ivies.changed(e.cell)
+	hedges.changed(e.cell)
+	if Placed.Hedges.is_hedge(e):
+		hedges.add(e)
+		return
 	# What comes with its land and a home a beast laid out of sight wait their turn (_follow_renewed).
 	if not still and game.ready_to_play and (game.placed.still or Placed.is_lair(e)) and not Placed.is_light(e):
 		_undrawn[[e.key, e.item]] = true
@@ -861,6 +869,9 @@ func _renew(e: Dictionary, till: int) -> bool:
 	if Ivy.is_ivy(e):
 		ivies.add(e)
 		return true
+	if Placed.Hedges.is_hedge(e):
+		hedges.add(e)
+		return true
 	var first := _undrawn.has([e.key, e.item])
 	var node: Node = null
 	if not first:
@@ -958,7 +969,7 @@ func _recut(cut: int) -> void:
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
 	if Placed.is_rope(e):
-		return RopeModel.model(int(e.rope), turn, Items.get_item(e.item).get("rope_down", false))
+		return RopeModel.model(int(e.rope), turn, Items.get_item(e.item).get("rope", {}).get("down", false))
 	if Placed.is_sundial(e):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
@@ -988,7 +999,7 @@ static func _other_of(kind: String) -> String:
 		var cut := kind.rfind("_")
 		while cut > 0:
 			var rec := Items.get_item(Items.with_prop(kind.left(cut)))
-			if int(rec.get("trellis", 0)) > 0 or rec.get("tub", false):
+			if int(rec.get("trellis", 0)) > 0 or rec.get("tub", {}).get("here", false):
 				return kind.substr(cut)
 			cut = kind.rfind("_", cut - 1)
 	return ""
@@ -1146,13 +1157,13 @@ const SHEETS := [Color("#d8ceb2"), Color("#c8b88e"), Color("#d2c6aa"), Color("#b
 const SHEET_PINS := [Color("#b8453a"), Color("#4a6ea4"), Color("#b8453a"), Color("#5a8a48")]
 
 
-## Board model `m` (of item `item`) with a sheet in each of its places (`note_spots`: x, y, width, height, on
-## `note_front`) whose bit is in `sheets`: on every third a pin to be seen from afar, words along its lower edge.
+## Board model `m` (of item `item`) with a sheet in each of its places (`note.spots`: x, y, width, height, on
+## `note.front`) whose bit is in `sheets`: on every third a pin to be seen from afar, words along its lower edge.
 ## Before the board is turned, so they turn with it.
 static func _with_notes(m, item: String, sheets: int):
 	var rec := Items.get_item(item)
-	var spots: Array = rec.get("note_spots", [])
-	var z: int = rec.get("note_front", 0)
+	var spots: Array = rec.get("note", {}).get("spots", [])
+	var z: int = rec.get("note", {}).get("front", 0)
 	var set = m.get_script().new()
 	for p: Vector3i in m.voxels:
 		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
@@ -1308,7 +1319,7 @@ func _sprite_look(item: Dictionary, tex: Texture2D, view: int, stage: int) -> Sh
 	var key := "%s/%d/%d" % [item.id, view, stage]
 	if not _sprite_materials.has(key):
 		# A web's threads are see-through, as on the dewy bushes (Dew).
-		var web: bool = float(item.get("web", 0.0)) > 0.0
+		var web: bool = float(item.get("web", {}).get("share", 0.0)) > 0.0
 		var m := Creatures.PlayerScript.sprite_material(Creatures.SoftShader if web else Creatures.SpriteShader, tex)
 		m.set_shader_parameter("frame_uv", Vector4(float(stage) / Placed.MELT_STAGES, float(view) / SPRITE_VIEWS,
 			1.0 / Placed.MELT_STAGES, 1.0 / SPRITE_VIEWS))
@@ -1368,6 +1379,7 @@ func update() -> void:
 	ropes.update()
 	lines.update()
 	ivies.update()
+	hedges.update()
 	vines.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	drawings.update()
@@ -1530,6 +1542,9 @@ static func _basin(m) -> Array:
 
 ## Door `e` swung, or fence `e` joins its neighbours anew: drawn anew.
 func _on_opened(e: Dictionary) -> void:
+	if Placed.Hedges.is_hedge(e):
+		hedges.add(e)
+		return
 	if _undrawn.has([e.key, e.item]):
 		return
 	if _nodes.has(e.key):
@@ -1543,6 +1558,10 @@ func _on_removed(e: Dictionary) -> void:
 		ivies.remove(e.key)
 		return
 	ivies.changed(e.cell)
+	hedges.changed(e.cell)
+	if Placed.Hedges.is_hedge(e):
+		hedges.remove(e)
+		return
 	if _undrawn.erase([e.key, e.item]):
 		return
 	_held_looks.erase(e.key)
@@ -2169,7 +2188,7 @@ func _add_fire(e: Dictionary) -> void:
 		else:
 			hearth = _in_model(e, flame)
 			light_off = _in_model(e, flame + Vector3(0.0, item.get("light_lift", 9.6), item.get("light_out", 0.0))) - hearth
-		var out: Vector3 = item.get("smoke", Vector3.ZERO)
+		var out: Vector3 = item.get("fire", {}).get("smoke", Vector3.ZERO)
 		if out != Vector3.ZERO:
 			smoke = _in_model(e, out)
 	_fires[e.key] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, light_off, smoke)
@@ -2555,11 +2574,11 @@ func fly_shot(shot: Array, later := 0.0) -> Node3D:
 	_fit_way(node, from, to, arc)
 	game.world_root.add_child(node)
 	var item := Items.get_item(shot[0])
-	if float(item.get("burning_shot", 0.0)) > 0.0:
+	if float(item.get("shot", {}).get("burning", 0.0)) > 0.0:
 		# Burning on where it lies, but in the water.
 		var c := Vector3i((to / CELL).floor())
 		var wet: bool = Mat.WATER in [game.world.get_cell(c.x, c.y, c.z), game.world.get_cell(c.x, c.y - 1, c.z)]
-		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, 0.0 if wet else item.burning_shot)
+		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, 0.0 if wet else item.shot.burning)
 	var tween := node.create_tween()
 	if later > 0.0:
 		# Shown only once it leaves the hand (an arrow loosed on the shot's third frame).
@@ -2576,7 +2595,7 @@ func fly_shot(shot: Array, later := 0.0) -> Node3D:
 	# The thing the server laid where it lands waits for it (_flying_to), drawn again as it gets there.
 	var key := Vector2i(floori(to.x / CELL) >> WorldData.SHIFT, floori(to.z / CELL) >> WorldData.SHIFT)
 	# (What lies there is what is left of a shot that burns, `spent`.)
-	var lies: String = item.get("spent", "") if item.get("spent", "") != "" else shot[0]
+	var lies: String = item.get("shot", {}).get("spent", "") if item.get("shot", {}).get("spent", "") != "" else shot[0]
 	var one := [lies, to, Time.get_ticks_msec() + int((later + maxf(0.05, float(shot[3]))) * 1000.0)]
 	_flying = _flying.filter(func(f: Array) -> bool: return Time.get_ticks_msec() < int(f[2]))
 	_flying.append(one)
@@ -2592,7 +2611,7 @@ func fly_shot(shot: Array, later := 0.0) -> Node3D:
 ## A thrown thing (item record `item`) breaks up at world point `at` into bits of its material (`bursts`), a soft thud
 ## of snow with it.
 func _burst_there(item: Dictionary, at: Vector3) -> void:
-	var m: int = Mat.index(item.bursts)
+	var m: int = Mat.index(item.shot.bursts)
 	if m >= 0 and game.effects != null:
 		game.effects.splat(at, m)
 	if game.sound != null:
@@ -2743,6 +2762,7 @@ func refit_boxes() -> void:
 				fit(node)
 	floor_shade.refit()
 	ivies.refit()
+	hedges.refit()
 	drawings.refit()
 
 

@@ -7,7 +7,7 @@ extends "res://tests/unit/test_case.gd"
 ## it keeps its picture; its frame chosen of the canvas's colours. The paint window: strokes, lines,
 ## rectangles and ovals, a brush wider, fill, undo and redo; «Сохранить» green once the canvas holds
 ## the picture, the cross asking a second tap over changes; the grid beside the rest on a wide screen.
-## A canvas comes from the workbench painted with its picture (`canvas_picture`).
+## A canvas comes from the workbench painted with its picture (`canvas.picture`).
 ## Woven rugs (backlog 2г item 25): canvases that lie on the floor, woven with a pattern at the loom; an old
 ## rug (dyed or not) gets its pattern in its dye; a bare one keeps a ";"; tapped onto the side of a wall in the
 ## build mode it hangs there, and taken down it is the rug again with its pattern.
@@ -31,6 +31,7 @@ const StatueWindow := preload("res://src/client/ui/things/statue_window.gd")
 const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
+const RoomView := preload("res://src/client/ui/things/room_view.gd")
 const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
@@ -67,6 +68,7 @@ func run() -> void:
 	_test_picture_frame()
 	_test_picture_grid()
 	_test_paint_window()
+	_test_room_view()
 	_test_made_painted()
 	_test_rugs()
 	_test_rug_on_wall()
@@ -86,6 +88,10 @@ func _test_text() -> void:
 	_check(Placed.sign_text("tools:sign", "x".repeat(50)) == "x".repeat(20), "a line is cut to the sign's width")
 	_check(Placed.sign_text("tools:signpost", "[tg.workshop.what]\nК озеру, 120 шагов на север") == "[tg.workshop.what]\nК озеру, 120 шаг",
 		"a line that is a key longer than the sign's width stays whole, a written one is cut")
+	_check(Placed.sign_text("tools:signpost", "[tg.furnish]\n[tg.furnish.what") == "[tg.furnish]\n[tg.furnish.what]"
+		and Placed.sign_text("tools:signpost", "[tg.workshop.wha") == "[tg.workshop.what]", "a key an older save cut is whole again")
+	_check(Placed.sign_text("tools:signpost", "[no.such.key.at_") == "[no.such.key.at_" and Placed.sign_text("tools:signpost", "[tg.furnish.wha")
+		== "[tg.furnish.wha", "what is no cut key stays as written")
 	_check(Placed.sign_text("tools:sign", "a\u202eb\tc\n\n\n") == "ab c", "marks that turn text around go, a tab is a space, empty lines at the end go")
 	_check(Placed.sign_text("tools:notice_board", "1\n2\n3\n4\n5\n6\n7").split("\n").size() == 6, "a board keeps six")
 	_check(Placed.sign_text("tools:sign", "\n\nниз") == "\n\nниз", "empty lines before text stay")
@@ -668,6 +674,55 @@ class Game:
 	var net := Net.new()
 
 
+## A canvas in its place: every point of its picture is a pixel of the room, by day in its own colour where it lies, by
+## evening darker; a banner's cloth waves before its house.
+func _test_room_view() -> void:
+	var room := RoomView.new()
+	for item: String in Items.IDS:
+		if not Picture.is_canvas(item) or Picture.is_mosaic(item) or Items.get_item(item).get("prop", "none") == "none":
+			continue
+		var size := Picture.size_of(item)
+		var bytes := PackedByteArray()
+		bytes.resize(size.x * size.y)
+		bytes.fill(2)
+		var text := Picture.write(Picture.palette(), bytes, 0, item)
+		room.evening = false
+		room._item = ""
+		room.show_canvas(item, text)
+		var img := room.picture
+		var c := Picture.shade_colour(Picture.palette()[0], 1)
+		if not Picture.lies(item):
+			c = Color(c * RoomView.FRONT, 1.0)
+		var found := _pixels_of(img, c)
+		if Items.get_item(item).get("banner", false):
+			_check(found > size.x * size.y / 3, "%s waves before its house: %d points" % [item, found])
+		else:
+			# The frame's upper rail stands out a voxel and hides the row under it, as in the world.
+			# The sun from the window lies over a part of a rug.
+			_check(found >= size.x * (size.y - 1) * (0.75 if Picture.lies(item) else 1.0), "%s is whole in its room: %d of %d points" % [item, found, size.x * size.y])
+		_check(img.get_width() == RoomView.WIDE and img.get_height() * 1.0 <= RoomView.least_for(RoomView.WIDE, item) + 8, "%s: the room's size" % item)
+	room.fill(Vector2i(RoomView.WIDE * 3, 390))
+	_check(room.picture.get_height() == 130, "the room takes all the height given: %d" % room.picture.get_height())
+	var day := room.picture.get_pixel(3, 3).get_luminance()
+	room.set_evening(true)
+	_check(room.picture.get_pixel(3, 3).get_luminance() < day, "it is darker in the evening")
+	for i in RoomView.WALLS.size():
+		room.set_walls(i)
+		_check(room.walls == i and room.pictures()[i] != null, "walls %d" % i)
+	room.free()
+
+
+## How many pixels of `img` are of colour `c`.
+func _pixels_of(img: Image, c: Color) -> int:
+	var n := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var p := img.get_pixel(x, y)
+			if absf(p.r - c.r) + absf(p.g - c.g) + absf(p.b - c.b) < 0.02:
+				n += 1
+	return n
+
+
 func _test_paint_window() -> void:
 	# Before the first frame, out of the tree: the window is made by hand.
 	var game := Game.new()
@@ -694,6 +749,13 @@ func _test_paint_window() -> void:
 	_check(is_instance_valid(w) and not w.is_queued_for_deletion(), "the cross over changes asks a second tap first")
 	w.set_frame(2)
 	_check(w.picture_text().ends_with(";2") and w.grid.frame == Picture.frames_of(e.item)[2], "a frame chosen goes with the picture")
+	w.show_room(true)
+	_check(w.room.visible and not w.grid.visible and not w.tools.visible and w.room._text == w.picture_text(), "the house shows the picture in its room")
+	w.set_frame(1)
+	_check(w.room._text.ends_with(";1"), "a frame chosen there is seen at once")
+	w.set_frame(2)
+	w.show_room(false)
+	_check(not w.room.visible and w.grid.visible and w.tools.visible, "the house again: the grid")
 	w.save()
 	var sent: String = w._sent
 	_check(game.net.asked.size() == 1 and game.net.asked[0][0] == Protocol.PAINT and game.net.asked[0][1] == [e.cell, sent],
@@ -1028,11 +1090,11 @@ func _test_note_write() -> void:
 
 
 ## A board for notes (backlog 2о item 9): whoever may build there pins any written note while there is room; a passer-by
-## only their own, `note_each` at once, on another's land too; a note is taken off by its writer and by whoever may build
+## only their own, `note.each` at once, on another's land too; a note is taken off by its writer and by whoever may build
 ## there, the others stay in their places; the board keeps its notes when saved and gives them back taken up.
 func _test_note_board() -> void:
 	for id: String in ["tools:note_board", "tools:wall_note_board"]:
-		_check(Placed.note_room(id) == 12 and Items.get_item(id).note_each == 3, "%s has 12 places, 3 for a passer-by" % id)
+		_check(Placed.note_room(id) == 12 and Items.get_item(id).note.each == 3, "%s has 12 places, 3 for a passer-by" % id)
 	var w := _flat(32)
 	var placed := _placed(w)
 	var t := Territory.new()

@@ -37,11 +37,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   storage strip in the bag shows it as a pale «(clock ×N)» (`InventoryWindow._keeps_longer`); food first gone
   off (an item some food `rots_to` seen) opens the book's article «Cellar» (event `spoiled`).
   Fermenting (the fermenting barrel of `plants/fermenting`, an item with `brews`, `Placed` sets `Inventory.brews`
-  on its chest): there what has `ferments` and `ferments_to` does not spoil, its age (the same third field) grows
+  on its chest): there what has `ferments` and `ferments.to` does not spoil, its age (the same third field) grows
   by `ferment(days)` at the full pace whatever the season and roof, and at `ROTTEN` the slot turns into as many
-  `ferments_to` of its quality, fresh (`_turned`: the step's spoiling passes it over); out of the barrel the same
+  `ferments.to` of its quality, fresh (`_turned`: the step's spoiling passes it over); out of the barrel the same
   age counts as spoiling. `brews` holds which store it is, and `Items.ferments_at(store, id)` in how many days a thing turns
-  there: one with a store of its own (`ferments_in`: a young cheese the cheese press of `animals/milk`) in that one alone,
+  there: one with a store of its own (`ferments.inside`: a young cheese the cheese press of `animals/milk`) in that one alone,
   and a store that is `brews_picky` (the press) works on nothing else, so no kvass comes out of a press and no cheese out
   of a barrel. What came of it may go on there (`Items.comes_of`: a cheese left in the press becomes an aged one). `brewing(i)` — the amber strip on the barrel's cells (`HotbarSlot.STRIP_BREW`).
   `freshness(i)` — the strip on a cell and «Freshness» in the description; `worn(i)` of food is 0 (it is not
@@ -105,7 +105,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   request `lie_in` (`Character.lie_in`: fall asleep and lie on it, `Placed.lying_spot`, to the client —
   `TELEPORT`; one who does not want to sleep, `Vitals.sleepy`, is told so; a bed that is furniture, the
   wooden bed, is a bed before a part of the house, `Gathering.gather`); in
-  the bag it does not work. On screen the sleeper lies on their side with closed eyes (the sheet's frame
+  the bag it does not work. A bed with posts (the canopy bed) is solid only up to its mattress (`PlacedStore._mattress`)
+  and asks for the room of its whole height where it is set down (`highs`). On screen the sleeper lies on their side with closed eyes (the sheet's frame
   `sleep`, `Figure._lay_down`: its own column, drawn standing with the eyes shut and the legs pressed
   together, turned on its side; in a bed it lies along it, its head to the bed's head, `Placed.head_of`, a row
   of the column for each way: on its side head west or east, upright head north, upside down head south;

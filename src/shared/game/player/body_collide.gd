@@ -235,14 +235,14 @@ func blocked(at: Vector3, from := Vector3.INF) -> bool:
 	return out
 
 
-func _collides(p: Vector3) -> bool:
+func _collides(p: Vector3, tall := HEIGHT) -> bool:
 	_soft = _on_slope(p)
 	var x0 := floori(p.x - HALF_WIDTH)
 	var x1 := floori(p.x + HALF_WIDTH)
 	var z0 := floori(p.z - HALF_DEPTH)
 	var z1 := floori(p.z + HALF_DEPTH)
 	var y0 := floori(p.y + 0.001)
-	var y1 := floori(p.y + HEIGHT)
+	var y1 := floori(p.y + tall)
 	for y in range(y0, y1 + 1):
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):

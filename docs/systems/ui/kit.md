@@ -49,6 +49,8 @@ the light goes over the sky it runs through every one of them:
   as the light climbs, none while the light is overhead.
 - An edge alone on its line has a streak of its own, a window's frame too. So each row of a list has one on its upper edge.
 - The windows, the game's screen behind them and the messages over it are apart, and so is a window that lies over another.
+- The state's panel is lit by itself too, though it stands level with the top buttons: the bag brings it up, and the
+  buttons' streak must not jump as it comes and goes (the owner, 2026-12-31; `GlintLines.set_screen`, `alone`).
 - The streak is a quarter of its line, 60 px at most (43 px upright): in a row of buttons it lies on two or three at once
   (the owner's pick of three lengths).
 
@@ -65,7 +67,10 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   `framed_button` (the HUD buttons, the strip's arrows), the switch `check` (`switch.gd`: in pixels: a pill track in a dark edge and a round knob in a thick one, off — dark track and pale knob on the left, on — dim amber track and amber knob on the right; the round ends are pixel circles drawn by pixel art's rules — even steps that never grow towards the diagonal, the same on every side (`_round`); inside its edge the track's ends follow the knob's steps (`_round_around`), so the room between them is one pixel all round — the text to its left); the input field `field` (the caret
   and tab switching in the browser — `TextField.fit`) and one of several lines `text_box` (`TextField.fit_box`: it stands
   in a list, so a finger dragged over it scrolls the list, or its own lines while it has the keys and more of them than
-  show; the hint is in words, not a key); column, row, inset; `clear`, which empties a container for it to be filled anew; a scrolled list `scroll` (also by
+  show; the hint is in words, not a key); both take only so many letters, since a page pasted by mistake stopped the game:
+  a field the bound given or `FIELD_MOST` 512, a box twice what is kept of it (`text_box.gd`, `TextBox`; in the browser the
+  page cuts what the phone's keyboard writes, `TextField.cut_at`), so no window makes a bare `LineEdit` or `TextEdit`
+  (`text_fields_test`); column, row, inset; `clear`, which empties a container for it to be filled anew; a scrolled list `scroll` (also by
   finger, `DragScroll`, with insets as in the settings: on the right as on the left, more only for a shown bar); the look of the screen's big buttons `octagon_look`,
   semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), light white see-through ones over the world `glass_button` (`UiStyle.glass_button`: frame 45 %, fill 30 %, white letters edged dark; the chat's quick phrases), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
   32.
@@ -331,6 +336,13 @@ rows, columns and halves side by side. `KitWindow` does it for its `box`; the co
 `UiStyle.inset` whole, and a text alone in a list that is not inset (`Kit.scroll(…, false)`) gets `Kit.text_room`. A
 list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
 opens it in, and names the words off the edge.
+
+## Cells
+
+What stands in a cell (a button with a picture, a caption) keeps inside it: a picture is drawn to the room the cell has, never by
+a scale of its own that a larger one would outgrow. Pictures shown to be compared (the blank canvases of `works_window.gd`)
+take one scale, the one the largest fits by. The cells of a grid fill its rows: their number comes from the width, the rest is
+shared between them. `tests/cell_fit.gd` looks at every button `save_test` shows.
 
 ## Colours to pick
 

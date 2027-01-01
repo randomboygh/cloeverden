@@ -74,7 +74,7 @@ static func _read_tones() -> void:
 	_tones = [[]]
 	for ink in range(1, Drawings.INKS + 1):
 		var item := Drawings.ink_item(ink)
-		var list: Array = Items.get_item(item.id).ink_tones.map(func(s: String) -> Color: return Color(s)) if not item.is_empty() else []
+		var list: Array = Items.get_item(item.id).ink.tones.map(func(s: String) -> Color: return Color(s)) if not item.is_empty() else []
 		while list.size() < 3:
 			list.append(list[-1] if not list.is_empty() else Color.WHITE)
 		_tones.append(list)

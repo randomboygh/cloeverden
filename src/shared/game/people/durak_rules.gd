@@ -118,7 +118,7 @@ static func deal_pack(p: Dictionary, pack: Array) -> void:
 		for s in seats:
 			hands[s].append(pack[pack.size() - 1 - i * seats - s])
 	p.merge({"stage": "play", "end": "", "trump": pack[0], "hidden": {"deck": pack.slice(0, pack.size() - HAND * seats), "hands": hands},
-		"count": [], "drawn": [], "gone": [], "idle": [], "said": [], "table": [], "taking": false, "first": true, "att": 0, "def": 0, "most": 0}, true)
+		"count": [], "drawn": [], "gone": [], "idle": [], "said": [], "table": [], "off": [], "off_to": Party.NONE, "taking": false, "first": true, "att": 0, "def": 0, "most": 0}, true)
 	for s in seats:
 		p.count.append(HAND)
 		p.drawn.append(1)
@@ -230,6 +230,8 @@ static func _settle(p: Dictionary) -> void:
 ## The attack is over: what was not beaten is taken, everyone draws, the next one leads.
 static func _finish(p: Dictionary) -> void:
 	var from: int = p.def
+	p.off = p.table
+	p.off_to = p.def if p.taking else Party.NONE
 	if p.taking:
 		for pair: Array in p.table:
 			p.hidden.hands[p.def].append_array(pair.filter(func(c: int) -> bool: return c != Party.NONE))

@@ -272,8 +272,8 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	var inv = who.inventory
 	if not _may_stand(who, item.id, spot, turn):
 		return false
-	# A crayfish trap (`night_catch`) catches in fresh water only: not set down in the sea's.
-	if item.get("night_catch", "") != "" and world.sea(spot.x, spot.y, spot.z):
+	# A crayfish trap (`night_catch.item`) catches in fresh water only: not set down in the sea's.
+	if item.get("night_catch", {}).get("item", "") != "" and world.sea(spot.x, spot.y, spot.z):
 		who.nag("put", "[needs_fresh_water_not_the_sea]")
 		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
@@ -387,7 +387,7 @@ func take_up(who, e: Dictionary) -> bool:
 	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
 	var trophy := trophy_of(e)
 	var back := taken_down_as(e.item)
-	var text: String = "" if is_trophy_board(e) or Ivy.is_ivy(e) else Marks.join(back, "" if Vines.is_trellis(e) else e.get("text", ""), e.get("mark", ""))
+	var text: String = "" if is_trophy_board(e) or Ivy.is_ivy(e) else Marks.join(back, "" if Vines.is_trellis(e) or Hedges.is_hedge(e) else e.get("text", ""), e.get("mark", ""))
 	var quality: int = e.get("quality", Inventory.NORMAL)
 	if (inv.add(back, 1, 0, e.items.to_dict(), quality, text) if full else who.give(back, 1, 0, quality, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
@@ -437,7 +437,7 @@ func take_up(who, e: Dictionary) -> bool:
 
 ## `who` digs away the home of a beast (is_lair) that nobody lives in, with a shovel in the hand.
 func _dig_away(who, e: Dictionary) -> bool:
-	if float(Items.get_item(e.item).get("web", 0.0)) > 0.0:
+	if float(Items.get_item(e.item).get("web", {}).get("share", 0.0)) > 0.0:
 		return _clear_web(who, e)
 	if float(e.get("empty", 0.0)) <= 0.0:
 		who.nag("take", "[somebody_lives_here]")
@@ -462,8 +462,8 @@ func _clear_web(who, e: Dictionary) -> bool:
 	if not cuts:
 		who.say("[web_burnt]")
 		return true
-	if Items.has(it.web_gives):
-		Inventory.give_or_lay(who, it.web_gives, int(it.web_count))
+	if Items.has(it.web.gives):
+		Inventory.give_or_lay(who, it.web.gives, int(it.web.count))
 	who.say("[web_cut]")
 	return true
 

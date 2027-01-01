@@ -30,6 +30,8 @@ const Motd := preload("res://src/shared/net/motd.gd")
 const Album := preload("res://src/shared/game/player/album.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const OutfitWindow := preload("res://src/client/ui/things/outfit_window.gd")
+const ErrandWindow := preload("res://src/client/ui/people/errand_window.gd")
+const ErrandAskWindow := preload("res://src/client/ui/people/errand_ask_window.gd")
 const NameWindow := preload("res://src/client/ui/things/name_window.gd")
 const LandPage := preload("res://src/client/ui/people/land_page.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
@@ -173,12 +175,30 @@ func open_outfit(i: int) -> void:
 	add_child(sign_window)
 
 
+## The window of line `id` of the list of needs (ErrandWindow).
+func open_errand(id: int) -> void:
+	_open_over_bag(ErrandWindow.new(game, id))
+
+
+## The window that adds a line to the list of needs (ErrandAskWindow).
+func open_errand_ask() -> void:
+	_open_over_bag(ErrandAskWindow.new(game))
+
+
+func _open_over_bag(window) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = window
+	window.closed.connect(func() -> void: sign_window = null)
+	add_child(window)
+
+
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
-## (Placed.is_canvas): its picture to paint; of a carved pole (Placed.is_carved): its beasts to pick; of a statue: its beast.
+## (Placed.is_canvas): its picture to paint; of a carved pole (Placed.is_carved): its beasts to pick; of a statue: its beast; of a hedge: its form.
 func open_sign(e: Dictionary) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else StatueWindow.new(game, e) if Placed.Statues.is_statue(e.item) else PoleWindow.new(game, e) if Placed.is_carved(e) else SignWindow.new(game, e)
+	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else StatueWindow.new(game, e) if Placed.Statues.is_statue(e.item) else PoleWindow.new(game, e) if Placed.is_carved(e) else HedgeWindow.new(game, e) if Placed.Hedges.is_hedge(e) else SignWindow.new(game, e)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 
@@ -388,10 +408,10 @@ func open_music(item: String) -> void:
 	_music_item = item
 	var mine: Array = game.instruments.mine
 	var it := Items.get_item(item)
-	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), ItemIcons.of_instruments())
+	music_window = MusicWindow.new(it.get("instrument", {}).get("kind", "pipe"), mine.duplicate(true), ItemIcons.of_instruments())
 	music_window.heading = Items.title(item)
-	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
-	music_window.highest = int(it.get("note_highest", music_window.highest))
+	music_window.lowest = int(it.get("instrument", {}).get("lowest", music_window.lowest))
+	music_window.highest = int(it.get("instrument", {}).get("highest", music_window.highest))
 	music_window.dock = bottom_bar_rect
 	music_window.heard = _music_heard
 	music_window.key_down.connect(_music_key.bind(true))

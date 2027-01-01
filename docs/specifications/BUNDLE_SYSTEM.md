@@ -126,9 +126,9 @@ makes it).
 
 ## 5. Links
 
-The type of a link is written on every reference field in `SCHEMAS` (`rel`, the dictionary `Content.RELATIONS`)
+The type of a link is written on every reference field in `SCHEMAS` (`rel`, the dictionary `ContentLinks.RELATIONS`)
 and is read from the record that has the field to the record it names; where a link gives a hands' action, it
-is written in `via` (`Content.ACTIONS`). The test does not let a reference with no type through (stage 2,
+is written in `via` (`ContentLinks.ACTIONS`). The test does not let a reference with no type through (stage 2,
 done).
 
 | The spec's link | `rel` and `via` | Fields | Example |
@@ -233,7 +233,7 @@ not by names:
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
 | `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, or the group its `main` names; what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273). With `alone` of 3 or less it is quick (`Items.quick`, decision 279): done while one waits by it, its time told in seconds, and what lies on a quick `fire` is seen at it (`CookingModel`) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin; quick: a campfire, a fireplace |
-| `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
+| `fire: true` | burns, is put out, is lit with fuel (`fire.most`, `fire.start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
 | `place_tool: hammer` | is placed only if a tool of this class is in the bag (the spec, section 6) | — |
@@ -372,7 +372,7 @@ no line there breaks `graph_test`.
 The ways (`content_ways.gd`, the graph's first part: `ContentGraph` extends it). Every way a thing comes about —
 the reference fields by `LINKS`, and the fields that are no references but say an item comes some other way, by
 the field's `way` in the schema (`{via, from, tool, act}`: `washes_up` — washed up on the sand of the `beach` role,
-`burrows` — dug there, `insect` — caught with a net off the creature its `insect_of` names, `shaken_off` — shaken off
+`burrows` — dug there, `insect` — caught with a net off the creature its `insect.of` names, `shaken_off` — shaken off
 every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or `"<kind>.@<field>"`), and what falls from
 the sky, which lives in the biomes of the phenomenon that `waits` (`Phenomena.FALLEN`) — is one list,
 `ways`, with `sources` (key → the ways to it) and `leads` (key → the ways from it). The game asks it alone, never the
@@ -409,7 +409,7 @@ nothing: now these are an acorn and a cone), a station with one recipe, two thin
 purpose, a refining cycle with profit (infinite resources; the other materials of a circle's recipes are not
 counted), a cell that is not met in the world, a long chain for an early era (stage 6), a station that opens at a
 skill level with nothing at it open yet (`early_station`) and a recipe that opens at a lower level of the same skill
-than its station (`early_recipe`; both decision 247), a tag met once (a probable typo, stage 2: `Content.warnings`). Each finding of the graph keeps the check and the records it is
+than its station (`early_recipe`; both decision 247), a tag met once (a probable typo, stage 2: `ContentNames.warnings`). Each finding of the graph keeps the check and the records it is
 about (`findings`): the registry sets the record's check result from them, and `content-checks.md` — a summary
 with how to fix.
 
@@ -473,6 +473,10 @@ hand-kept list in `src/client/save_game.gd` any more: the world's set by its `wo
 shared `Mods.of_world` (the server opens worlds with it too). A bundle with cells or trees does not
 enter an old world: it changes the ground and the numbers of materials; nor does one with animals that does not
 say `joins`.
+
+Such a bundle may still be named by a later recipe of one an old world has (jam of pears, whitewash of chalk): in that
+world the recipe alone is left out (`Content.unmade`), the bundle and its things stay (`Content.resolve`, `owned`). In the
+set of a new world a recipe binds its bundle as any other record does.
 
 A bundle that dropped out of a new world's set shows the whole reason on the «Mods» screen in a line under it:
 for a workbench without fibre — «needs «Wood», and it needs «Fibre»» (`Mods.why`: what lacks it, what lacks

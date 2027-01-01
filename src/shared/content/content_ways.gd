@@ -32,15 +32,15 @@ const Tools := preload("res://src/shared/content/tools.gd")
 ## here fails graph_test: the graph must know every link.
 const LINKS := {
 	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears", "materials.scorch": "burns", "materials.regrow": "burns",
-	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.stands_for": "picture", "items.quiver_of": "picture", "items.bursts": "picture", "items.spent": "empties", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use", "items.refill_with": "use", "items.photo_needs": "use",
-	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.ferments_in": "use", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
+	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found.lands": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.stands_for": "picture", "items.quiver_of": "picture", "items.shot.bursts": "picture", "items.shot.spent": "empties", "items.fish_trap.bait": "use", "items.night_catch.item": "gives", "items.night_catch.bait": "use", "items.refill_with": "use", "items.photo_needs": "use",
+	"items.serves": "serves", "items.bellows.stations": "use", "items.rots_to": "rots", "items.ferments.to": "ferments", "items.ferments.inside": "use", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.wilts_to": "rots", "items.frosted": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.statue_longer": "empties", "items.lies_as": "empties", "items.sticks_as": "empties",
-	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.sky_lands_as": "gives", "items.buries_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
-	"items.web_gives": "gives",
-	"items.vine": "vines", "items.tub_fruit": "tubs", "items.vine_cutting": "use",
+	"items.opens.to": "gives", "items.opens.other": "gives", "items.casts_to": "gives", "items.sky_lantern.lands_as": "gives", "items.buries_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pan.finds": "pans", "items.pan.lode": "pans",
+	"items.web.gives": "gives",
+	"items.vine.makes": "vines", "items.tub.fruit": "tubs", "items.vine.cutting": "use", "items.hedge.bush": "use", "items.hedge.leaf": "use", "items.hedge.gives": "gives",
 	"items.music_box": "use",
-	"items.writes_to": "writes", "items.note_to": "writes",
-	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
+	"items.writes_to": "writes", "items.note.to": "writes",
+	"items.hive.comb": "hives", "items.hive.bees": "settles", "items.hive.stung": "use", "items.swarm.stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.garden_plants": "use", "creatures.garden_bushes": "use", "creatures.garden_trees": "use", "creatures.biomes": "lives", "creatures.strays_to": "lives", "creatures.wild_breeds.biome": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.milk": "milks", "creatures.lays": "gives", "creatures.digs_up.item": "gives", "creatures.touch_ill": "use", "creatures.sheds": "gives", "creatures.trophy": "gives", "creatures.casts": "gives", "creatures.dung": "gives", "creatures.bite_ill": "use", "creatures.brings.item": "gives", "creatures.roots.item": "gives", "creatures.mate": "use", "creatures.young": "makes", "creatures.grows_to": "makes", "creatures.raised": "makes", "creatures.tames_to": "makes", "creatures.den": "use", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives", "trees.sap": "taps",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
@@ -61,8 +61,8 @@ const LINKS := {
 	"cards.ways.biome": "picture", "cards.ways.creature": "picture", "cards.ways.item": "picture",
 	"cards.ways.tree": "picture", "cards.ways.plant": "picture", "cards.ways.phenomenon": "picture", "cards.ways.blueprint": "picture",
 	"skills.item": "picture",
-	# What a pot takes and makes is told by `pot_dish` (its `way`).
-	"items.pot": "use", "items.pot_has": "use", "items.pot_at": "use", "items.pot_water": "use",
+	# What a pot takes and makes is told by `meal.made` (its `way`).
+	"items.pot.kind": "use", "items.meal.has": "use", "items.meal.at": "use", "items.meal.water": "use",
 }
 ## The links by which a record uses an item (see uses).
 const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
@@ -80,7 +80,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 const PART := 250
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
-## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
+## action of ContentLinks.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
 ## for a by-product, "spawns", "lives", "is" for a tool of a kind, "serves" for a station
 ## another stands in for),
 ## "from": the key it comes from or "", "needs": the keys it takes besides (a recipe's
@@ -201,7 +201,7 @@ static func takes(w: Dictionary) -> Array:
 
 ## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
 ## hands (Tools, as WorldActions asks them): a cell is dug by what digs it (what comes of it, `to`, may need a stronger
-## tool: its `found_power`), a deposit broken off by what breaks it; its own top is
+## tool: its `found.power`), a deposit broken off by what breaks it; its own top is
 ## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
 ## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
 ## gathered by hand.
@@ -211,7 +211,7 @@ func can_do(act: String, t: Dictionary, from: String, to := "") -> bool:
 		"dig":
 			if from.begins_with("plants/"):
 				return Tools.can_break(t, r)
-			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found_power", 0))
+			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found", {}).get("power", 0))
 		"mow":
 			if from.begins_with("materials/"):
 				return r.mow != "" and Tools.mows_low(t)
@@ -302,7 +302,7 @@ func _item_ways() -> void:
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
 		# Its use: pinned in a case on a wall (an item with `pins`, Placed.tap_pin).
-		if item.get("insect", false):
+		if item.get("insect", {}).get("here", false):
 			for case: String in cases:
 				if not uses.has("items/" + id):
 					uses["items/" + id] = []
@@ -341,7 +341,8 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 	for r: Dictionary in Content.records(kind).slice(first, first + PART):
 		# Most records leave most fields empty: skipped before their ids are read.
 		var v: Variant = r.get(top)
-		if v == null or (v is String and v == "") or ((v is Array or v is Dictionary) and v.is_empty()):
+		if v == null or (v is String and v == "") or ((v is Array or v is Dictionary) and v.is_empty()) \
+				or (v is Dictionary and v.is_read_only()):
 			continue
 		var from := "%s/%s" % [kind, r.id]
 		for id: String in Content.named(r, ref[0]):
@@ -354,7 +355,7 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 					_way(to, spec.via, from, _with("trellis"))
 				"tubs":
 					# A little tree bears in a tub (TubTrees).
-					_way(to, spec.via, from, _with("tub"))
+					_way(to, spec.via, from, _with("tub.here"))
 				"gives":
 					_way(to, spec.via, from, [], spec.via)
 				"milks":
@@ -380,10 +381,10 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 				"rots":
 					_way(to, "spoil", from)
 				"ferments":
-					if r.ferments_in == "":
+					if r.ferments.inside == "":
 						_way(to, "ferment", from, _with("brews"))
 					else:
-						_way(to, "ripen", from, ["placed/" + str(r.ferments_in)])
+						_way(to, "ripen", from, ["placed/" + str(r.ferments.inside)])
 				"hives":
 					_way(to, "hive", "placed/" + r.id)
 				"settles":
@@ -419,7 +420,7 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 ## in the hand (a pail that `milks`).
 func _with(field: String, had := "placed/") -> Array:
 	for r: Dictionary in Content.records("items"):
-		if r.get(field) and not r.get(field + "_picky", false):
+		if Content.value(r, field) and not r.get(field + "_picky", false):
 			return [had + r.id]
 	return []
 
@@ -429,14 +430,14 @@ func _with(field: String, had := "placed/") -> Array:
 ## by `via`, from each record `from` names, with the tool class `tool` in the bag and the action `act`.
 func _field_ways() -> void:
 	for kind: String in Content.SCHEMAS:
-		for field: String in Content.SCHEMAS[kind]:
-			var spec: Dictionary = Content.SCHEMAS[kind][field]
+		for field: String in Content.fields(kind):
+			var spec: Dictionary = Content.fields(kind)[field]
 			if not spec.has("way"):
 				continue
 			var way: Dictionary = spec.way
 			var needs := ["tool/" + str(way.tool)] if way.has("tool") else []
 			for r: Dictionary in Content.records(kind):
-				var v: Variant = r.get(field, spec.get("default"))
+				var v: Variant = Content.value(r, field, spec.get("default"))
 				if v == spec.get("default") or v == null:
 					continue
 				var to := "%s/%s" % [kind, r.id]
@@ -455,15 +456,15 @@ static func _way_from(from: String, r: Dictionary) -> Array:
 	if from == "":
 		return out
 	var kind := from.get_slice(".", 0)
-	var rest := from.get_slice(".", 1)
+	var rest := from.trim_prefix(kind + ".")
 	if rest.begins_with("@"):
-		var id := str(r.get(rest.substr(1), ""))
+		var id := str(Content.value(r, rest.substr(1), ""))
 		out.append("%s/%s" % [kind, id] if id != "" else "")
 		return out
 	var field := rest.get_slice(":", 0)
 	var value := rest.get_slice(":", 1)
 	for rec: Dictionary in Content.records(kind):
-		if str(rec.get(field, "")) == value and not rec.get("dead", false):
+		if str(Content.value(rec, field, "")) == value and not rec.get("dead", false):
 			out.append("%s/%s" % [kind, rec.id])
 	return out
 

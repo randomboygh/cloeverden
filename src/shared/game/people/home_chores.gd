@@ -10,6 +10,7 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -148,13 +149,13 @@ static func _things(s, who, place: Array, me: Vector3i, found: Dictionary) -> vo
 			elif Placed.TubTrees.is_tub(e):
 				if Placed.TubTrees.stage_by(e, s.clock) == Placed.TubTrees.RIPE:
 					var fruit: String = Placed.TubTrees.fruit_on(e)
-					_add(found, place[2], TAKE, "item", fruit, int(Items.get_item(fruit).tub_gives[0]), e.cell, me)
+					_add(found, place[2], TAKE, "item", fruit, int(Items.get_item(fruit).tub.gives[0]), e.cell, me)
 			elif Placed.Vines.is_ripe(Placed.Vines.stage_by(e, s.clock)):
 				_add(found, place[2], TAKE, "item", Placed.Vines.grape_on(e), Placed.Vines.bears(e), e.cell, me)
 		elif Yard.is_nest(e) or Yard.is_coop(e):
 			_of_store(found, place[2], e, me, _eggs())
 		elif Hives.is_hive(e):
-			_of_store(found, place[2], e, me, {Items.get_item(e.item).get("hive_comb", ""): true})
+			_of_store(found, place[2], e, me, {Items.get_item(e.item).get("hive", {}).get("comb", ""): true})
 		elif StationLoads.takes(e) or e.items.brews != "":
 			_station(placed, place[2], e, me, found)
 
@@ -176,7 +177,8 @@ static func _eggs() -> Dictionary:
 	return out
 
 
-## What station or barrel `e` made and is making.
+## What station or barrel `e` made and is making. What came of a thing put there is ready, though it goes on into another
+## (cider into vinegar).
 static func _station(placed, place: int, e: Dictionary, me: Vector3i, found: Dictionary) -> void:
 	var inv = e.items
 	var cold: bool = Placed.is_fire(e) and not e.lit
@@ -187,14 +189,14 @@ static func _station(placed, place: int, e: Dictionary, me: Vector3i, found: Dic
 		if slot == null:
 			continue
 		var share: float = inv.brewing(i)
-		if share < 0.0:
+		if not inv.works.has(i) and not Crafting.put_there(e.item, slot[0]):
 			_add(found, place, TAKE, "item", slot[0], slot[1], e.cell, me)
 		elif cold:
 			waits = true
 		elif inv.works.has(i):
 			var made: Array = inv.made_of(i)
 			_add(found, place, SOON, "item", made[0], made[1], e.cell, me, {"left": inv.work_left(i) / maxf(pace, 0.01), "share": share})
-		else:
+		elif share >= 0.0:
 			_add(found, place, SOON, "item", Items.ferments_to(slot[0]), slot[1], e.cell, me,
 				{"left": Items.ferments_at(inv.brews, slot[0]) * (1.0 - share), "share": share})
 	if waits:

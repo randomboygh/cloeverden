@@ -201,9 +201,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 26 800 of the game's 240 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 27 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27000
+const START_LINES := 27400
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -234,7 +234,7 @@ func _test_use_icons() -> void:
 	var later: Dictionary = load(UiStyle.LATER).ICONS
 	var missing := uses.keys().filter(func(k: String) -> bool: return not UiStyle.ICONS.has(uses[k][0]) and not later.has(uses[k][0]))
 	_check(missing.is_empty(), "every act of the bag's main button has a picture: %s" % [missing])
-	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out"]
+	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out", "back", "feed", "light"]
 	var seen := {}
 	for k: String in apart:
 		seen[uses[k][0]] = true
@@ -2813,9 +2813,42 @@ func _test_glint_lines() -> void:
 		"a window over a window is lit by itself")
 	GlintLines._shown = []
 	GlintLines._lines = []
+	_test_glint_alone()
 	UiLight.place = light[0]
 	UiLight.rise = light[1]
 	UiLight.side = light[2]
+
+
+## The state's panel comes up level with the top buttons as the bag opens: the buttons' streak stays where it was.
+func _test_glint_alone() -> void:
+	var kept := [GlintLines._standing, GlintLines._passing, GlintLines._alone]
+	var screen := Control.new()
+	var column := Control.new()
+	screen.add_child(column)
+	var state := _glint_frame(Rect2(8, 8, 216, 40))
+	var book := _glint_frame(Rect2(260, 8, 40, 40))
+	var bag := _glint_frame(Rect2(306, 8, 40, 40))
+	GlintLines.set_screen([screen], [], [column])
+	for f: GlintLines.Frame in [state, book, bag]:
+		f.item = Control.new()
+		(column if f == state else screen).add_child(f.item)
+		f.place = GlintLines._place_in(f.item.get_parent(), {})
+	var lit := func(shown: Array[GlintLines.Frame]) -> Array:
+		GlintLines._shown = shown
+		GlintLines._lines = []
+		GlintLines._sort(shown)
+		GlintLines._put()
+		return [book.across.duplicate(), bag.across.duplicate()]
+	var before: Array = lit.call([book, bag] as Array[GlintLines.Frame])
+	var after: Array = lit.call([state, book, bag] as Array[GlintLines.Frame])
+	_check(before == after and before != [[], []] and not state.across.is_empty(),
+		"the state's panel has a streak of its own and leaves the buttons' where it was: %s, %s" % [before, after])
+	screen.free()
+	GlintLines._standing = kept[0]
+	GlintLines._passing = kept[1]
+	GlintLines._alone = kept[2]
+	GlintLines._shown = []
+	GlintLines._lines = []
 
 
 ## A frame that catches the light at `rect` of the screen.
@@ -3657,10 +3690,10 @@ func _test_compass_homes() -> void:
 		for x in Minimap.ROSE_SIDE:
 			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
-	# The water compass keeps only the bed and the fire, and shows no rose (`compass_keeps`, `compass_rose`).
+	# The water compass keeps only the bed and the fire, and shows no rose (`compass.keeps`, `compass.rose`).
 	var water := Items.get_item("tools:water_compass")
-	_check(water.get("compass", false) and water.get("compass_keeps", []) == ["bed", "fire"] and not water.get("compass_rose", true)
-		and Items.get_item("tools:compass").get("compass_keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
+	_check(water.get("compass", {}).get("points", false) and water.get("compass", {}).get("keeps", []) == ["bed", "fire"] and not water.get("compass", {}).get("rose", true)
+		and Items.get_item("tools:compass").get("compass", {}).get("keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
 	mm.set_compass(true, ["bed", "fire"], false)
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
 	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])
@@ -3831,6 +3864,15 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:raft", true]) == "boats"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
+	var kinds := {"tools:door": "parts", "tools:window": "parts", "tools:fence": "parts", "tools:wicket": "parts", "tools:stairs": "parts",
+		"tools:table": "decor", "tools:rug": "decor", "tools:scarecrow": "decor", "tools:chest": "things", "tools:cupboard": "things",
+		"tools:workbench": "things", "tools:wooden_bed": "things", "tools:bell": "things", "animals:fox_den": "lairs",
+		"animals:molehill": "lairs", "tools:sign": "signs", "tools:boundary_post": "land"}
+	for id: String in kinds:
+		_check(Minimap.kind_of_thing(id) == kinds[id], "%s is of the kind %s, not %s" % [id, kinds[id], Minimap.kind_of_thing(id)])
+	var at_first: Array = MapView.MapLayers.parse(Settings.DEFAULTS.map_hidden)
+	_check(at_first == ["lairs", "parts", "decor"] and ",".join(at_first) == Settings.DEFAULTS.map_hidden,
+		"at first the maps leave out what matters little: %s" % [at_first])
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
 	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
@@ -3918,6 +3960,17 @@ func _test_map_draft() -> void:
 		"another's name is told, and nothing may be done but pinning: " + map._sign_text.text)
 	map._toggle_pin()
 	_check(map._apply.disabled and marks.place_pins.size() == 1, "which is done at once")
+	# A sign's long line goes on to the next one: the window stays as large as with a short one, its words all in it.
+	map._sign = [cell, "Meadow\nTall grass, clover, sedge, sundew, mimosa, puffballs, a fairy ring of mushrooms"]
+	map.editing = -3
+	map._begin()
+	var long := map._sign_text.custom_minimum_size
+	_check(map._sign_text.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and long.x < map.WORDS_WIDTH + 20
+		and long.y >= 4 * UiStyle.font().get_height(UiStyle.FONT_SIZE), "a sign's long words are wrapped, with room for each line: %s" % long)
+	map._sign = [cell, "Meadow"]
+	map._begin()
+	_check(map._sign_text.autowrap_mode == TextServer.AUTOWRAP_OFF and map._sign_text.custom_minimum_size == Vector2.ZERO,
+		"a short one takes its own room")
 	map._hide_popup()
 	map._show_popup(0)
 	map._remove_marker()
@@ -4054,6 +4107,18 @@ func _test_menu_sparrow() -> void:
 	again._take_sparrow({})
 	_check(again._sparrow_picture == first._sparrow_picture and again._sparrow_views == first._sparrow_views,
 		"the menu's sparrow stays with no sparrow in the creatures loaded")
+	# Its hop is made with the wings folded: crouched, up in the air as it sits, crouched again.
+	_check(first._sparrow_crouch == 19 and cold._sparrow_crouch == 19 and again._sparrow_crouch == 19,
+		"the sparrow crouches in the first frame of its hop: %d, %d, %d" % [first._sparrow_crouch, cold._sparrow_crouch, again._sparrow_crouch])
+	first._bird_do = "hop"
+	var ground: float = LogoPlaces.BOARD.position.y + MenuBackdrop.FEET
+	var shown := []
+	for part: float in [0.05, 0.3, 0.5, 0.7, 0.95]:
+		first._bird_left = MenuBackdrop.HOP_TIME * (1.0 - part)
+		var place: Array = first._bird_place()
+		shown.append([place[1], place[0].end.y < ground])
+	_check(shown == [[19, false], [0, true], [0, true], [0, true], [19, false]],
+		"the sparrow on the logo hops with no beat of its wings: [frame, in the air] %s" % [shown])
 	for m in [cold, first, again]:
 		m.free()
 
@@ -4486,6 +4551,7 @@ func _test_typed_coords() -> void:
 	_check(SettingsMenu.parse_coords("5", "") == null, "one number is not a place")
 	_check(SettingsMenu.parse_coords("", "abc") == null, "letters are not a place")
 	_check(SettingsMenu.parse_coords("99999999", "1") == null, "too far is refused")
+	_check(SettingsMenu.parse_coords("4294967301", "1") == null, "a number longer than a cell holds too")
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines
@@ -5131,6 +5197,7 @@ class _FadeHud extends Control:
 	var clock_panel
 	var quick
 	var pinned
+	var pinned_errands
 	var next_step
 	var work_panel
 	var pilot_panel

@@ -170,6 +170,8 @@ var _again_icon: TextureRect
 var _last := []
 ## The pin at the end of the name's line: the recipe chosen pinned in the corner under the state (PinnedRecipe).
 var _pin: Button
+## Before it: what the recipe chosen lacks, asked of the team or put on the player's own list of needs (Errands).
+var _need: Button
 ## The panel of the queue.
 var _queue_panel: Control
 ## The cells of jobs that fit the queue's row (see fit_width).
@@ -371,6 +373,10 @@ func _ready() -> void:
 	_pin = TabRow.icon_button(UiStyle.icon("pin"), "[pin_the_recipe]", _toggle_pin)
 	_pin.custom_minimum_size = Vector2(30, 30)
 	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_need = TabRow.icon_button(null, "", _ask_errands)
+	_need.custom_minimum_size = Vector2(30, 30)
+	_need.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(_need)
 	top.add_child(_pin)
 	_get = TabRow.icon_button(UiStyle.icon("gift"), "[get_for_free]", _get_free)
 	_get.custom_minimum_size = Vector2(30, 30)
@@ -529,7 +535,7 @@ func set_side(on: bool, w: int) -> void:
 ## The recipe's name takes what the buttons of its line leave: more, and it would widen the window past the bag's (#386).
 func fit_title() -> void:
 	var room := _title_room
-	for b: Control in [_again, _pin, _get]:
+	for b: Control in [_again, _need, _pin, _get]:
 		if b.visible:
 			room -= 6 + int(b.custom_minimum_size.x)
 	_link.fit(room, true, not _marks.visited(_named))
@@ -941,6 +947,12 @@ func choose_recipe(id: String) -> void:
 	_choose(id)
 
 
+## Lights the button that makes the chosen recipe for a moment, as if pressed (the autopilot's hand, PilotShow).
+func show_pressed() -> void:
+	UiStyle.arm(_make_one, true)
+	get_tree().create_timer(0.35).timeout.connect(func() -> void: UiStyle.arm(_make_one, false))
+
+
 func _start(n: int) -> void:
 	_ask_for(_chosen, n, _dye_chosen())
 
@@ -1023,6 +1035,28 @@ func _toggle_pin() -> void:
 		return
 	game.hud.pin_recipe("" if game.hud.pinned_recipe() == _chosen else _chosen)
 	_light_pin()
+
+
+## The button of the needs: off while the recipe lacks nothing.
+func _show_need(r: Dictionary) -> void:
+	var errands = game.get("errands")
+	_need.visible = errands != null and not closed_here.has(r.id) and not _free()
+	if not _need.visible:
+		return
+	_need.icon = UiStyle.centred(UiStyle.icon("team" if errands.team() else "log"))
+	_need.tooltip_text = "[errand_from_recipe]" if errands.team() else "[errand_from_recipe_own]"
+	_need.disabled = errands.lacks(r).is_empty()
+
+
+## Asks for all the recipe chosen lacks.
+func _ask_errands() -> void:
+	var r := Crafting.get_recipe(_chosen)
+	var wants: Array = [] if r.is_empty() else game.errands.lacks(r)
+	if wants.is_empty():
+		return
+	game.errands.ask(wants)
+	var said := wants.map(func(w: Array) -> String: return "%s ×%d" % [Lang.t(Items.title(w[0])), w[1]])
+	game.hud.toast(Lang.line("[errand_asked_team]" if game.errands.team() else "[errand_put_down]", [", ".join(said)]))
 
 
 func _light_pin() -> void:
@@ -1175,6 +1209,7 @@ func _show_vat() -> void:
 	_title.text = Lang.t(Items.title(thing)) + (Lang.f("[dyed_with_s]", [Items.title(dyed)]) if dyed != "" else "")
 	_get.visible = false
 	_pin.visible = false
+	_need.visible = false
 	_again.visible = false
 	fit_title()
 	var washes: String = Items.get_item(Items.get_item(_station.item).washes).id
@@ -1235,11 +1270,11 @@ func _show_head() -> void:
 	_fire.visible = fire
 	_fire_pair.visible = fire
 	_destroy.visible = fire and not _station.lit and not hearth and not shared
-	var burns: bool = fire and Items.get_item(_station.item).fuel_max > 0.0
+	var burns: bool = fire and Items.get_item(_station.item).fire.most > 0.0
 	_feed.visible = burns
 	if burns:
 		var left := roundi(float(_station.get("fuel", 0.0))) if _station.lit else 0
-		var room: bool = Items.get_item(_station.item).fuel_max - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
+		var room: bool = Items.get_item(_station.item).fire.most - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
 		var has := Items.fuel_in(game.workshop.stock(), _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
 		# The seconds the stone of a stove gone out warms on (Placed.stone_warmth).
@@ -1252,7 +1287,7 @@ func _show_head() -> void:
 		_fire.disabled = shared and _station.lit
 		_fire.icon = UiStyle.icon("put_out" if _station.lit else "light")
 		_fire.tooltip_text = "[put_out_the_fire]" if _station.lit else ("[light_it_charcoal]"
-			if Items.get_item(_station.item).get("hot_fuel", false) else "[light_it_a_branch_or]")
+			if Items.get_item(_station.item).get("fire", {}).get("hot", false) else "[light_it_a_branch_or]")
 
 
 ## The fire's charge along the bottom of the feed button; the fire out, what warmth its stone still holds
@@ -1323,6 +1358,7 @@ func _show_details(near: Dictionary) -> void:
 	_get.visible = _free()
 	_pin.visible = not closed_here.has(r.id)
 	_light_pin()
+	_show_need(r)
 	_show_again()
 	fit_title()
 	var needs := []
@@ -1455,7 +1491,7 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 	_batch.disabled = shop.why_not(r) != ""
 	var days: float = shop.left_days(r, {}, n)
 	var wait := StationWork.wait(game, r.at, days)
-	var burns: bool = Items.get_item(r.at).fire
+	var burns: bool = Items.get_item(r.at).fire.here
 	if Items.quick(r.at):
 		_batch.tooltip_text = Lang.f("[lay_a_slot_on_the_fire]", [wait])
 		return [[UiStyle.icon("clock"), wait, false, Lang.t("[cooks_itself_hint]")]]

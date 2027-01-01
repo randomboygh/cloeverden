@@ -1024,7 +1024,7 @@ func _test_snowman_melts() -> void:
 
 
 ## The sources of the dyes: a fire that burns down leaves ash beside it (one the rain puts
-## out leaves none), a find with `found_in` comes out only in its biomes, and each of the
+## out leaves none), a find with `found.lands` comes out only in its biomes, and each of the
 ## twelve dyes is boiled of a source that comes about in the world.
 func _test_dye_sources() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
@@ -1061,7 +1061,7 @@ func _test_dye_sources() -> void:
 	_check(Mat.RECORDS[Mat.STONE].finds.has("materials:chalk") and Mat.RECORDS[Mat.STONE].finds.has("materials:ammonite"),
 		"the stone keeps the finds of both bundles")
 	var high := Vector3i(5, w.sea_level + 1, 5)
-	_check(actions.depth(cell) >= Items.get_item("materials:ammonite").found_below and actions.depth(high) == 0
+	_check(actions.depth(cell) >= Items.get_item("materials:ammonite").found.below and actions.depth(high) == 0
 		and not actions.found_here("materials:ammonite", high) and not actions.found_here("materials:fossil_bone", high)
 		and actions.found_here("materials:fossil_bone", cell), "fossils come out only deep, never just under the grass")
 	# Finds only in what the world grew, kept by the save (WorldData.is_natural): stone a
@@ -1087,7 +1087,7 @@ func _test_dye_sources() -> void:
 	for id: String in Items.IDS:
 		var it := Items.get_item(id)
 		if it.fossil:
-			fossils += 1 if it.found_below > 0 and Mat.RECORDS[Mat.STONE].finds.has(id) and Items.category(id) == "decor" else -100
+			fossils += 1 if it.found.below > 0 and Mat.RECORDS[Mat.STONE].finds.has(id) and Items.category(id) == "decor" else -100
 	_check(fossils >= 3, "the fossils (a shell, a bone, a leaf) are dug deep in stone and set down as decor")
 	_check(Content.records("guide").any(func(r: Dictionary) -> bool: return r.opens == "fossil"),
 		"the first fossil opens an article of the knowledge book")
@@ -1121,7 +1121,7 @@ func _test_shellfish() -> void:
 		var got := Shellfish.at(w, 21, 1, 10, day)
 		days += 1 if got == "animals:mussel" else 0
 		other = other or (got != "" and got != "animals:mussel")
-	var chance: float = Items.get_item("animals:mussel").burrows
+	var chance: float = Items.get_item("animals:mussel").burrows.share
 	_check(not other and days > 1000 * chance * 0.3 and days < 1000 * chance * 2.5,
 		"by a lake a pearl mussel breathes there now and then, never a sea clam: %d days of 1000" % days)
 	var clock := Clock.new()
@@ -1179,10 +1179,10 @@ func _test_message_bottle() -> void:
 	who.inventory.add("resources:message_bottle", 1)
 	# A sheet of notes now and then comes in the note's place (below): not this time.
 	var bottle := Items.get_item("resources:message_bottle")
-	var chance: float = bottle.opens_or_chance
-	bottle.opens_or_chance = 0.0
+	var chance: float = bottle.opens.other_chance
+	bottle.opens.other_chance = 0.0
 	_check(Treasure.open(who, 0, w, null, null), "a bottle opens")
-	bottle.opens_or_chance = chance
+	bottle.opens.other_chance = chance
 	var note := -1
 	var map := -1
 	for i in who.inventory.slots.size():
@@ -1243,13 +1243,13 @@ func _test_message_bottle() -> void:
 	w.buried.clear()
 	Treasure.from_saved(w, saved + [["x", 1, "y"], [1, 2]])
 	_check(w.buried == {Vector2i(7, 9): "resources:treasure_box"}, "the chests buried are saved with the world, junk left out")
-	# By the bottle's `opens_or_chance` a sheet of notes with a number comes in the note's place.
+	# By the bottle's `opens.other_chance` a sheet of notes with a number comes in the note's place.
 	var reader := Who.new()
 	reader.position = who.position
-	bottle.opens_or_chance = 1.0
+	bottle.opens.other_chance = 1.0
 	reader.inventory.add("resources:message_bottle", 1)
 	Treasure.open(reader, 0, w, null, null)
-	bottle.opens_or_chance = chance
+	bottle.opens.other_chance = chance
 	var sheet := -1
 	for i in reader.inventory.slots.size():
 		var s = reader.inventory.slots[i]

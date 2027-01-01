@@ -87,7 +87,7 @@ signal listen(melody: Dictionary, from_step: int)
 signal hush
 
 ## The instrument in the hand (`pipe`, `gusli`, `drum`), its keys (semitones over C4, its
-## `note_lowest`, `note_highest`) and its picture by track.
+## `instrument.lowest`, `instrument.highest`) and its picture by track.
 var instrument := "pipe"
 var lowest := Melody.LOWEST_SEMI
 var highest := Melody.HIGHEST_SEMI
@@ -672,7 +672,7 @@ func _editor_page() -> Control:
 	var page := Kit.column(GAP)
 	# The field a melody's text is pasted into when the clipboard cannot be read.
 	_paste_row = Kit.row(4)
-	_paste_field = Kit.field("[melody_paste_here]")
+	_paste_field = Kit.field("[melody_paste_here]", 0.0, MelodyAbc.TEXT_MOST)
 	_paste_field.text_changed.connect(_paste_typed)
 	_paste_row.add_child(_paste_field)
 	_paste_row.add_child(Kit.icon_button("close", "[close]", _close_paste, Kit.FIELD_H))

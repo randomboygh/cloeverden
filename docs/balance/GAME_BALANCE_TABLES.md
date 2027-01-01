@@ -611,11 +611,15 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 
 | Food | Satiety | Heals | Quenches | Weight | Spoils, days | A day | Satiety a kg |
 |---|---|---|---|---|---|---|---|
+| Fish pie | 60 | 6 | 0 | 0.40 | 6.0 | 1.0 | 150 |
 | Roast with truffle | 58 | 9 | 0 | 0.40 | 5.0 | 1.0 | 145 |
 | Cheese flatbread | 52 | 5 | 0 | 0.35 | 4.0 | 1.2 | 149 |
+| Mushroom pie | 50 | 5 | 0 | 0.40 | 6.0 | 1.2 | 125 |
 | Goose with apples | 48 | 8 | 0 | 0.50 | 4.0 | 1.2 | 96 |
+| Apple pie | 48 | 5 | 0 | 0.40 | 6.0 | 1.2 | 120 |
 | Mushroom omelette | 45 | 6 | 0 | 0.35 | 2.0 | 1.3 | 129 |
 | Pancakes | 44 | 5 | 0 | 0.35 | 3.0 | 1.4 | 126 |
+| Berry pie | 44 | 6 | 0 | 0.40 | 6.0 | 1.4 | 110 |
 | Meat stew | 42 | 6 | 10 | 0.50 | 2.0 | 1.4 | 84 |
 | Syrniki | 41 | 6 | 0 | 0.30 | 3.0 | 1.5 | 137 |
 | Flatbread with roe | 36 | 6 | 0 | 0.25 | 6.0 | 1.7 | 144 |

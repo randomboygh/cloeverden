@@ -1,10 +1,10 @@
 extends RefCounted
 ## Music (decision 210, queue 2в item 2): a player with an instrument in the hand (an item
-## with `instrument`, content_schema.gd) plays its keys live (`note`) or one of their
+## with `instrument`, items_schema.gd) plays its keys live (`note`) or one of their
 ## melodies (`play`, Melody), and everyone within HEARD cells hears it (PlayerLink tells
 ## them: Protocol.MUSIC, MUSIC_NOTE, MUSIC_STOP). Someone near with an instrument joins
 ## (`join`): they play the same melody from where it is now, on their instrument's own
-## track when it has one, else the tune. The figure plays its item's `play_anim` standing (a
+## track when it has one, else the tune. The figure plays its item's `instrument.anim` standing (a
 ## gesture, Gestures.of). While music plays by a burning fire, stamina comes back FIRE_REST
 ## times faster at rest for those within FIRE_NEAR of it (`step`, Character.music_rest).
 ## A player keeps up to Melody.MOST_MELODIES melodies (Character.melodies, a part of the
@@ -128,7 +128,7 @@ static func instrument_of(who) -> Dictionary:
 	if id == "" or not Items.has(id):
 		return {}
 	var item := Items.get_item(id)
-	return item if item.get("note_sound", "") != "" else {}
+	return item if item.get("instrument", {}).get("sound", "") != "" else {}
 
 
 ## `who` writes melody `m` into their place `slot`, or as a new one past the last (up to
@@ -206,7 +206,7 @@ func join_box(who, at: Vector3, m: Dictionary, since: float) -> bool:
 
 ## The track of melody `m` instrument `item` plays along by: its own if the melody has one, else the tune.
 static func _part_of(item: Dictionary, m: Dictionary) -> String:
-	return item.instrument if not m.tracks.get(item.instrument, []).is_empty() else "main"
+	return item.instrument.kind if not m.tracks.get(item.instrument.kind, []).is_empty() else "main"
 
 
 ## `who` stops their melody. False when none was playing.
@@ -220,7 +220,7 @@ func stop(who) -> bool:
 
 
 ## `who` holds a live key of semitone `semi` above C4 (`on`) or lets it go, at `now`: heard
-## by those near (`noted`). Within the instrument's keys (`note_lowest`..`note_highest`), at
+## by those near (`noted`). Within the instrument's keys (`instrument.lowest`..`instrument.highest`), at
 ## most NOTES_A_SECOND keys struck a second and MOST_KEYS held at once, none while playing
 ## along with another's melody; a key let go only when held. False otherwise.
 func note(who, semi: int, on: bool, now: float) -> bool:
@@ -235,8 +235,8 @@ func note(who, semi: int, on: bool, now: float) -> bool:
 	var item := instrument_of(who)
 	if item.is_empty() or who.is_dead() or keys.size() >= MOST_KEYS or keys.has(semi):
 		return false
-	var low := maxi(int(item.get("note_lowest", Melody.LOWEST_SEMI)), Melody.LOWEST_SEMI)
-	var high := mini(int(item.get("note_highest", Melody.HIGHEST_SEMI)), Melody.HIGHEST_SEMI)
+	var low := maxi(int(item.get("instrument", {}).get("lowest", Melody.LOWEST_SEMI)), Melody.LOWEST_SEMI)
+	var high := mini(int(item.get("instrument", {}).get("highest", Melody.HIGHEST_SEMI)), Melody.HIGHEST_SEMI)
 	# Playing along with another's melody, the keys wait for its end (or a stop).
 	if semi < low or semi > high or int(playing.get(who.id, {}).get("lead", 0)) != 0:
 		return false
@@ -249,7 +249,7 @@ func note(who, semi: int, on: bool, now: float) -> bool:
 	_notes[who.id] = times
 	keys[semi] = true
 	_keys[who.id] = keys
-	who.gesture = item.play_anim
+	who.gesture = item.instrument.anim
 	who.gesture_until = now + LIVE_POSE
 	noted.emit(who.id, item.id, semi, true)
 	return true
@@ -328,10 +328,10 @@ func _start(who, item: Dictionary, m: Dictionary, part: String, since: float, le
 	started.emit(who.id, show)
 
 
-## The figure plays its instrument's `play_anim` while it stands (a gesture: moving stops it,
+## The figure plays its instrument's `instrument.anim` while it stands (a gesture: moving stops it,
 ## Gestures.now_of; it starts again once still), or stops it.
 static func _pose(who, on: bool) -> void:
-	var anim: String = Items.get_item(who.held()).get("play_anim", "") if who.held() != "" and Items.has(who.held()) else ""
+	var anim: String = Items.get_item(who.held()).get("instrument", {}).get("anim", "") if who.held() != "" and Items.has(who.held()) else ""
 	if on and anim != "" and not who.moving():
 		who.gesture = anim
 		who.gesture_until = INF

@@ -1,5 +1,5 @@
 # The ready blueprints (decision 231), written by tools/art/blueprints/make_blueprints.py: do not edit by hand.
-# Fields: content_schema.gd «blueprints». Layers bottom up, rows north to south, letters west to east; ' ' leaves
+# Fields: blueprints_schema.gd. Layers bottom up, rows north to south, letters west to east; ' ' leaves
 # the cell as it is, '.' must be empty; a legend entry is "<part or id> [ramp|upper|stairs|hip|notch n|e|s|w] [down]".
 - id: hut
   title: "[core.blueprints.hut]"

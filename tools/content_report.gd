@@ -6,7 +6,7 @@ extends SceneTree
 ## docs/generated/content-index.md is the register of every record: its kind, category,
 ## description, the bundle that has it and what replaced or patched it, the era of an item
 ## and a recipe, how many records it names and how many name it (by the reference fields
-## and their links, see Content.RELATIONS), and what the checks say of it.
+## and their links, see ContentLinks.RELATIONS), and what the checks say of it.
 ## docs/generated/content-graph.md is the content graph (ContentGraph): the start, the items
 ## by depth, where each comes from and where it goes, the shared resources, what the hands
 ## and each tool get out of the world, the stations, the chain of each thing made, the map
@@ -18,6 +18,7 @@ extends SceneTree
 ## run it without arguments after changing the data.
 
 const Content := preload("res://src/shared/content/content.gd")
+const ContentNames := preload("res://src/shared/content/content_names.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -85,6 +86,8 @@ const CHECK_TEXT := {
 ## The graph of the full set, and the problems of the loader and the registries in it.
 var graph: ContentGraph
 var loader_errors: PackedStringArray = []
+## The names against the rules (ContentNames).
+var names_said: PackedStringArray = []
 
 
 func _init() -> void:
@@ -92,6 +95,7 @@ func _init() -> void:
 	Content.strict = true
 	Mods.rescan()
 	graph = ContentGraph.new()
+	names_said = ContentNames.warnings()
 	loader_errors = Content.problems + Crafting.check() + Starts.check() + Eras.check()
 	var wanted := {INDEX: _index(), GRAPH: _graph(), RECIPES: _recipes(), CHECKS: _checks()}
 	for path: String in wanted:
@@ -208,7 +212,7 @@ func _status(kind: String, id: String) -> String:
 		return Array(lines).filter(func(p: String) -> bool:
 			return ("`%s`" % id) in p or (" %s." % id) in p or (" %s:" % id) in p).size()
 	var errors: int = said.call(loader_errors)
-	var warnings: int = said.call(Content.warnings)
+	var warnings: int = said.call(names_said)
 	for f: Dictionary in graph.findings:
 		if f.keys.has("%s/%s" % [kind, id]):
 			if ContentGraph.CHECKS[f.check]:
@@ -451,7 +455,7 @@ func _stations() -> Array:
 ## mended at it, it stands in for other stations, it is set down with a tool.
 func _flags(item: Dictionary) -> Array:
 	var out := []
-	if item.fire:
+	if item.fire.here:
 		out.append("burns: put out and lit with fuel")
 	if item.repairs:
 		out.append("tools are mended here")
@@ -757,7 +761,7 @@ func _checks() -> String:
 		var t: Array = CHECK_TEXT[check]
 		out.append("| %s | %s | %d | %s | %s |" % [t[0], "error" if ContentGraph.CHECKS[check] else "warning",
 			found.get(check, []).size(), t[1], t[2]])
-	out.append("| Names | warning | %d | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |" % Content.warnings.size())
+	out.append("| Names | warning | %d | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |" % names_said.size())
 	out += ["", "## Found", ""]
 	var any := false
 	if not loader_errors.is_empty():
@@ -774,10 +778,10 @@ func _checks() -> String:
 		for f: Dictionary in found[check]:
 			out.append("- " + _finding(f))
 		out.append("")
-	if not Content.warnings.is_empty():
+	if not names_said.is_empty():
 		any = true
-		out += ["### Names (%d)" % Content.warnings.size(), ""]
-		for w: String in Content.warnings:
+		out += ["### Names (%d)" % names_said.size(), ""]
+		for w: String in names_said:
 			out.append("- " + _cell(w))
 		out.append("")
 	if not any:

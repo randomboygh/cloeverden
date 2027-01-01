@@ -18,7 +18,7 @@ const ROWS := 15
 const LOWEST_ROW := -7
 const HIGHEST_ROW := 21
 ## The keys played live, in semitones above C4 (the black keys too): C3 to C7, an
-## instrument may keep to fewer (its `note_lowest`, `note_highest`).
+## instrument may keep to fewer (its `instrument.lowest`, `instrument.highest`).
 const LOWEST_SEMI := -12
 const HIGHEST_SEMI := 36
 ## The semitones of the white keys above an octave's C.
@@ -125,7 +125,7 @@ static func clean(m: Variant) -> Variant:
 		return null
 	var steps := clampi(int(m.get("steps", 0)) if m.get("steps") is int or m.get("steps") is float else 0, 1, MOST_STEPS)
 	var beat_v: Variant = m.get("beat", 0.25)
-	var beat := clampf(float(beat_v) if (beat_v is float or beat_v is int) else 0.25, FASTEST, SLOWEST)
+	var beat := clampf(float(beat_v) if (beat_v is float or beat_v is int) and is_finite(beat_v) else 0.25, FASTEST, SLOWEST)
 	var title_v: Variant = m.get("title", "")
 	var title: String = (title_v as String) if title_v is String else ""
 	# A preset's name is its translation key (Music.presets), kept whole; a typed one is cut.

@@ -10,8 +10,8 @@ static var BUNDLES: Array = _all_on_disk()
 static var loaded: Array = []
 static var dropped := {}
 ## Everything under content/, read once per run (refresh reads it again): bundle ->
-## {"mod", "info" (its manifest), "records" (kind -> raw records), "owns", "hard", "soft",
-## "patches", "replaces" (sets of "kind/id"), "requires", "wants" (bundle ids)}, mod -> its mod.yaml,
+## {"mod", "info" (its manifest), "records" (kind -> raw records), "owns", "hard", "must" (of the hard
+## ones those a record other than a recipe names), "soft", "patches", "replaces" (sets of "kind/id"), "requires", "wants" (bundle ids)}, mod -> its mod.yaml,
 ## the bundles in their order (core first, then by name), who owns which record, and
 ## the problems found reading each bundle.
 static var _universe := {}
@@ -111,7 +111,7 @@ static func _manifest(path: String, schema: Dictionary, mod: String, file: Strin
 		if d != null:
 			problems.append("%s: expected a mapping" % file)
 		return {}
-	if schema == MOD_SCHEMA and d.get("id") != mod:
+	if schema == MOD_SCHEMA and not (d.get("id") is String and d.id == mod):
 		problems.append("%s: id must be `%s`" % [file, mod])
 	var out: Dictionary = d.duplicate()
 	_check_fields(out, schema, unwritten_in(schema), mod, file, "mod" if schema == MOD_SCHEMA else "bundle")
@@ -153,10 +153,13 @@ static func _scan() -> void:
 			if mod_info.is_empty():
 				problems.append("%s/mod.yaml: cannot read the mod" % mod)
 			bi["mod"] = mod
-			var u := {"mod": mod, "info": bi, "records": {}, "owns": {}, "hard": {}, "soft": {}, "patches": {}, "replaces": {},
+			var u := {"mod": mod, "info": bi, "records": {}, "owns": {}, "hard": {}, "must": {}, "soft": {}, "patches": {}, "replaces": {},
 				"requires": _named(bi.get("requires", []), mod), "wants": _named(bi.get("wants", []), mod)}
 			# One listing of the bundle's data/ instead of asking for a file of every kind.
 			var present := files_at("%s/%s/data" % [ROOT, b])
+			for f in present:
+				if f.get_extension() == "yaml" and not SCHEMAS.has(f.get_basename()):
+					problems.append("%s/data/%s: no such kind of records" % [b, f])
 			for kind in SCHEMAS:
 				if not ("%s.yaml" % kind) in present:
 					u.records[kind] = []
@@ -175,7 +178,10 @@ static func _scan() -> void:
 							_owners[key] = []
 						_owners[key].append(b)
 					for ref in _refs_of(r, kind, mod):
-						(u.soft if ref[2] else u.hard)["%s/%s" % [ref[0], ref[1]]] = true
+						var named_key := "%s/%s" % [ref[0], ref[1]]
+						(u.soft if ref[2] else u.hard)[named_key] = true
+						if not ref[2] and kind != "recipes":
+							u.must[named_key] = true
 			_universe[b] = u
 			_order.append(b)
 			_scan_problems[b] = problems
@@ -220,11 +226,24 @@ static func _read_records(bundle: String, mod: String, kind: String) -> Array:
 		if seen.has(id):
 			problems.append("%s: `%s`: duplicate id" % [file, id])
 			continue
+		var flag := _bad_flag(r)
+		if flag != "":
+			# What the record was meant to be is not known: read wrong, it would take another's place.
+			problems.append("%s: `%s`.%s: expected true or false; the record is left out" % [file, id, flag])
+			continue
 		seen[id] = true
 		var rec: Dictionary = r.duplicate()
 		rec.id = id
-		out.append(rec)
+		out.append(grouped(rec, kind))
 	return out
+
+
+## Which of the marks `patch` and `replaces` raw record `r` has as something other than a bool, "" when none.
+static func _bad_flag(r: Dictionary) -> String:
+	for flag in ["patch", "replaces"]:
+		if r.has(flag) and not r[flag] is bool:
+			return flag
+	return ""
 
 
 ## The references of raw record `r` of `kind`: [kind, qualified id, soft] each.
@@ -232,6 +251,13 @@ static func _refs_of(r: Dictionary, kind: String, mod: String) -> Array:
 	var out := []
 	for ref: Array in refs(kind):
 		var field: String = ref[0].get_slice(".", 0)
+		var sub: String = ref[0].get_slice(".", 1) if "." in ref[0] else ""
+		if sub != "" and r.get(field) is Dictionary:
+			for key in [sub, sub + "+"]:
+				if r[field].has(key):
+					for id: String in named({field: {sub: r[field][key]}}, ref[0]):
+						out.append([target(ref[1]), qualify(id, mod), ref[1].get("soft", false)])
+			continue
 		for key in [field, field + "+"]:
 			if r.has(key):
 				for id: String in named({field: r[key]}, ref[0]):
@@ -247,6 +273,11 @@ static func _qualified(r: Dictionary, kind: String, mod: String) -> Dictionary:
 	for ref: Array in refs(kind):
 		var field: String = ref[0].get_slice(".", 0)
 		var sub: String = ref[0].get_slice(".", 1) if "." in ref[0] else ""
+		if sub != "" and out.get(field) is Dictionary:
+			for key in [sub, sub + "+"]:
+				if out[field].has(key):
+					out[field][key] = _qualify_all(out[field][key], "", mod)
+			continue
 		for key in [field, field + "+"]:
 			if out.has(key):
 				out[key] = _qualify_all(out[key], sub, mod)
@@ -276,20 +307,26 @@ static func _qualify_all(v: Variant, sub: String, mod: String) -> Variant:
 ## "dropped": bundle -> the bundle it needs}. A bundle is dropped when a hard field of
 ## its records names a record no bundle of the set has (while some bundle under content/
 ## does: a record nobody has is a mistake reported by the load), or when something it
-## `requires` is not in the set; what depended on it goes with it. `report` adds the
+## `requires` is not in the set; what depended on it goes with it. A bundle of `owned` (those
+## a world was saved with) is not left out for its recipes: a recipe written later may need
+## what the world never got, and then that recipe alone is left out as the set loads
+## (Content.unmade), not the things of the bundle the world is full of. `report` adds the
 ## problems found (an unknown requirement, a circle) to `problems`.
-static func resolve(set: Array, report := false) -> Dictionary:
+static func resolve(set: Array, owned: Array = [], report := false) -> Dictionary:
 	universe()
 	var kept := {}
 	for b in set:
 		if _universe.has(b):
 			kept[b] = true
+	var theirs := {}
+	for b in owned:
+		theirs[b] = true
 	var out_dropped := {}
 	var changed := true
 	while changed:
 		changed = false
 		for b in kept.keys():
-			var need := _missing(b, kept)
+			var need := _missing(b, kept, theirs.has(b))
 			if need != "":
 				kept.erase(b)
 				out_dropped[b] = need
@@ -335,10 +372,11 @@ static func resolve(set: Array, report := false) -> Dictionary:
 
 
 ## What `b` needs that `kept` lacks: the first owner of a hard reference's record when
-## none of its owners is kept, a requirement that is not kept, or "".
-static func _missing(b: String, kept: Dictionary) -> String:
+## none of its owners is kept, a requirement that is not kept, or "". With `owned` the
+## references of its recipes do not count (see resolve).
+static func _missing(b: String, kept: Dictionary, owned := false) -> String:
 	var u: Dictionary = _universe[b]
-	for key in u.hard:
+	for key in (u.must if owned else u.hard):
 		var owners: Array = _owners.get(key, [])
 		if owners.is_empty() or u.owns.has(key):
 			continue

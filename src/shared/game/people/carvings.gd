@@ -1,6 +1,6 @@
 extends RefCounted
 ## What is cut on a carved pole (an item with `carvings`, backlog 2ad item 5; the user's picks 2026-12-29 1Б 2А 3Б 4А): one
-## to `carved_most` heads of beasts one over another, painted or bare wood, picked at any time and for nothing in the pole's
+## to `carvings.most` heads of beasts one over another, painted or bare wood, picked at any time and for nothing in the pole's
 ## window (PoleWindow, Placed.carve). Kept as the placed thing's text (a slot's text in the bag), as a sign keeps its words:
 ## the beasts from the lowest up, joined by commas, then PLAIN for bare wood ("bear,owl|plain"). "" is a pole as it is made:
 ## its first beasts, painted.
@@ -18,7 +18,7 @@ const FOOT := 2
 
 ## The beasts item `item` is carved with, to pick from; empty for one that is no carved pole.
 static func beasts(item: String) -> Array:
-	return Items.get_item(item).get("carvings", [])
+	return Items.get_item(item).get("carvings", {}).get("list", [])
 
 
 ## A carved pole, or a stone statue (Statues): what is cut on it is picked at a tap.
@@ -28,7 +28,7 @@ static func is_carved(item: String) -> bool:
 
 ## The name of beast `beast` of pole `item`: a key.
 static func title(item: String, beast: String) -> String:
-	var titles: Array = Items.get_item(item).get("carving_titles", [])
+	var titles: Array = Items.get_item(item).get("carvings", {}).get("titles", [])
 	var i := beasts(item).find(beast)
 	return titles[i] if i >= 0 and i < titles.size() else beast
 
@@ -36,7 +36,7 @@ static func title(item: String, beast: String) -> String:
 ## Text `text` of pole `item` read: {"beasts": from the lowest up, one at least, "painted"}.
 static func read(item: String, text: String) -> Dictionary:
 	var known := beasts(item)
-	var most := int(Items.get_item(item).get("carved_most", 3))
+	var most := int(Items.get_item(item).get("carvings", {}).get("most", 3))
 	var out: Array[String] = []
 	for word in text.left(MOST_TEXT).trim_suffix(PLAIN).split(",", false):
 		if word in known and out.size() < most:
