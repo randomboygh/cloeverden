@@ -1,7 +1,7 @@
 extends RefCounted
 ## The way the player walked lately (backlog 2к item 2): the columns they passed through in the last KEEP seconds
 ## of play, of which the maps draw the last minute as a dotted line, or, with a compass in the bag, as much as it
-## keeps (its `compass_trail`) as a thin line, fading with age (Minimap.draw_trail), so that the way home can be
+## keeps (its `compass.trail`) as a thin line, fading with age (Minimap.draw_trail), so that the way home can be
 ## walked back. A point is taken every STEP cells; a point in line with the two before it
 ## moves the last one on instead of adding one (a straight walk is a single piece of line). A jump farther than
 ## JUMP cells (a respawn, a move by the playtest page) starts a new piece. Kept in the player's save

@@ -53,6 +53,4 @@
   furniture: true
   wall: true
   category: decor
-  mirror: [2, 5, 12, 12]
-  mirror_round: true
-  mirror_tint: "#8d89ac"
+  mirror: {frame: [2, 5, 12, 12], round: true, tint: "#8d89ac"}

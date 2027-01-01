@@ -1028,7 +1028,7 @@ func takes_laden(id: String, inside: Variant) -> bool:
 static func _has_hull(id: String, inside: Variant) -> bool:
 	if not inside is Dictionary:
 		return false
-	if int(Items.get_item(id).get("cargo", 0)) > 0:
+	if int(Items.get_item(id).get("cargo", {}).get("places", 0)) > 0:
 		return true
 	return inside.get("slots", []).any(func(s: Variant) -> bool: return s != null and _has_hull(s[0], held(s)))
 
@@ -1138,7 +1138,7 @@ static func room_of(id: String) -> int:
 	if n > 0:
 		return n
 	var it := Items.get_item(id)
-	return maxi(maxi(int(it.get("storage", 0)), int(it.get("cargo", 0))), maxi(int(it.get("pack_slots", 0)), int(it.get("quiver_slots", 0))))
+	return maxi(maxi(int(it.get("storage", 0)), int(it.get("cargo", {}).get("places", 0))), maxi(int(it.get("pack_slots", 0)), int(it.get("quiver_slots", 0))))
 
 
 ## The bag or chest lying in slot `k` opened as a bag of its own, its slots filled from

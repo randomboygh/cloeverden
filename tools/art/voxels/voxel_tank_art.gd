@@ -2,7 +2,7 @@ extends RefCounted
 ## Voxel models of the aquariums ("Tools", the "Aquariums" bundle): a tank on a cabinet, a bowl on a turned foot, a large
 ## tank in a bronze frame. Called by `VoxelArt.prop`; one cell is 8 voxels, the front to the south (z grows to the viewer).
 ## The glass itself is not drawn, only a glint, the water's line and the bowl's rim: a pane's pattern (VoxelModel.glass)
-## would cover the fish (src/client/game/aquariums.gd puts them inside; their room is the item's `tank_room`). The water is
+## would cover the fish (src/client/game/aquariums.gd puts them inside; their room is the item's `tank.room`). The water is
 ## the back of the tank, and that is thick, else the sand, seen from above, would take half of the picture.
 
 const VoxelModel := preload("res://src/client/view/models/voxel_model.gd")

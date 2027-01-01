@@ -49,7 +49,7 @@ func plan_things() -> Array:
 static func _put(out: Array, id: String, cell: Vector3i, turn: int, more := {}, lit := true) -> void:
 	if not Items.has(id):
 		return
-	var most: float = Items.get_item(id).get("fuel_max", 0.0)
+	var most: float = Items.get_item(id).get("fire", {}).get("most", 0.0)
 	var fuel := -1.0
 	if most > 0.0:
 		fuel = most if lit else 0.0

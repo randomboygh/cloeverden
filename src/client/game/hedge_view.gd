@@ -135,7 +135,7 @@ func _step(till: int) -> bool:
 	while not _left.is_empty():
 		var e: Dictionary = _left.pop_back()
 		var s := HedgeModel.spec(game.placed, e, _day)
-		var petal: Variant = Items.get_item(e.item).get("hedge_flower")
+		var petal: Variant = Items.get_item(e.item).get("hedge", {}).get("flower")
 		HedgeModel.lay(_job, s, e.cell, _bloom > 0 and petal is Color)
 		if _bloom > 0 and petal is Color and s.stage == 2:
 			_flowers[e.cell] = [s, petal]

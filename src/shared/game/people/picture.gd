@@ -1,6 +1,6 @@
 extends RefCounted
 ## A painting's picture (backlog 2в item 10, decision 210): the grid of points a canvas (an item
-## with `canvas_width` and `canvas_height` in points, a point a voxel of its model, a pixel of the world)
+## with `canvas.width` and `canvas.height` in points, a point a voxel of its model, a pixel of the world)
 ## is painted with, kept as the placed thing's text (Placed `text`, a slot's text in the bag) the
 ## way a sign keeps its words. A point is bare canvas or a shade of a dye (an item with `dye`:
 ## light, middle, dark): the colours a painter has are the dyes' shades, three to a dye, in the
@@ -11,7 +11,7 @@ extends RefCounted
 ## in the list + its shade (0 light, 1 middle, 2 dark). So at most MOST_DYES dyes a picture.
 ## A picture of the photo mode (PhotoPrint) has colours of its own in place of dyes: a "#" and three
 ## colours of six hex digits each, light, middle and dark of nothing, up to PHOTO_INKS such threes.
-## Then, for a frame other than the first of the canvas's `canvas_frames`, a ";" and its digit.
+## Then, for a frame other than the first of the canvas's `canvas.frames`, a ";" and its digit.
 ##
 ## A mosaic tile of the floor (`mosaic`, a canvas too) is laid of pebbles instead (items with `pebbles`, a point a
 ## pebble): their ids stand for the dyes' and the shade is always the middle one, as no two pebbles of a stone are
@@ -33,17 +33,17 @@ const INK_LETTERS := 19
 const MORTAR: Array[Color] = [Color("#a19c90"), Color("#979286"), Color("#8d887c")]
 
 
-## The points across and down of canvas `item` (its `canvas_width`, `canvas_height`), ZERO for
+## The points across and down of canvas `item` (its `canvas.width`, `canvas.height`), ZERO for
 ## an item that is none.
 static func size_of(item: String) -> Vector2i:
 	var rec := Items.get_item(item)
-	var size := Vector2i(int(rec.get("canvas_width", 0)), int(rec.get("canvas_height", 0)))
+	var size := Vector2i(int(rec.get("canvas", {}).get("width", 0)), int(rec.get("canvas", {}).get("height", 0)))
 	return size if size.x > 0 and size.y > 0 else Vector2i.ZERO
 
 
-## The voxel level of canvas `item`'s model its picture's bottom row stands at (`canvas_at`).
+## The voxel level of canvas `item`'s model its picture's bottom row stands at (`canvas.at`).
 static func bottom_of(item: String) -> int:
-	return int(Items.get_item(item).get("canvas_at", 0))
+	return int(Items.get_item(item).get("canvas", {}).get("at", 0))
 
 
 ## Whether item `item` is a canvas to paint on.
@@ -61,10 +61,10 @@ static func is_paint(id: String, item := "") -> bool:
 	return Items.is_pebbles(id) if is_mosaic(item) else Items.is_dye(id)
 
 
-## The pictures a mosaic tile may be laid with at a tap (its `canvas_patterns`), made safe.
+## The pictures a mosaic tile may be laid with at a tap (its `canvas.patterns`), made safe.
 static func patterns_of(item: String) -> Array[String]:
 	var out: Array[String] = []
-	for text: String in Items.get_item(item).get("canvas_patterns", []):
+	for text: String in Items.get_item(item).get("canvas", {}).get("patterns", []):
 		out.append(clean(item, text))
 	return out
 
@@ -152,17 +152,17 @@ static func lies(item: String) -> bool:
 	return is_canvas(item) and not rec.get("wall", false) and not rec.get("banner", false)
 
 
-## The colour of the fringe at the short ends of a canvas lying on the floor (its `canvas_fringe`),
+## The colour of the fringe at the short ends of a canvas lying on the floor (its `canvas.fringe`),
 ## transparent for none.
 static func fringe_of(item: String) -> Color:
-	var c = Items.get_item(item).get("canvas_fringe")
+	var c = Items.get_item(item).get("canvas", {}).get("fringe")
 	return c if c is Color else Color(0, 0, 0, 0)
 
 
-## The colours canvas `item`'s frame may be chosen in (its `canvas_frames`; one dark wood if none).
+## The colours canvas `item`'s frame may be chosen in (its `canvas.frames`; one dark wood if none).
 static func frames_of(item: String) -> Array[Color]:
 	var out: Array[Color] = []
-	for c in Items.get_item(item).get("canvas_frames", []):
+	for c in Items.get_item(item).get("canvas", {}).get("frames", []):
 		out.append(Color(c))
 	if out.is_empty():
 		out.append(Color("#5c3820"))
@@ -177,7 +177,7 @@ static func frame_colour(item: String, frame: int) -> Color:
 
 ## Text `text` of canvas `item` read: {"size": its points, "dyes": the dyes named,
 ## "points": PackedByteArray, a byte a point row by row, 0 bare, else 1 + 3 × dye + shade,
-## "frame": the frame's place in its `canvas_frames`}. What does not read (a short text, an
+## "frame": the frame's place in its `canvas.frames`}. What does not read (a short text, an
 ## unknown letter, a frame it has not) is bare, the first frame.
 static func read(item: String, text: String) -> Dictionary:
 	var size := size_of(item)
@@ -253,17 +253,17 @@ static func clean(item: String, text: String) -> String:
 	return ";" if out == "" and is_rug(item) else out
 
 
-## Whether canvas `item` is a woven rug (a `canvas_fringe`; on the floor or hung on a wall): its
+## Whether canvas `item` is a woven rug (a `canvas.fringe`; on the floor or hung on a wall): its
 ## bare picture is ";", a text with no ";" is a rug's from before it was a canvas (clean).
 static func is_rug(item: String) -> bool:
 	return is_canvas(item) and fringe_of(item).a > 0.0
 
 
 ## The picture of a rug from before rugs were woven to a pattern (clean), with text `old`
-## ("" or the dye it was dyed with): the pattern it is made with (`canvas_picture`), the pattern's
+## ("" or the dye it was dyed with): the pattern it is made with (`canvas.picture`), the pattern's
 ## first dye that dye.
 static func _rewoven(item: String, old: String) -> String:
-	var made := str(Items.get_item(item).get("canvas_picture", ""))
+	var made := str(Items.get_item(item).get("canvas", {}).get("picture", ""))
 	if not made.contains(";"):
 		return ";"
 	var r := read(item, made)
@@ -274,10 +274,10 @@ static func _rewoven(item: String, old: String) -> String:
 	return clean(item, write(dyes, r.points, r.frame))
 
 
-## The picture canvas `item` comes painted with from the workbench (its `canvas_picture`, made
+## The picture canvas `item` comes painted with from the workbench (its `canvas.picture`, made
 ## safe; user 2026-12-16), "" for a bare one.
 static func made(item: String) -> String:
-	return clean(item, str(Items.get_item(item).get("canvas_picture", "")))
+	return clean(item, str(Items.get_item(item).get("canvas", {}).get("picture", "")))
 
 
 ## The dyes picture text `text` of canvas `item` paints with (each once).

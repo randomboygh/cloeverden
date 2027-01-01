@@ -1,5 +1,5 @@
 # The dishes a pot over the fire makes of any products (Dishes, decision 401; docs/systems/crafting/own-dish.md). Which one
-# comes of a pot is told by `pot_has` and `pot_tastes`, the first by `pot_rank`; how filling a bowl is and what it gives follows
+# comes of a pot is told by `meal.has` and `meal.tastes`, the first by `meal.rank`; how filling a bowl is and what it gives follows
 # from the products in it (their `pot`, the numbers in content/core/data/pot_kinds.yaml), on top of its own `warms` and
 # `drink`. `food` is that of a bowl nobody knows the products of. Keeps two days, as the stews do.
 - id: pot_odd
@@ -18,12 +18,7 @@
   model: pot_odd
   icon: pot_odd
   anim: eat
-  pot_dish: true
-  pot_tastes: [sweet, savory]
-  pot_rank: 10
-  pot_share: 0.6
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, tastes: [sweet, savory], rank: 10, share: 0.6, at: core:campfire, water: waterskin_full}
 - id: pot_mixed
   title: "[tools.items.pot_mixed]"
   description: "[tools.items.pot_mixed.about]"
@@ -40,11 +35,7 @@
   model: pot_mixed
   icon: pot_mixed
   anim: eat
-  pot_dish: true
-  pot_has: [core:meat, core:fish]
-  pot_rank: 20
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:meat, core:fish], rank: 20, at: core:campfire, water: waterskin_full}
 - id: pot_roast
   title: "[tools.items.pot_roast]"
   description: "[tools.items.pot_roast.about]"
@@ -61,11 +52,7 @@
   model: pot_roast
   icon: pot_roast
   anim: eat
-  pot_dish: true
-  pot_has: [core:meat]
-  pot_rank: 30
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:meat], rank: 30, at: core:campfire, water: waterskin_full}
 - id: pot_fish
   title: "[tools.items.pot_fish]"
   description: "[tools.items.pot_fish.about]"
@@ -82,11 +69,7 @@
   model: pot_fish
   icon: pot_fish
   anim: eat
-  pot_dish: true
-  pot_has: [core:fish]
-  pot_rank: 40
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:fish], rank: 40, at: core:campfire, water: waterskin_full}
 - id: pot_porridge
   title: "[tools.items.pot_porridge]"
   description: "[tools.items.pot_porridge.about]"
@@ -103,11 +86,7 @@
   model: pot_porridge
   icon: pot_porridge
   anim: eat
-  pot_dish: true
-  pot_has: [core:grain]
-  pot_rank: 50
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:grain], rank: 50, at: core:campfire, water: waterskin_full}
 - id: pot_compote
   title: "[tools.items.pot_compote]"
   description: "[tools.items.pot_compote.about]"
@@ -124,11 +103,7 @@
   model: pot_compote
   icon: pot_compote
   anim: eat
-  pot_dish: true
-  pot_tastes: [sweet]
-  pot_rank: 60
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, tastes: [sweet], rank: 60, at: core:campfire, water: waterskin_full}
 - id: pot_mushroom
   title: "[tools.items.pot_mushroom]"
   description: "[tools.items.pot_mushroom.about]"
@@ -145,11 +120,7 @@
   model: pot_mushroom
   icon: pot_mushroom
   anim: eat
-  pot_dish: true
-  pot_has: [core:mushroom]
-  pot_rank: 70
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:mushroom], rank: 70, at: core:campfire, water: waterskin_full}
 - id: pot_milk
   title: "[tools.items.pot_milk]"
   description: "[tools.items.pot_milk.about]"
@@ -166,11 +137,7 @@
   model: pot_milk
   icon: pot_milk
   anim: eat
-  pot_dish: true
-  pot_has: [core:milk]
-  pot_rank: 80
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:milk], rank: 80, at: core:campfire, water: waterskin_full}
 - id: pot_vegetable
   title: "[tools.items.pot_vegetable]"
   description: "[tools.items.pot_vegetable.about]"
@@ -187,11 +154,7 @@
   model: pot_vegetable
   icon: pot_vegetable
   anim: eat
-  pot_dish: true
-  pot_has: [core:vegetable]
-  pot_rank: 90
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, has: [core:vegetable], rank: 90, at: core:campfire, water: waterskin_full}
 - id: pot_egg
   title: "[tools.items.pot_egg]"
   description: "[tools.items.pot_egg.about]"
@@ -208,7 +171,4 @@
   model: pot_egg
   icon: pot_egg
   anim: eat
-  pot_dish: true
-  pot_rank: 100
-  pot_at: core:campfire
-  pot_water: waterskin_full
+  meal: {made: true, rank: 100, at: core:campfire, water: waterskin_full}

@@ -117,8 +117,8 @@ func _test_swarm() -> void:
 	_check(stung.has(still) and still.vitals.health < Vitals.MAX and still.vitals.illness == "plants:wasp_stings"
 		and not still.said.is_empty(), "one standing by the nest is stung (health, swelling, told)")
 	var times := stung.count(still)
-	_check(times >= 1 and times <= ceili((5.0 - Wasps.WAKE) / float(Items.get_item(NEST).swarm_gap)) + 1, "once in a while, not every step (%d)" % times)
+	_check(times >= 1 and times <= ceili((5.0 - Wasps.WAKE) / float(Items.get_item(NEST).swarm.gap)) + 1, "once in a while, not every step (%d)" % times)
 	_check(not stung.has(swim) and not stung.has(far), "never one swimming nor one out of its reach")
-	for k in ceili(float(Items.get_item(NEST).swarm_time) / 0.5) + 2:
+	for k in ceili(float(Items.get_item(NEST).swarm.time) / 0.5) + 2:
 		wasps.step(0.5, [])
 	_check(wasps.swarms.is_empty(), "its time out, the swarm is gone")

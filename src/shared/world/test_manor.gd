@@ -270,7 +270,7 @@ func plan_things() -> Array:
 			more.top = tables[key][0]
 			more.top_lit = tables[key][1]
 		# The fires burn, full of fuel.
-		out.append([t[0], cell, t[3], float(rec.get("fuel_max", -1.0)), more])
+		out.append([t[0], cell, t[3], float(rec.get("fire", {}).get("most", -1.0)), more])
 	var w := Vector3i(WING.position.x, g + 1, WING.position.y)
 	for t: Array in listed("wing_workshop"):
 		out.append([t[0], w + Vector3i(t[1], 0, t[2]), t[3]])

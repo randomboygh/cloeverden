@@ -14,7 +14,7 @@
   icon: egg
   model: egg
   anim: eat
-  pot: core:egg
+  pot: {kind: core:egg}
 - id: boiled_egg
   title: "[animals.items.boiled_egg]"
   description: "[animals.items.boiled_egg.about]"

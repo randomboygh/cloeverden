@@ -10,8 +10,6 @@
   model: bellows
   prop: bellows
   weathers: []
-  # Beside a forge or a bloomery (a side or a corner touching): what is made there goes blow_pace times
-  # faster, and its charcoal burns at blow_fuel of its pace.
-  blows: [forge, bloomery]
-  blow_pace: 1.5
-  blow_fuel: 0.75
+  # Beside a forge or a bloomery (a side or a corner touching): what is made there goes bellows.pace times
+  # faster, and its charcoal burns at bellows.fuel of its pace.
+  bellows: {stations: [forge, bloomery], pace: 1.5, fuel: 0.75}

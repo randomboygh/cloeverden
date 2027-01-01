@@ -50,7 +50,7 @@ func _ready() -> void:
 	count = tiers.size()
 	painted = is_cut.painted
 	var known := Carvings.beasts(item)
-	var most := int(Items.get_item(item).get("carved_most", 3))
+	var most := int(Items.get_item(item).get("carvings", {}).get("most", 3))
 	for i in range(count, most):
 		tiers.append(known[i % known.size()])
 	var wide := Kit.double_fits(get_parent().size if get_parent() is Control else Vector2(WIDTH, 800))

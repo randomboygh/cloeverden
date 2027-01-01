@@ -24,7 +24,7 @@ comes from; a touch tells the wind and warns of a downpour, thunderstorm, hail o
 chime (`chime`, one cell) swings its tubes in the wind and rings softly, heard only near it, the more often the harder it
 blows; a sundial (`sundial`, 2×2, never turned) casts a shadow that follows the sun, and a touch tells the hour. Training: a straw
 target (2×2) takes shots of a bow, a sling or a spear, and a straw dummy (one cell) blows of a weapon or the fists; both
-teach Hunting at half a beast's points up to level 4 (`trains`, `train_share`, `train_until`); arrows and stones stick in
+teach Hunting at half a beast's points up to level 4 (`trains`, `train.share`, `train.until`); arrows and stones stick in
 the target (`target`, up to 6) till a touch takes them back. A scarecrow
 (`scares_birds`, 2×2) keeps the crows off the ripe beds round it. Fireflies in a jar (`firefly_jar`): the glass jar of the mushroom lamp swung on a calm spring or summer night where fireflies fly catches some (`catches_to`, `catch_chance`); they blink a dim yellow-green light (`cold_light`, `blinks`) for two and a half game days, then fly off and leave the jar empty. Carved figurines (`figurines`): seven little beasts and people carved of a log with a knife, set on a table or on their shelf of three boards (`on_table`, `shelves`). Farming: a hoe (stone, copper, iron;
 `tool: hoe`, `area` cells per swing) digs grass and earth into a bed, a watering can (an empty one is filled at fresh
@@ -46,9 +46,9 @@ content/tools/
   compass/                      kept in the bag: own things and land stay at the minimap's edge, the north shown (`compass`)
   weather_vane/                  a pole on one cell: its arrow turns to the wind, a touch tells the wind and a storm about half a day ahead (`vane`)
   banner/                       team banners: a cloth 16×12 on a pole, a great one 24×16, a wall flag 12×8 on a rod; set down on land claimed, painted like canvases, blowing out with the wind (`banner`, `banner_hoist`)
-  wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
-  grapple/                      a rope with a grappling hook: a tap throws it onto a cliff's edge up to 4 cells, it hangs and is climbed as a ladder (`rope`, `rope_reach`)
-  long_rope/                    a rope with an iron hook, 16 cells: hung from the edge one stands at, slid down fast (`rope_down`)
+  wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime.calm`, `chime.gale`)
+  grapple/                      a rope with a grappling hook: a tap throws it onto a cliff's edge up to 4 cells, it hangs and is climbed as a ladder (`rope`, `rope.reach`)
+  long_rope/                    a rope with an iron hook, 16 cells: hung from the edge one stands at, slid down fast (`rope.down`)
   zip_line/                     three posts and a rope of 48 cells strung between two of them, ridden by hand (`zip_high`, `zip`)
   rope_arrow/                   an arrow that carries the end of a zip line's rope over a gorge (`sticks_as`)
   kite/                         in the hand, a tap launches it: it flies downwind, higher in a stronger wind, falls in still air (`kite_*`)
@@ -60,7 +60,7 @@ content/tools/
   training/                     a straw target (2×2) and a straw dummy (one cell) that teach Hunting (`trains`, `target`)
   figurines/                    carved figurines of a log (Crafting 1-7) and a shelf that bears one on each of its three boards (`shelves`)
   scarecrow/                    on 2×2, farming 2: the crows that peck the ripe beds keep off those within 8 cells (`scares_birds`)
-  bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
+  bell/                         set down, a touch rings it: heard far (`bell.reach`), the team sees it on the minimap (`bell.call`)
   wicker_bag/ leather_bag/ canvas_backpack/
   quiver/                       three quivers: arrows go into them by themselves and take no room in the bag (`quiver_slots`)
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
@@ -77,9 +77,9 @@ content/tools/
   drip_barrel/                  farming 3: a barrel on a stand that waters the sown beds within 2 cells once a day (`drips`, `drip_water`); rain or a bucket fills it
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
-  fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap`), more often with bait (`fish_bait`), holds three fresh (`fish_holds`, `keeps`)
+  fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap.chance`), more often with bait (`fish_trap.bait`), holds three fresh (`fish_trap.holds`, `keeps`)
   leister/                      a fish spear (by hand from branches, bone and cord): thrust at a fish in the shallows or up in a leap (tool class `leister`, `reach`, a creature's `speared`), docs/systems/wildlife/rules.md «A leister»
-  crayfish_trap/                a crayfish trap (by hand from branches and rope, fishing 3): set on the bottom of fresh water a cell deep, crayfish crawl in at night (`night_catch`), more with bait (`night_bait`); boiled crayfish and crayfish soup in a pot on a campfire
+  crayfish_trap/                a crayfish trap (by hand from branches and rope, fishing 3): set on the bottom of fresh water a cell deep, crayfish crawl in at night (`night_catch.item`), more with bait (`night_catch.bait`); boiled crayfish and crayfish soup in a pot on a campfire
   snare/                        a bird snare (by hand from branches and rope, hunting 2): a picky trap (`trap_picky`) that calls only the birds whose `trap_in` names it, with their `trap_bait` (berries for the black grouse, grain or flatbread for the duck); the caught bird dies in the noose and lies in it as a hunt's body
   pit_trap/                     the cover of a pit for large beasts (by hand from branches and grass, hunting 4): laid over a pit dug 3×3 and two deep; the beast that treads on it falls in and is held a game day
   big_snare/                    a big snare (by hand from branches and rope, hunting 3): holds a deer, a boar or a wolf by the leg for a while, a bear half a minute; set again by laying bait into it
@@ -88,19 +88,19 @@ content/tools/
   furniture/ fireplace/         furniture (tables, stools, chairs, benches, beds, cupboards, bookcases, shelves, a safe, a barrel, a brine
                                 tub, rugs and hides, a brick stove, a wreath for a door), a fireplace
   signs/                        a sign, a signpost and a notice board (their text is written by a touch)
-  notes/                        a note of one's own (`note_to`, `note`) and two boards for the notes of anyone passing (`note_spots`)
+  notes/                        a note of one's own (`note.to`, `note`) and two boards for the notes of anyone passing (`note.spots`)
   paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24, 48×32, 32×48, 64×40 (cloth and planks at the workbench), made
-                                with a picture (`canvas_picture`), hung on a wall and painted at a touch with the dyes' shades
-                                (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)
+                                with a picture (`canvas.picture`), hung on a wall and painted at a touch with the dyes' shades
+                                (`canvas.width`, `canvas.height`, `canvas.at`, `canvas.frames`; the dyes are spent)
   mirrors/                      mirrors hung on a wall (bronze, silver, glass): a figure in front is seen in the glass (`mirror`,
-                                `mirror_round`, `mirror_tint`), a touch changes the hair and the face (a new hair colour takes a dye)
+                                `mirror.round`, `mirror.tint`), a touch changes the hair and the face (a new hair colour takes a dye)
   obsidian/                     a volcano's glass ("Resources" → "Volcanic rock") at the workbench, Crafting 4: a knife and a sword with
                                 obsidian blades, stronger than steel and worn out fifteen times sooner, mended with a piece of it,
                                 and a round black mirror
   sulfur_light/                 lights of volcanic sulphur, their flame blue (`flame_tint`): a torch (12 minutes) by hand, Crafting 2, a
                                 lantern at the workbench, Crafting 4; the empty lantern takes sulphur only (`refill_with`)
   ivory/                        a mammoth's tusk ("Resources" → "Snow"): the steel tools and sword with an ivory handle, wearing twice as
-                                long, at the anvil (Smithing 9), a flute with a soft voice of its own (`note_sound`), figurines for a
+                                long, at the anvil (Smithing 9), a flute with a soft voice of its own (`instrument.sound`), figurines for a
                                 table, and an arch of two tusks walked under (`arch`)
   ice_carving/                  a glacier's blue ice cut with a knife, it never melts: a lantern whose candle burns twice as long
                                 (`glow_inside`, `refill_with`), three sculptures for the yard, berries in ice that cool a hot body (`chills`)
@@ -125,15 +125,15 @@ content/tools/
   stone_statue/                 a beast met, life-size in stone on a plinth, picked at a tap (three stones)
   mosaic/                       tiles of cut stone laid into the top of any floor, level with it (`mosaic`; 1×1, 2×2, 4×4), and pebbles of
                                 eight stones their patterns are laid of (`pebbles`); at the workbench with a pickaxe (Digging 6)
-  aquarium/                     three aquariums live fish are let into (`tank`, `tank_most`, `tank_room`)
+  aquarium/                     three aquariums live fish are let into (`tank`, `tank.most`, `tank.room`)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
-                                out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
+                                out (`fire.keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
-                                with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
+                                with a pattern, lying on the floor and painted at a touch like a canvas (`canvas.fringe`); tapped onto
                                 the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)
   gold_pan/                     a pan of wood or copper: river sand washed for grains of gold (`pans`)
   shield/                       shields of wicker, wood and metal, held up before the body (`guard`)
-  fire_arrow/                   arrows with a tarred rag that burn as they fly and light what they hit (`burning_shot`)
+  fire_arrow/                   arrows with a tarred rag that burn as they fly and light what they hit (`shot.burning`)
   shears/                       metal shears: twice the wool a knife takes
   spinning_wheel/               yarn and thread faster and more of them than by hand
   snowshoes/ tarred_cloak/      worn against deep snow (`snow_walk`) and rain (`rain_guard`)
@@ -191,7 +191,7 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
   shoot: the action button — where the character looks, a touch on the ground — where it was touched; `ammo` is with what
   (one from the bag per shot; without it the weapon itself is thrown). What is shot lies where it fell. The item class `prop` is also an open word (workbench, kiln, forge, chest), and what the item does
   is told by flags: `storage: 16` — stores things (a chest), `repairs: true` — things are repaired at it (the workbench), `fire: true` —
-  burns (the campfire; `fuel_max` is how many seconds of fuel fit in it, `fuel_start` how many a new one has,
+  burns (the campfire; `fire.most` is how many seconds of fuel fit in it, `fire.start` how many a new one has,
   without them it burns forever), `serves` — replaces the named stations, `place_tool` — is placed with a tool of this class
   in the bag. An item with `sharpens` (tool classes) is a whetstone: a worn tool of the bag made keen with it needs no
   station. A new station of another mod is data alone; with `serves: [tools:workbench]` everything that

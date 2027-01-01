@@ -20,7 +20,7 @@ const DECLINE_WAIT := 60.0
 const NAME_MAX := 24
 ## A call «Сюда» (call_here, queue 2ж item 5): seconds the teammates see it, how far from it
 ## (or from the one who called) a teammate is told of it, in world units (64 m: the bell is
-## heard twice as far and its mark kept twice as long, `bell_reach`, `bell_call`), and seconds
+## heard twice as far and its mark kept twice as long, `bell.reach`, `bell.call`), and seconds
 ## before the same player may call again (a new call takes the place of their last).
 const CALL_TIME := 30.0
 const CALL_REACH := 128.0

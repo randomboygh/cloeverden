@@ -40,7 +40,7 @@ func run() -> void:
 ## the workshop].
 func _by(item: String, who) -> Array:
 	var placed := _placed(_flat(48))
-	var e := placed.put(item, Vector3i(20, 1, 20), {"fuel": 3000.0} if Items.get_item(item).fire else {})
+	var e := placed.put(item, Vector3i(20, 1, 20), {"fuel": 3000.0} if Items.get_item(item).fire.here else {})
 	who.position = Placed.center(e) + Vector3(0.0, 0.0, 1.0)
 	return [placed, e, Workshop.new(who, placed, Rules.new())]
 
@@ -180,7 +180,7 @@ func _test_fuel() -> void:
 	var coal := "materials:charcoal"
 	forge.lit = false
 	forge.fuel = 0.0
-	var room := floori(float(Items.get_item("tools:forge").fuel_max) / Items.fuel_time(coal))
+	var room := floori(float(Items.get_item("tools:forge").fire.most) / Items.fuel_time(coal))
 	_check(_lay(shop, forge, coal, 20) == mini(20, room) and forge.lit and is_equal_approx(forge.fuel, mini(20, room) * Items.fuel_time(coal))
 		and forge.items.works.is_empty(), "charcoal dropped into a cold forge lights and feeds it: %.0f s" % forge.fuel)
 	who.said.clear()

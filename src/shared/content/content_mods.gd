@@ -234,7 +234,7 @@ static func _read_records(bundle: String, mod: String, kind: String) -> Array:
 		seen[id] = true
 		var rec: Dictionary = r.duplicate()
 		rec.id = id
-		out.append(rec)
+		out.append(grouped(rec, kind))
 	return out
 
 
@@ -251,6 +251,13 @@ static func _refs_of(r: Dictionary, kind: String, mod: String) -> Array:
 	var out := []
 	for ref: Array in refs(kind):
 		var field: String = ref[0].get_slice(".", 0)
+		var sub: String = ref[0].get_slice(".", 1) if "." in ref[0] else ""
+		if sub != "" and r.get(field) is Dictionary:
+			for key in [sub, sub + "+"]:
+				if r[field].has(key):
+					for id: String in named({field: {sub: r[field][key]}}, ref[0]):
+						out.append([target(ref[1]), qualify(id, mod), ref[1].get("soft", false)])
+			continue
 		for key in [field, field + "+"]:
 			if r.has(key):
 				for id: String in named({field: r[key]}, ref[0]):
@@ -266,6 +273,11 @@ static func _qualified(r: Dictionary, kind: String, mod: String) -> Dictionary:
 	for ref: Array in refs(kind):
 		var field: String = ref[0].get_slice(".", 0)
 		var sub: String = ref[0].get_slice(".", 1) if "." in ref[0] else ""
+		if sub != "" and out.get(field) is Dictionary:
+			for key in [sub, sub + "+"]:
+				if out[field].has(key):
+					out[field][key] = _qualify_all(out[field][key], "", mod)
+			continue
 		for key in [field, field + "+"]:
 			if out.has(key):
 				out[key] = _qualify_all(out[key], sub, mod)
