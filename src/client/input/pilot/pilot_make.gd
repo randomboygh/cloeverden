@@ -239,6 +239,8 @@ func _simplest_tool(kind: String) -> String:
 
 ## Sets thing `id` of the bag down by the camp, or where the body is when there is none yet.
 func _set_down(id: String) -> bool:
+	if _left_alone("put " + id):
+		return false
 	var spot: Variant = _free_spot()
 	if spot == null:
 		_leave_alone("put " + id, 30000)
