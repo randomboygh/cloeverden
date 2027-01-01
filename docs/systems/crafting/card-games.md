@@ -29,7 +29,7 @@ chips, the window, the looks of the deck (decision 403, the user's picks 2026-12
 - **The server** (`src/shared/game/placed/card_games.gd`, `session.card_games`): `begin`, `join`, `hand` and `act` with the words `ACTS`, by the requests
   `card_begin`, `card_join`, `card_act`, `card_hand` (version 54, SPARING, in the hand's reach). Anyone may sit down on anyone's land, anyone who sits may
   deal; who sat down and left the world is not dealt to. Who leaves a party for good is out of it with their cards.
-- **Bots** (`src/shared/game/placed/card_bots.gd`, the user's wish 2026-12-30): «Testing → Player → Bots at the card table» puts the button «Call a bot» beside
+- **Bots** (`src/shared/game/placed/card_bots.gd`, the user's wish 2026-12-30): «Testing → Player → Bots in table games» puts the button «Call a bot» beside
   «Deal», and `card_bot` [cell, place] seats one at durak or poker (only for one who may cheat, `Requests.may_cheat`, SPARING). A bot is a seat of the
   party and no player of the session: its number from `CardParty.BOT_ID` up, its name a key (`CardParty.BOTS`, read by `CardParty.name_of`). It speaks
   through `CardGames.act` as anybody, 1 to 2.4 s after the table changed, knowing only the open part and its own hand (`choose`): durak by the least
