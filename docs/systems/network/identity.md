@@ -163,7 +163,8 @@ characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `set
 - The one not chosen stays in the folder as `players/aside_<n>.json`; the world's own of another player (a copied folder)
   as `players/<…>.json`, by which they come back to it.
 - **One number for all that is theirs.** The land with its rights and days, the things, tame animals, boats, bottles at
-  sea, the place in a team, and what they wrote (notes, books, letters, wherever they lie in the save) go over to `id` as
+  sea, the place in a team, the names they gave to the land, and what they wrote (notes, books, letters, wherever they lie
+  in the save, an animal's saddlebags and cart too) go over to `id` as
   the world is opened (`renumber`): from 0, from the numbers in `was` and, of two characters, from the other's. So the land
   and the animals are the player's whoever goes on. Two things keep the 0: what lies on the ground (it is in the chunks,
   which are not read for it: an old sack there is anyone's, an old note's author may no more write in it), and all of a

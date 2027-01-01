@@ -53,6 +53,7 @@ func _initialize() -> void:
 		# where it falls away (the relief seen from above, as the chunks' map draws it).
 		var shade := args.size() > 6 and args[6] == "shade"
 		var above := PackedInt32Array()
+		gen.net_least = step * 0.6 if step > 2 else 0.0
 		for row in px:
 			var lay := gen.lay_out(x0, z0 + row * step, px, 1, step)
 			var tops := PackedInt32Array()

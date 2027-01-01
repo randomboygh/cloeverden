@@ -224,9 +224,11 @@ static func ping_of(a) -> int:
 	return roundi(a.link.requests.ping * 1000.0) if a.peer != null and a.link.requests.ping >= 0.0 else -1
 
 
-## What is held of the world of `session` (or of a game, which has the same parts): chunks, animals, things set down.
+## What is held of the world of `session` (or of a game, which has the same parts): chunks, animals, things set down, of them
+## the homes the beasts laid themselves.
 static func held(session) -> Dictionary:
-	return {"chunks": session.world.chunks.size(), "animals": session.wildlife.animals.size(), "things": session.placed.things.size()}
+	return {"chunks": session.world.chunks.size(), "animals": session.wildlife.animals.size(), "things": session.placed.things.size(),
+		"homes": session.placed.lairs.size()}
 
 
 ## The bytes of memory this process holds, -1 where the system does not say (Windows).
@@ -255,7 +257,7 @@ func words(node) -> PackedStringArray:
 			100.0 * t.load, 100.0 * average, 100.0 * worst.most, _filled, roundi(t.ticks), roundi(worst.longest), roundi(worst.gap),
 			node.server.online()],
 		"load by step now: " + ", ".join(STEPS.map(func(step: String) -> String: return "%s %.1f%%" % [step, 100.0 * t.steps.get(step, 0.0)])),
-		"load besides: ping %s, sent %.1f KB/s, got %.1f KB/s, memory %s, chunks %d, animals %d, things %d%s" % [
+		"load besides: ping %s, sent %.1f KB/s, got %.1f KB/s, memory %s, chunks %d, animals %d, things %d, of them homes of beasts %d%s" % [
 			"%d to %d ms" % [pings.min(), pings.max()] if not pings.is_empty() else "not known", t.sent / 1024.0, t.got / 1024.0,
-			"%d MB" % (bytes >> 20) if bytes >= 0 else "not known", world.chunks, world.animals, world.things,
+			"%d MB" % (bytes >> 20) if bytes >= 0 else "not known", world.chunks, world.animals, world.things, world.homes,
 			", saves %d, the last %d ms" % [node.saves.saves, node.saves.took_ms] if node.saves != null else ""]])

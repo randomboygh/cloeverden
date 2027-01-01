@@ -18,8 +18,9 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   action button is named by, over the client's copies: it changes nothing, and whose animal it is, the rights of the
   land and the wool are read from what the server told (`Land`, `tame`). In one's own world the session's own rules answer.
 - `src/client/game/creatures.gd` — draws the copy's beasts (each species a `Kind`: its picture, how its frames
-  fall, and a material for each tint, view and frame, made the first time that frame is shown, a fish's over the
-  water all at once for `IceView`): frame 0 at rest, the steps' frames by the way gone (`stride`), the
+  fall, and a material for each tint, view and frame, made as that frame is shown, a fish's over the
+  water all at once for `IceView`; those shown of late are kept, `Frames`, a thousand at most of all the species
+  together: there are 40 thousand frames, and kept for good they made the game in a browser grow by the hour): frame 0 at rest, the steps' frames by the way gone (`stride`), the
   wings' frames in the air (`FLAP_RATE` beats a second; one of `GLIDER_MASS` and more glides now and then); it sets the picture anew when the server moved the beast (`Animal.fresh`); a beast off every screen (`near`
   off) changes its picture only then. A beast struck flinches as the blow meets it (frames 3–4 of the swing):
   its picture jerks `FLINCH_UP` pixels up, down again over `FLINCH_JERK`, and `FLINCH_PX` pixels along the
