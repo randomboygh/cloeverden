@@ -194,11 +194,11 @@ func _open_over_bag(window) -> void:
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
-## (Placed.is_canvas): its picture to paint; of a carved pole (Placed.is_carved): its beasts to pick; of a statue: its beast.
+## (Placed.is_canvas): its picture to paint; of a carved pole (Placed.is_carved): its beasts to pick; of a statue: its beast; of a hedge: its form.
 func open_sign(e: Dictionary) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else StatueWindow.new(game, e) if Placed.Statues.is_statue(e.item) else PoleWindow.new(game, e) if Placed.is_carved(e) else SignWindow.new(game, e)
+	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else StatueWindow.new(game, e) if Placed.Statues.is_statue(e.item) else PoleWindow.new(game, e) if Placed.is_carved(e) else HedgeWindow.new(game, e) if Placed.Hedges.is_hedge(e) else SignWindow.new(game, e)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 

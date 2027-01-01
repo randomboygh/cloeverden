@@ -76,6 +76,7 @@ func run() -> void:
 	_test_requests()
 	_test_cup()
 	_test_trellis()
+	_test_hedge()
 	_test_tub()
 	_test_bags()
 	_test_craft_cancel()
@@ -208,6 +209,32 @@ func _test_trellis() -> void:
 	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == false and held.call() == n, "and only once")
 	_check(rules._rule(Protocol.PROP_PLUCK, [at[1]]) == true and rules._rule(Protocol.PROP_PLUCK, [at[1]]) == false
 		and who.inventory.count("plants:grape_cutting") == 1, "one cutting is planted at a trellis")
+
+
+## A hedge trimmed (Hedges.trim, Protocol.HEDGE_TRIM): only with shears in the hand, in reach, by who may build there, to a form and
+## a height there are.
+func _test_hedge() -> void:
+	var made := _socket_player(40)
+	var placed: Placed = made[0].placed
+	var rules = made[1].link.requests
+	var who = made[2]
+	rules.session.clock.day = 90
+	made[0].world.build_day = 90
+	who.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var at := []
+	for x in [9, 10, 24]:
+		at.append(placed.put("plants:shrub_hedge", Vector3i(x, 2, 10), {"set_day": 10}).cell)
+	var trim := func(cell, form = "wave", high = 1, whole = true) -> Variant: return rules._rule(Protocol.HEDGE_TRIM, [cell, form, high, whole])
+	_check(trim.call(at[0]) == false, "no hedge is trimmed with bare hands")
+	who.inventory.add("tools:iron_shears", 1)
+	who.take_input(_input(who.position, who.feet(), ["tools:iron_shears", ""]))
+	_check(trim.call(at[2]) == false and placed.at(at[2]).text == "", "nor out of reach")
+	_check(trim.call("x") == null and trim.call(at[0], "res://x") == null and trim.call(at[0], "wave", 3) == null and trim.call(at[0], "wave", -1) == null
+		and trim.call(at[0], 5) == null and trim.call(at[0], "wave", 1, 1) == null, "a form and a height there are, and nothing else")
+	placed.territory = _held(77, Vector2i(10, 4), Vector2i(13, 13))
+	_check(trim.call(at[1]) == false and placed.at(at[1]).text == "", "nor on the land of another")
+	_check(trim.call(at[0]) == true and placed.at(at[0]).text == "wave|1|90" and placed.at(at[1]).text == "", "the whole of a hedge ends where another's land begins")
+	_check(rules.PACED.has(Protocol.HEDGE_TRIM), "trimming takes the hands' time")
 
 
 ## Fruit off a tree in a tub and a seed planted in one (TubTrees.tap), by the same request: only in reach, ripe, once, on

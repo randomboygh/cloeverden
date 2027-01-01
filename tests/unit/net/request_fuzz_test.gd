@@ -85,7 +85,7 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window window window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high trellis trellis tub tub"
+	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high trellis trellis tub tub hedge hedge"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -161,6 +161,7 @@ const MEANT := {
 	Protocol.PAINT: ["dye", "thing:canvas_width", "picture"],
 	Protocol.PHOTO_PRINT: ["photo_needs + dye", "slot", "photo"],
 	Protocol.CARVE: ["", "thing:carvings", "beasts"],
+	Protocol.HEDGE_TRIM: ["shears", "thing:hedge", "hedge form", "0..2", "yes"],
 	Protocol.PROP_DESTROY: ["", "thing:fire"],
 	Protocol.BOOK_WRITE: ["writes_to book", "slot", "title", "words", "nothing", "gestures", "dye"],
 	Protocol.BOOK_SHELVE: ["book", "thing:book_spots", "slot"],
@@ -267,6 +268,8 @@ const MAKES := {
 	Protocol.BOOK_WRITE: "book", Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
 	# Grapes picked off a vine, fruit off a tree in a tub; the cutting a trellis gives back, taken down.
 	Protocol.PROP_PLUCK: "vine_grows vine tub_grows", Protocol.PROP_TAKE: "vine",
+	# The branches cut off an overgrown hedge.
+	Protocol.HEDGE_TRIM: "@hedge_gives",
 	# The map of a chest buried.
 	Protocol.BURY: "own_map",
 	# A collectible card out of the album.
@@ -278,6 +281,8 @@ const MAKES := {
 const SPENDS := {
 	# Branches are given for the chips of poker.
 	Protocol.CARD_BEGIN: "chip", Protocol.CARD_JOIN: "chip",
+	# The shears that trim a hedge may break.
+	Protocol.HEDGE_TRIM: "durability",
 	# What the hands work with: a block, a seed, an insect let go, a tool that breaks; a spear or an arrow shot over the edge
 	# of this small world.
 	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map own_map", Protocol.SHOOT: "range ammo",
@@ -651,6 +656,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 		"beasts":
 			var known: Array = Placed.Carvings.beasts(str(s.placed.at(before[0]).get("item", ""))) + ["", "x"]
 			return Placed.Carvings.write(range(rng.randi() % 5).map(func(_i: int) -> String: return known[rng.randi() % known.size()]), rng.randf() < 0.5)
+		"hedge form":
+			return _one(Placed.Hedges.FORMS + [""])
 		"recipe":
 			return recipe
 		"made there":
@@ -843,7 +850,7 @@ func _ids_with(any: String) -> Dictionary:
 	return sets[any]
 
 
-## The items with a value in `field` of their record ("bed", "seat", "dyeable": those the rules take for one; "laid":
+## The items with a value in `field` of their record ("bed", "seat", "dyeable", "shears": those the rules take for one; "laid":
 ## what stations that work by themselves make things of); with "@" before it those the field names ("@washes": what a vat
 ## washes with).
 func _items_with(field: String) -> Array:
@@ -859,6 +866,8 @@ func _items_with(field: String) -> Array:
 					return Placed.is_seat({"item": id})
 				"dyeable":
 					return Items.dyeable(id)
+				"shears":
+					return rec.tool == "shears"
 				"laid":
 					return Crafting.RECIPES.any(func(r: Dictionary) -> bool: return Items.alone(r.at) > 0.0 and Crafting.is_main(r, id))
 			var v: Variant = rec.get(field)

@@ -1003,6 +1003,11 @@ func _gather(id: String) -> bool:
 	for b: Dictionary in Bushes.TYPES:
 		if b.fruit != "" and Items.get_item(b.fruit).get("id", b.fruit) == id:
 			return await _berries(id)
+		if Items.get_item(b.item).get("id", b.item) == id:
+			# Dug up whole with a shovel: given here, the run is about what is made of it.
+			print("given %s ×2 (a bush dug up)" % Items.title(id))
+			main.host.player.give(id, 2)
+			return true
 	for s: Dictionary in Trees.SPECIES:
 		if id == s.twig:
 			return await _branch()
