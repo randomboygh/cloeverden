@@ -158,6 +158,18 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.HOME_CHORES:
 			if args.is_empty():
 				return HomeChores.list(session, who)
+		Protocol.ERRAND_ASK:
+			if _fit(args, [TYPE_ARRAY]):
+				return session.errands.ask(who, args[0])
+		Protocol.ERRAND_SAY:
+			if _fit(args, [TYPE_STRING]):
+				return session.errands.say(who, Protocol.clean_text(args[0], session.errands.WORDS))
+		Protocol.ERRAND_TICK:
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				return session.errands.tick(who, args[0], args[1])
+		Protocol.ERRAND_DROP:
+			if _fit(args, [TYPE_INT]):
+				return session.errands.drop(who, args[0])
 		Protocol.NAME_PLACE:
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR2I, TYPE_STRING]):
 				return session.place_names.name_it(who, args[0], args[1], args[2], session.clock.now())

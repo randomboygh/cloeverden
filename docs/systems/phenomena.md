@@ -20,7 +20,7 @@ three years, everywhere («An eclipse of the sun» below).
 **Files**
 - `content/*/data/phenomena.yaml` — the records, in the bundle of what they concern (the blooms in
   `content/biomes/steppe/`, the salmon run in `content/animals/fish/`, the two flights in `content/animals/flocks/`, the meteorite in
-  `content/biomes/taiga/`, the eclipse in `content/core/data/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
+  `content/biomes/taiga/`, the eclipse in `content/core/data/`); the fields are told in `src/shared/content/schema/phenomena_schema.gd`. An additive kind: a
   world saved before a phenomenon gets it.
 - `src/shared/content/phenomena.gd` — the registry (`ALL`, `BY_ID`, `GROUPS`, `LANDS`: the biomes some phenomenon comes to,
   `BROUGHT`: the animals some phenomenon brings → the ids of those that do; `kinds_of(record)`, `bringing(kind, clock)`: by which

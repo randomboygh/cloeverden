@@ -69,6 +69,7 @@ func _init() -> void:
 	_outline.material_override = line
 	viewport.add_child(_outline)
 	_pivot.rotation = Vector3(0.0, 0.6, 0.0)
+	resized.connect(_frame)
 
 
 ## Builds the picture of `sheet` anew, level `level` outlined.
@@ -77,11 +78,16 @@ func show_sheet(sheet: VoxelSheet, level: int) -> void:
 	_model.mesh = model.build_mesh(null, VoxelContour.NONE) if not model.voxels.is_empty() else null
 	var half := sheet.side / 2.0
 	_outline.mesh = _slab(Vector3(-half, level, -half), Vector3(half, level + 1, half))
-	var framed := Vector2i(sheet.side, sheet.levels)
-	if framed != _framed:
-		_framed = framed
-		_centre = Vector3(0.0, sheet.levels * 0.5, 0.0)
-		var span := maxf(sheet.side * 1.45, sheet.levels * 1.2)
+	_framed = Vector2i(sheet.side, sheet.levels)
+	_frame()
+
+
+## Brings the camera as near as the whole slab, turned any way, allows.
+func _frame() -> void:
+	if _framed.y > 0 and size.y > 0.0:
+		_centre = Vector3(0.0, _framed.y * 0.5, 0.0)
+		var across := _framed.x * sqrt(2.0)
+		var span := maxf(across * sin(-PITCH) + _framed.y * cos(PITCH), across * size.y / size.x) * 1.04
 		_camera.size = span
 		_camera.near = 0.1
 		_camera.far = span * 6.0

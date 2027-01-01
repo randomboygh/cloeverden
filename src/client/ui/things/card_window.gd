@@ -6,7 +6,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## over: who was left the fool, and the next one. Who does not play looks on. The rules are the shared ones (DurakRules) and
 ## the server asks them again (CARD_BEGIN, CARD_JOIN, CARD_ACT); a hand is known only to its own player, who asks the server
 ## for it (CARD_HAND) whenever the party says it changed (`drawn`). On a landscape screen the table stands left and the
-## hand beside it. What of a party of poker looks its own way is PokerPage's. `game` is the Main node; it stands in Hud.sign_window.
+## hand beside it. Cards and chips go from place to place before one's eyes (CardMoves). What of a party of poker looks its own way is PokerPage's. `game` is the Main node; it stands in Hud.sign_window.
 
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -18,11 +18,14 @@ const Party := preload("res://src/shared/game/people/card_party.gd")
 const Durak := preload("res://src/shared/game/people/durak_rules.gd")
 const Poker := preload("res://src/shared/game/people/poker_rules.gd")
 const PokerPage := preload("res://src/client/ui/things/poker_page.gd")
+const BoardPlay := preload("res://src/client/game/board_play.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Face := preload("res://src/client/ui/things/card_face.gd")
 const Cloth := preload("res://src/client/ui/things/card_cloth.gd")
 const Hand := preload("res://src/client/ui/things/card_hand.gd")
+const Flights := preload("res://src/client/ui/things/card_flights.gd")
+const Moves := preload("res://src/client/ui/things/card_moves.gd")
 
 const NAMES := {"durak": "[durak]", "poker": "[poker]"}
 const RULES := {"throw": "[durak_throw]", "pass": "[durak_pass]", "free": "[poker_free]", "cup": "[poker_cup]"}
@@ -53,6 +56,7 @@ var cell: Vector3i
 var slot := 0
 var cloth: Cloth
 var hand: Hand
+var moves: Moves
 ## The player's own cards, as the server told them last, and the number they went by.
 var cards: Array = []
 var _drawn := -1
@@ -72,6 +76,8 @@ var _ask := TwoTap.new(4.0)
 var _p: Dictionary = {}
 var _made_for := ""
 var _cells_for := ""
+## The cell of each seat shown over the table.
+var _cell_of := {}
 ## A new party is being set up over one that is over.
 var _anew := false
 var _since := 0.0
@@ -118,6 +124,13 @@ func _ready() -> void:
 	else:
 		for c: Control in [_others, cloth, _mine, _says, hand, _foot]:
 			box.add_child(c)
+	var flights := Flights.new(look)
+	add_child(flights)
+	flights.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flights.landed.connect(_on_landed)
+	cloth.hides = flights.hides
+	hand.hides = flights.hides
+	moves = Moves.new(self, flights)
 	refresh()
 	game.placed.added.connect(_on_thing)
 	game.placed.renewed.connect(_on_renewed)
@@ -159,18 +172,36 @@ func refresh() -> void:
 	if e.is_empty():
 		close.call_deferred()
 		return
-	var p := BoardGames.party_at(e, slot)
+	var p := BoardPlay.party_of(e, slot, _me())
 	if p.get("n") != _p.get("n"):
 		_picked = Party.NONE
 	if not p.is_empty() and p.stage != "over":
 		_anew = false
+	var was := _p
 	_p = p
+	moves.became(was, p)
 	if not Party.going(p):
 		cards = []
 		_drawn = -1
 		_sent = Party.NONE
 	_ask_hand()
 	_show()
+
+
+## A card came to its place.
+func _on_landed() -> void:
+	cloth.queue_redraw()
+	hand.queue_redraw()
+	for s: int in _cell_of:
+		_cell_of[s].queue_redraw()
+	if not moves.flights.busy():
+		_says.text = _words()
+		_mine.queue_redraw()
+
+
+## The cell of seat `s` over the table, null for none.
+func cell_of(s: int) -> Control:
+	return _cell_of.get(s)
 
 
 ## Asks for the player's own cards where they are not those the party speaks of.
@@ -189,6 +220,7 @@ func _got_hand(told: Variant) -> void:
 	if not told is Array or told.size() != 2 or not told[1] is Array or not told[1].all(func(c: Variant) -> bool: return c is int and c >= 0 and c < Party.CARDS):
 		return
 	_drawn = int(told[0])
+	moves.hand_came(cards, told[1])
 	cards = told[1]
 	_sent = Party.NONE
 	_show()
@@ -223,12 +255,13 @@ func _show() -> void:
 		head_title.text = Lang.t("[card_games]" if _setting_up() else NAMES[_p.game])
 	_cells()
 	var durak: bool = on and _p.game == "durak"
-	cloth.show_table(_p if on else {}, Durak.can_beat(_p, _seat(), _picked) if _picked != Party.NONE else (Durak.unbeaten(_p) if durak else []))
+	cloth.show_table(_p if on else moves.end_table, Durak.can_beat(_p, _seat(), _picked) if _picked != Party.NONE else (Durak.unbeaten(_p) if durak else []))
 	hand.large = on and not durak
 	_mine.visible = _seat() >= 0
 	hand.visible = _seat() >= 0
 	hand.show_cards(_held(), playable(), _picked, _seat() in Durak.waits(_p) if durak or not on else _seat() >= 0 and not _p.folded[_seat()])
-	_says.text = _words()
+	if not moves.tells_later() and not moves.tells_hand_later():
+		_says.text = _words()
 	_buttons()
 	_mine.queue_redraw()
 
@@ -252,6 +285,7 @@ func _cells() -> void:
 	if for_what != _cells_for:
 		_cells_for = for_what
 		Kit.clear(_others)
+		_cell_of.clear()
 		var in_row := list.size() if _wide else IN_ROW
 		var row: HBoxContainer = null
 		for i in list.size():
@@ -259,7 +293,9 @@ func _cells() -> void:
 			if i % (2 if list.size() == 4 and not _wide else in_row) == 0:
 				row = Kit.row(4)
 				_others.add_child(row)
-			row.add_child(_part(STRIP if _p.stage != "play" else (PokerPage.NARROW_TALL if _wide and _p.game == "poker" else CELL_TALL), _draw_cell.bind(list[i])))
+			var c := _part(STRIP if _p.stage != "play" else (PokerPage.NARROW_TALL if _wide and _p.game == "poker" else CELL_TALL), _draw_cell.bind(list[i]))
+			_cell_of[list[i]] = c
+			row.add_child(c)
 		_others.visible = not list.is_empty()
 	for row in _others.get_children():
 		for c in row.get_children():
@@ -576,6 +612,7 @@ func _new_game() -> void:
 
 func _act(what: String, card := Party.NONE, on := Party.NONE) -> void:
 	if card != Party.NONE:
+		moves.play(card, on)
 		_sent = card
 		_picked = Party.NONE
 		_show()
@@ -593,6 +630,7 @@ func _done(ok: Variant, card: int) -> void:
 		return
 	if not (ok is bool and ok) and card != Party.NONE and _sent == card:
 		_sent = Party.NONE
+		moves.refused(card)
 		_show()
 
 
@@ -633,6 +671,8 @@ func _take_off() -> void:
 
 
 func _process(delta: float) -> void:
+	if moves.end_passed(delta):
+		_show()
 	_since += delta
 	if _since < LOOK:
 		return

@@ -1,5 +1,5 @@
 # The collectible cards (decision 253, docs/systems/cards.md): a picture for the album, put together of the parts that
-# deeds bring. Fields: content_schema.gd «cards»; the pictures (cards/<id>.png) are cut by tools/art/cards/make_cards.py.
+# deeds bring. Fields: cards_schema.gd; the pictures (cards/<id>.png) are cut by tools/art/cards/make_cards.py.
 # A mod adds cards of its own in its data/cards.yaml; one whose ways all name things not loaded is left out.
 - id: birch_grove
   title: "[core.cards.birch_grove]"

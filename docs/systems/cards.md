@@ -10,7 +10,7 @@ collects, the trophy fish and those of the beasts, the insects, the curios and g
 
 **Files**
 - `content/*/data/cards.yaml` (the game's 184 in `content/core/data/`) — the records, kind `cards`, additive; the fields
-  are told in `src/shared/content/content_schema.gd`. `content/core/cards/<id>.png` — their pictures.
+  are told in `src/shared/content/schema/cards_schema.gd`. `content/core/cards/<id>.png` — their pictures.
 - `src/shared/content/cards.gd` — the registry: `ALL`, `BY_ID`, `SHELVES`, `WAYS` (deed → what with → cards), the ten shelves
   `CATEGORIES`, the five `GRADES`, `PARTS` 4 and `SAME` 3. A card none of whose ways is left (its beast's bundle is off) is
   not in the album.

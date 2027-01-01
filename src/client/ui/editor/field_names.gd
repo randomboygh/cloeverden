@@ -1,7 +1,7 @@
 extends RefCounted
 ## The names of the records' fields as the content editor shows them (RecordForm, the user's
 ## pick 2026-11-16: names in the game's language with a short line on what each does, the
-## YAML's name beside it). Every field of every kind of `content_schema.gd` has the keys
+## YAML's name beside it). Every field of every kind (`src/shared/content/schema/`) has the keys
 ## `[field.<kind>.<field>]` and `[field.<kind>.<field>.about]`; `tools/lang_check.py` derives
 ## the same keys from the schema, so a new field only needs its two lines in `lang/`.
 

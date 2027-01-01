@@ -565,7 +565,7 @@ func _fields_page() -> void:
 	row.add_child(line)
 	row.add_child(Kit.button("[enter]", func() -> void: say(line.text if line.text != "" else "[enter]")))
 	_caption("[a_field_of_several_lines]")
-	_list.add_child(Kit.text_box(Lang.t("[write_here_several_lines]"), 0.0, 60.0))
+	_list.add_child(Kit.text_box(Lang.t("[write_here_several_lines]"), 0.0, 60.0, 300))
 
 
 func _lists_page() -> void:

@@ -19,6 +19,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Knowledge := preload("res://src/shared/game/player/knowledge.gd")
+const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -583,7 +584,7 @@ func _field_over_keyboard(main: Node) -> void:
 		var rows := Kit.column(4)
 		for i in 20:
 			rows.add_child(Kit.caption(str(i)))
-		var field: Control = Kit.text_box("", 200.0, 60.0) if box else Kit.field("", 200)
+		var field: Control = Kit.text_box("", 200.0, 60.0, 300) if box else Kit.field("", 200)
 		rows.add_child(field)
 		var list := Kit.scroll(rows)
 		main.hud.add_child(list)
@@ -1129,6 +1130,69 @@ func _home_page(main: Node) -> void:
 	hud.bag.show_tab("bag")
 	s.placed.take_away(nest)
 	s.territory.thing_gone(cell)
+
+
+## The list of needs on the page «Chores» (Errands): a thing and an errand in words added by its window, the line tapped
+## opens its own, where it is pinned in the corner under the state, ticked and taken off; a recipe's button asks for what
+## it lacks.
+func _errands(main: Node) -> void:
+	var hud = main.hud
+	main.host.player.inventory.add("materials:planks", 1)
+	hud.open_chores()
+	await _wait_ms(500)
+	var page = hud.bag.home_page
+	_check(page.visible and page.add_button.is_visible_in_tree(), "the page has its button to add")
+	page.ensure_control_visible(page.add_button)
+	await _frames(3)
+	_check(await _tap(page.add_button) and hud.sign_window != null, "it opens the window")
+	var window = hud.sign_window
+	window._show(true)
+	window.errand.text = "Feed the hens"
+	window._light()
+	await _frames(3)
+	_check(await _tap(window._done) and hud.sign_window == null, "said, it closes")
+	await _wait_ms(500)
+	hud.open_errand_ask()
+	window = hud.sign_window
+	await _frames(20)
+	_check(not window.cells.is_empty() and window.cells[0].visible, "the things had stand in it to pick from")
+	window._pick("materials:planks")
+	window._n = 40
+	window.save()
+	await _wait_ms(500)
+	_check(page.needs.size() == 2 and main.errands.lines[1].need == 40, "both stand on the page: %s" % [main.errands.lines])
+	if page.needs.size() != 2:
+		return
+	page.ensure_control_visible(page.needs[0])
+	await _frames(3)
+	_check(await _tap(page.needs[0]) and hud.sign_window != null, "a line opens its window")
+	hud.sign_window.close()
+	await _frames(3)
+	for l: Dictionary in main.errands.lines:
+		main.errands.pin(l.id, true)
+		hud.open_errand(l.id)
+		await _frames(3)
+		_check(hud.sign_window.is_visible_in_tree(), "a pinned line's window shows")
+		hud.sign_window.close()
+		await _frames(2)
+	hud.toggle_bag()
+	await _frames(6)
+	var corner: Rect2 = hud.pinned_errands.get_global_rect()
+	_check(hud.pinned_errands.visible and absf(corner.position.x - hud.vitals.get_global_rect().position.x) < 1.0,
+		"pinned they stand in the corner on the line of the state: %s" % [corner])
+	# (The server takes so many of such asks in two seconds: Requests.SPARING.)
+	await _wait_ms(2100)
+	for l: Dictionary in main.errands.lines.duplicate():
+		main.errands.pin(l.id, false)
+		main.errands.drop(l.id)
+	main.host.player.inventory.remove("materials:planks", 1)
+	# (The answer of a slow machine is waited for.)
+	for i in 20:
+		if not main.errands.lines.is_empty():
+			await _wait_ms(200)
+	_check(main.errands.lines.is_empty() and not hud.pinned_errands.visible, "taken off, they are gone: %s, %s" % [main.errands.lines, hud.pinned_errands.visible])
+	# The parts after this one open the bag on its own tab.
+	hud.bag.show_tab("bag")
 
 
 ## The way back to one's own sack (backlog 2р item 5; SackWay, WayMarks, WayCard): while it lies off the screen its
@@ -3655,6 +3719,9 @@ func _editors_page(main: Node) -> void:
 	var desk: Control = _over_menu(mm)
 	await _sweep("the painter of the main menu")
 	_check(not list.visible and desk.grid.ink > 0 and desk._has(Picture.palette()[-1]) and not desk.changed(), "the painter has every dye with no bag")
+	desk.show_room(true)
+	await _sweep("the painter's room")
+	desk.show_room(false)
 	desk.put_picture(_dotted(2))
 	desk.back()
 	await _frames(1)
@@ -3730,6 +3797,14 @@ func _editors_page(main: Node) -> void:
 	await _frames(2)
 	_check(not models.records().is_empty() and models.records().all(func(r: Array) -> bool: return str(Items.get_item(r[1]).get("model", "")) != ""),
 		"the models' editor lists the things with a model")
+	var voxels: Control = load("res://src/client/ui/editor/voxel_editor.gd").new(VoxelSheet.of(Content.picture("res://content/animals/fish/models/pike.png")), "Pike")
+	models.get_parent().add_child(voxels)
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		root.size = px
+		await _frames(4)
+		await _sweep("the model editor at %s" % px)
+		_check(voxels.grid.size.x >= voxels.GRID_LEAST and voxels.preview.size.x > voxels.PREVIEW_LEAST, "the model and its level are both large at %s" % px)
+	voxels.close()
 	models.back()
 	await _frames(1)
 	mm.get_parent().queue_free()
@@ -6489,6 +6564,26 @@ func _own_dish(main: Node) -> void:
 		var dish = main.placed.at(fire.cell).items.slots[0]
 		_check(dish != null and Dishes.is_dish(dish[0]) and dish[1] >= 2 and Inventory.text_of(dish) == Dishes.text_of([meat, root_]), "two bowls of it stand ready, or one more by the skill: %s" % [dish])
 		bag._fold(false, pot.KEY)
+		bag.tap_slot(at.call(meat))
+		await _frames(2)
+		bag.tap_slot(0, bag.chests.find(bag.chest_entry))
+		await _frames(2)
+		_check(bag._use.tooltip_text == "[take_out_ready]" and not bag._use.disabled, "what is ready is taken out: %s" % bag._use.tooltip_text)
+		inv.add("resources:log", 2)
+		await _frames(2)
+		for lit: bool in [false, true]:
+			fire.lit = lit
+			fire.fuel = 0.0
+			main.placed.at(fire.cell).lit = lit
+			main.placed.at(fire.cell).fuel = 0.0
+			bag.let_go()
+			bag.tap_slot(at.call("resources:log"))
+			await _frames(2)
+			_check(bag._use.tooltip_text == ("[add_fuel]" if lit else "[light_the_fire]") and not bag._use.disabled,
+				"a log feeds the fire or lights it: %s" % bag._use.tooltip_text)
+		inv.remove("resources:log", 2)
+		await _frames(2)
+		bag.let_go()
 		bag.tap_slot(at.call(meat))
 		await _frames(2)
 		_check(not pot.open() and bag._use.tooltip_text == "[lay_into_the_station]", "folded, the pot leaves the meat to the fire: %s" % bag._use.tooltip_text)
@@ -9287,12 +9382,42 @@ func _autopilot(main: Node) -> void:
 	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
 	c.bench_move = Vector2.ZERO
 	c.read_move()
+	await _autopilot_shows(main)
 	await _autopilot_bag(main)
 	await _autopilot_thirst(main)
 	_autopilot_pit(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
+## What it makes is made before one's eyes: the bag opens on the recipe and is shut after; what it thinks is told on the panel.
+func _autopilot_shows(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var kept := _bags_emptied(main)
+	main.host.player.inventory.add("resources:fiber", 6)
+	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6, 5000)
+	pilot._done()
+	# One more than there is: in the whole test it has made some already.
+	var own: int = main.character.count("materials:cord")
+	var there: int = main.workshop.stock().count("materials:cord")
+	var got: String = pilot._get_thing("materials:cord", there + 1)
+	_check(got == "busy" and pilot._job.get("what", "") == "craft", "with all there it makes it: %s, %s (%d there)" % [got, pilot._job, there])
+	await _until(func() -> bool: return main.hud.bag_open(), 5000)
+	_check(main.hud.bag_open() and main.hud.bag.craft.visible and main.hud.bag.craft._chosen == pilot._job.get("recipe", ""), "the bag is open on the recipe")
+	await _until(func() -> bool: return main.character.count("materials:cord") > own, 20000)
+	_check(main.character.count("materials:cord") > own, "it is made with the window open")
+	_check(pilot.thoughts.any(func(t: Array) -> bool: return t[0] == "[pilot_th_all]"), "it tells what it thinks: %s" % [pilot.thoughts])
+	pilot._shuts_bag(true)
+	_check(not main.hud.bag_open(), "its window is shut after")
+	main.hud.toggle_bag()
+	pilot._shuts_bag(true)
+	_check(main.hud.bag_open(), "a window of the player's own is left open")
+	main.hud.toggle_bag()
+	for held in kept:
+		held.from_dict(kept[held])
+	pilot._done()
+	await _frames(4)
 
 
 ## A bag full of junk with no chest near is emptied and not filled with the same again (user 2026-12-31: it went round for good).
@@ -10360,7 +10485,8 @@ func _run_throw() -> void:
 			gone_at = p._work_time / p.work_length
 			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
 	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
-	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	# The strike stands a rounding short of the half (0.7 * 3 / 6 < 0.35), and a frame may end right there.
+	_check(gone_at > 0.4999 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
 	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
 	await _frames(2)
 	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")
@@ -11297,6 +11423,7 @@ func _run_clear_data() -> void:
 	_sack_label(main)
 	await _sack_way(main)
 	await _home_page(main)
+	await _errands(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_menu(main)

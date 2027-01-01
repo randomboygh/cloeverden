@@ -51,7 +51,7 @@ const LOOKS_MOST := 16
 ## The longest title and text a book is sent to be written with (Books cuts them to its).
 const BOOK_TITLE_MAX := Books.TITLE_MOST * 4
 const BOOK_BODY_MAX := Books.BODY_MOST * 2
-## The longest note a request may carry (a note item holds at most 600 letters, content_schema `note_letters`).
+## The longest note a request may carry (a note item holds at most 600 letters, items_schema `note_letters`).
 const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64
@@ -91,7 +91,7 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 ## The requests that take no hands' time but are told to every player or change what they
 ## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a thanks, told to its builder; a bell rung, heard far; a call
 ## «Сюда» and the markers shown to the team;
-## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure; one thrown into the sea, SeaPost; a sky lantern let go, SkyLanterns; an outfit put on whole, looked for in the chests): at
+## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure; one thrown into the sea, SeaPost; a sky lantern let go, SkyLanterns; an outfit put on whole, looked for in the chests; a line of the team's list of needs): at
 ## most SPARING_TIMES of them in SPARING_WINDOW seconds, the rest refused (audit NET-3: one
 ## client toggling a land colour made the server send every player the claims each frame).
 const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
@@ -102,7 +102,8 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY,
 	Protocol.CARD_BEGIN, Protocol.CARD_JOIN, Protocol.CARD_ACT, Protocol.CARD_HAND, Protocol.CARD_BOT,
 	Protocol.MUSIC_BOX_WIND, Protocol.MUSIC_BOX_PUT, Protocol.MUSIC_BOX_JOIN,
-	Protocol.OUTFIT_WEAR, Protocol.OUTFIT_SAVE, Protocol.HOME_CHORES]
+	Protocol.OUTFIT_WEAR, Protocol.OUTFIT_SAVE, Protocol.HOME_CHORES,
+	Protocol.ERRAND_ASK, Protocol.ERRAND_SAY, Protocol.ERRAND_TICK, Protocol.ERRAND_DROP]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding), to one with a shield up (Guards) and to one on a zip line (Zips).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST, Protocol.SKY_LANTERN]

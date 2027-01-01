@@ -1308,6 +1308,18 @@ func _test_frame_pace() -> void:
 	after.load()
 	_check(got == [0, 30, 60] and SettingsScript.FPS_LIMITS[after.values.fps_limit] == SettingsScript.STEADY_FPS,
 		"the old FPS limits are taken over, a new file keeps «ровно»: %s" % [got])
+	# Saved before the maps left out what matters little: what the player hid stays hidden, the rest is added once.
+	cfg.set_value("game", "map_hidden", "trail,lairs")
+	cfg.save(SettingsScript.path)
+	var older = SettingsScript.new(null)
+	older.load()
+	cfg.set_value("game", "map_hidden_default", true)
+	cfg.set_value("game", "map_hidden", "")
+	cfg.save(SettingsScript.path)
+	var newer = SettingsScript.new(null)
+	newer.load()
+	_check(older.values.map_hidden == "trail,lairs,parts,decor" and newer.values.map_hidden == "",
+		"the small things go off the maps once, and come back as the player asks: «%s», «%s»" % [older.values.map_hidden, newer.values.map_hidden])
 	DirAccess.remove_absolute(SettingsScript.path)
 	SettingsScript.path = was_path
 

@@ -509,7 +509,7 @@ static func _vein_under(cells: PackedByteArray, col: int, ores: PackedByteArray,
 
 
 ## The plants of the rare phenomena that run (WorldData.phenomena: the steppe in bloom), added to `out` on the open
-## grass of their biomes, in drifts (`phenomena` in content_schema.gd). Rolled by the cell's own hash, not `rng`, so the
+## grass of their biomes, in drifts (`phenomena` in phenomena_schema.gd). Rolled by the cell's own hash, not `rng`, so the
 ## other plants of the cell stand where they stood before it and after. They come up and go place by place
 ## (Calendar.bloom), which grass.gdshader draws and ActionsDig.in_season asks.
 static func _bloom(w, x: int, y: int, z: int, tier: int, out: Array[int], near: Around) -> void:
