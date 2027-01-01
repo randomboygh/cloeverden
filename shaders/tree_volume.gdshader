@@ -293,6 +293,13 @@ const float BUSH_SHAKE_RISE = 0.5;
 // short of a pixel.
 const float FOOT_BIAS = 0.01;
 const float DEPTH_TIE = 0.04;
+// How much of its depth a tree loses toward the plane through its trunk, on its side toward the camera and behind (less:
+// its far boughs would come over who stands behind it), from how high over its foot (world units), and how much of a
+// point's height over that it may sink in depth at most.
+const float FLAT = 0.94;
+const float FLAT_BEHIND = 0.5;
+const float FLAT_FROM = 0.5;
+const float FLAT_KEEP = 0.7;
 // The shadow's casters (CASTER): sunk along the light to the far side of the crown's spheroid (CUSTOM1), so the
 // crown takes no shadow of its own while the ground and the trees behind take it where it falls; at most SINK_SHARE
 // of a point's height over the foot (its shadow stays on the ground), and the tubes at least SINK (their own sides; a
@@ -1164,6 +1171,15 @@ void vertex() {
 	light_xz = VERTEX.xz;
 	vec4 seen = VIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.z += DEPTH_TIE * (0.1 + 0.9 * hash12(foot.xz * 3.7 + 11.0));
+	if (PROJECTION_MATRIX[3][3] > 0.5 && !bush && !falling && !(k == KIND_TUBE && mod(floor(bits / PIECE_BIT), 2.0) > 0.5)) {
+		// A tree is wholly in front of another or wholly behind it, as a picture (decision 454): its depth goes most of
+		// the way (FLAT) along the view's ray to the upright plane through its trunk that faces the camera, so the crowns
+		// of two trees do not come out of one another. Less near its ground, which would hide what went under it.
+		float back = dot(at - foot - shift, toward_h) / max(dot(toward, toward_h), 0.1);
+		back *= back > 0.0 ? FLAT : FLAT_BEHIND;
+		back = min(back, max(at.y - foot.y - FLAT_FROM, 0.0) * FLAT_KEEP / max(toward.y, 0.1));
+		seen.z -= back * toward.y;
+	}
 	POSITION = PROJECTION_MATRIX * seen;
 	if (bush && !gone && !cushion && (k == KIND_CLUMP || k == KIND_FROND || k == KIND_CORE)) {
 		// A bush's leaves take no shadow of their own, as a crown's (its casters sunk to its spheroid's far side): a

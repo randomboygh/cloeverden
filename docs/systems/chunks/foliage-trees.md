@@ -369,6 +369,19 @@ A torch, a lantern or a fire
   (the row of all bushes, `FOOT` lines for setting them against `p3d_bush.py`'s frames; `-y` puts the player at the
   shrub, (n - 20) / 10 units south of its foot, with the window on; `-m<n>` walks north through it, n frames, `-d<n>`
   puts the player (n - 20) / 10 units west of it walking east, `-r` rain).
+- **Crowns do not stand in one another** (decision 454, 2027-01-02; how three rules share the work): the woods of new
+  land are planted a quarter thinner ([world-generation.md](../world-generation.md), `WorldGen._crowded`); each crown
+  makes room for its neighbours (`src/client/world/crown_room.gd`); what still overlaps on the screen is one tree
+  wholly before the other. *Making room*: `TreeVolumes.limits_at` asks the crowns within twice `CrownRoom.REACH` (10 cells), and
+  where two would meet at a height each is drawn in to the plane between them, `GAP` apart, a wider one taking more of the
+  way (`WIDER`), no side under `LEAST` of its own reach. `CrownRoom.press` moves a clump or a bunch whole, shortens a frond, and moves
+  the wood's corners; palms are left as they are. Only what is drawn in colour changes, in every world: the shadow, the crown's cells, its rings and its
+  trunk stay whole, a falling tree keeps the shape it stood in (`falling_mesh`'s `limits`), and a tree that came or went has the trees
+  of the chunks beside it drawn again (`ChunkStreamer._apply_trees`). *One before the other*: the vertex shader takes a
+  tree's depth most of the way (`FLAT`, behind the trunk `FLAT_BEHIND`) along the view's ray to the upright plane through its
+  trunk, less near its ground (`FLAT_FROM`, `FLAT_KEEP`), else its roots and low boughs go under the land; nothing moves on the
+  screen. A perspective view, bushes, a falling tree and lying wood keep their depth. Behind the trunk it is less, or
+  the far boughs come over whoever stands behind the tree. Test `crown_room_test`.
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above). The fog marks 4
   in the stencil, as the wood does, so the wood's outline (drawn after everything opaque, over the fog's plane) is not
   drawn over it: the trees' contours showed through it (the user, 2026-12-04).

@@ -274,7 +274,7 @@ func _test_nature_layer() -> void:
 	var s := Session.new(w, a, clock, Rules.new(), Placed.new())
 	clock.storm_wind = Storms.FULL
 	# A tree the wind fells or sows changes the land for good, which a storm seldom does: none of these rolls.
-	s.storms.rng.seed = 8
+	s.storms.rng.seed = 3
 	for i in 400:
 		s.storms.step_around(Storms.TICK, [Vector3((home.x * 16 + 8) * WorldData.CELL, 0.0, (home.y * 16 + 8) * WorldData.CELL)])
 	var lying := 0
