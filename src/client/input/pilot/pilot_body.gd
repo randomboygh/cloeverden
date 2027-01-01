@@ -26,6 +26,11 @@ const SACK_TRIES := 6
 ## The look for open water: how far, cells, and every how many of them.
 const WATER_FAR := 60
 const WATER_STEP := 2
+## How far from a bank not come to no other is tried, cells, how many banks are kept in mind so, and how far water once drunk from is
+## gone back to.
+const BANK_NEAR := 7.0
+const BANKS := 12
+const WATER_KNOWN := 260.0
 
 var _dead_for := 0.0
 ## Where the sack was left, INF for none.
@@ -36,6 +41,11 @@ var _warming := false
 ## The rings of the look for water: the one looked at now, -1 for no look going on.
 var _water_ring := -1
 var _no_water_until := 0
+## The legs gone for water, the banks not come to: [cell, till when], and where water was last drunk, null for nowhere.
+var _water_legs := 0
+var _bad_banks := []
+var _last_water: Variant = null
+var _no_warmth_until := 0
 var _no_sleep_until := 0
 var _run_until := 0
 
@@ -152,9 +162,20 @@ func _drinks(delta: float) -> bool:
 		game.net.request(Protocol.EAT, [i])
 		_wait = 1.5
 		return true
+	if _left_alone("sip") and i >= 0:
+		return false
+	# On the way to where there may be water.
+	if _job.get("for_water", false):
+		_run(delta)
+		return true
 	# The work at hand is finished first, unless the thirst is great.
 	if not _job.is_empty() and v.water > 25.0 and _job.what != "leg" and _job.what != "stroll":
 		return false
+	if _no_ways > 1:
+		# In a pit no water is come to.
+		_climb_up()
+		_job.for_water = true
+		return true
 	if _water_ring < 0:
 		if not _job.is_empty():
 			_done()
@@ -165,13 +186,33 @@ func _drinks(delta: float) -> bool:
 		return true
 	_water_ring = -1
 	if bank is Dictionary:
+		_water_legs = 0
 		_take_up(bank)
-	elif _wander():
-		# None in sight: on into new land; the thirst is asked about again there.
-		_legs += 1
-		if _legs > LEGS:
+	elif _last_water is Vector3i and _flat(_middle(_last_water), _feet()) > WATER_FAR * 0.6 * CELL and _flat(_middle(_last_water), _feet()) < WATER_KNOWN * CELL \
+			and not _left_alone(_last_water):
+		# Back to where it drank last.
+		_go_for_water(_middle(_last_water), 24.0, _last_water)
+	else:
+		# None in sight: on into new land, and a look round from there.
+		_water_legs += 1
+		var to := _leg_end()
+		if _water_legs > LEGS or not to.is_finite():
+			_water_legs = 0
 			_no_water_until = Time.get_ticks_msec() + 60000
+			return false
+		_go_for_water(to, 3.0, Vector3i((to / CELL).floor()))
 	return true
+
+
+## Sets out for `at`, `reach` cells near it, to look for water there.
+func _go_for_water(at: Vector3, reach: float, cell: Vector3i) -> void:
+	_take_up({"what": "stroll", "at": at, "cell": cell, "reach": reach, "for_water": true})
+	_tell("[pilot_looks_for_water]")
+
+
+## Whether water `cell` lies by a bank that could not be come to a while ago.
+func _bad_bank(cell: Vector3i) -> bool:
+	return _bad_banks.any(func(b: Array) -> bool: return b[1] > Time.get_ticks_msec() and Vector3(b[0]).distance_to(Vector3(cell)) < BANK_NEAR)
 
 
 ## Looks for fresh open water with ground to stand on beside it, a frame of it: null while it looks, a job, false for none.
@@ -190,7 +231,7 @@ func _look_for_water() -> Variant:
 				var x := col.x + step.x
 				var z := col.y + step.y
 				for y in [top - 1, top - 2]:
-					if w.get_cell(x, y, z) == Mat.WATER and not w.frozen_at(x, z) and not _left_alone(Vector3i(x, y, z)) \
+					if w.get_cell(x, y, z) == Mat.WATER and not w.frozen_at(x, z) and not _bad_bank(Vector3i(x, y, z)) \
 							and game.actions.fresh_water((Vector3(x, y, z) + Vector3(0.5, 0.5, 0.5)) * CELL):
 						return {"what": "drink", "cell": Vector3i(col.x, top, col.y), "key": Vector3i(x, y, z), "at": _top_of(Vector3i(col.x, top - 1, col.y)),
 							"water": _middle(Vector3i(x, y, z)), "was": 0.0, "sips": 0}
@@ -201,10 +242,16 @@ func _look_for_water() -> Variant:
 
 
 func _drink_on(delta: float) -> void:
-	if not _go(_job.at, 1.2 * CELL, _job.cell, delta) or _job.is_empty():
+	var bank: Vector3i = _job.key
+	var there := _go(_job.at, 1.2 * CELL, _job.cell, delta)
+	if _job.is_empty():
+		_no_bank(bank)
+		return
+	if not there:
 		return
 	var v = game.character.vitals
 	if v.water >= QUENCHED:
+		_last_water = bank
 		_done(0.6)
 		return
 	if game.controls.cooldown > 0.0:
@@ -213,6 +260,7 @@ func _drink_on(delta: float) -> void:
 		_job.sips += 1
 		if _job.sips > 4:
 			_give_up("the water is not reached")
+			_no_bank(bank)
 			return
 	else:
 		_job.sips = 0
@@ -220,6 +268,12 @@ func _drink_on(delta: float) -> void:
 	_face(_job.water)
 	_hold("")
 	game.controls.act_in_front()
+
+
+func _no_bank(cell: Vector3i) -> void:
+	_bad_banks.append([cell, Time.get_ticks_msec() + SKIP_MS])
+	if _bad_banks.size() > BANKS:
+		_bad_banks.pop_front()
 
 
 # --- Cold and the night -------------------------------------------------------------------
@@ -231,7 +285,7 @@ func _fire_near() -> Dictionary:
 
 func _keeps_warm(delta: float) -> bool:
 	var v = game.character.vitals
-	if not _warming and v.warmth > CHILLY:
+	if not _warming and v.warmth > CHILLY or Time.get_ticks_msec() < _no_warmth_until:
 		return false
 	var e := _fire_near()
 	if v.warmth > WARMED or e.is_empty():
@@ -254,8 +308,10 @@ func _by_fire(e: Dictionary, delta: float, say: String) -> bool:
 			_take_up({"what": "fire", "at": Placed.center(e), "cell": e.cell, "item": e.item})
 			return true
 		if not e.lit:
-			if _get_thing(_simplest_fuel(e), 2) == "no":
+			if _get_thing(_simplest_fuel(e), 2) != "busy":
+				# None to be had, or it lies in a chest: the fire does not burn now.
 				_warming = false
+				_no_warmth_until = Time.get_ticks_msec() + 60000
 				return false
 			return true
 	_tell(say)
@@ -288,7 +344,7 @@ func _sleeps(delta: float) -> bool:
 	if bed.is_empty() and not _left_alone("bed"):
 		# A bed of the bag is laid out for the night.
 		_leave_alone("bed", 60000)
-		var i := _slot(func(id: String) -> float: return float(Items.get_item(id).get("bedding", 0.0)))
+		var i := _slot(func(id: String) -> float: return float(Items.get_item(id).get("bedding", 1.0)) if _is_bed(id) else 0.0)
 		if i >= 0 and _set_down(game.character.slots()[i][0]):
 			return true
 	var to := bed if not bed.is_empty() else _fire_near()

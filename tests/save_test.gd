@@ -9287,9 +9287,69 @@ func _autopilot(main: Node) -> void:
 	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
 	c.bench_move = Vector2.ZERO
 	c.read_move()
+	await _autopilot_bag(main)
+	await _autopilot_thirst(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
+## A bag full of junk with no chest near is emptied and not filled with the same again (user 2026-12-31: it went round for good).
+func _autopilot_bag(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var kept := _bags_emptied(main)
+	var bag = main.host.player.inventory
+	var junk := ["plants:cactus_seeds", "plants:sedge_seeds", "plants:reeds_seeds", "materials:ochre", "plants:kapok", "plants:madder_root"]
+	pilot.turn(false)
+	for i in bag.slots.size():
+		bag.slots[i] = [junk[i % junk.size()], 1]
+	bag.changed.emit()
+	await _frames(4)
+	pilot.turn(true)
+	for e: Dictionary in main.placed.things:
+		pilot._leave_alone(e.cell)
+	await _until(func() -> bool: return bag.slots.count(null) >= pilot.FREE_WANTED, 20000)
+	_check(bag.slots.count(null) >= pilot.FREE_WANTED, "the autopilot makes room in a bag full of junk: %s" % [bag.slots])
+	_check(not pilot._spurned.is_empty() and pilot.spurned(64).size() <= 64, "it knows what it threw away")
+	# The same picked up again would fill the bag within a second or two.
+	var until := Time.get_ticks_msec() + 4000
+	var least: int = bag.slots.count(null)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+		for id: String in pilot._spurned:
+			if bag.count(id) > 0 and pilot._worth_taking(id):
+				least = -1
+	_check(least >= 0 and bag.slots.count(null) >= pilot.FREE_SLOTS, "what was thrown away stays on the ground: %s" % [bag.slots])
+	pilot.turn(false)
+	_check(pilot.spurned(64).is_empty(), "turned off it keeps nothing from the player's hands")
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(4)
+	pilot.turn(true)
+
+
+## With no water in sight it goes on into new land for it, its walk not broken off by the thirst itself.
+func _autopilot_thirst(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var vitals = main.host.player.vitals
+	var water: float = vitals.water
+	vitals.water = 20.0
+	await _until(func() -> bool: return main.character.vitals.water < 30.0, 5000)
+	pilot._done()
+	# The look round has come to its end with nothing found.
+	pilot._water_ring = pilot.WATER_FAR + 1
+	pilot._last_water = null
+	var v = main.character.vitals
+	v.water = 20.0
+	pilot._drinks(0.02)
+	_check(pilot._job.get("for_water", false), "no water near: it sets out for some: %s" % [pilot._job])
+	var job: Dictionary = pilot._job
+	for i in 10:
+		pilot._drinks(0.02)
+	_check(is_same(pilot._job, job) or pilot._job.is_empty(), "the thirst does not break off the way to water")
+	_check(pilot.doing == "[pilot_looks_for_water]", "and it says so: %s" % pilot.doing)
+	pilot._done()
+	vitals.water = water
 
 
 func _work_by_itself(main: Node) -> void:

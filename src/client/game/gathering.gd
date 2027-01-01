@@ -764,6 +764,9 @@ func update(delta: float) -> void:
 	_pickup_clock = 0.0
 	var v: Dictionary = game.settings.values
 	var skip: Array = v.pickup_skip
+	# What the autopilot threw away stays where it lies.
+	var pilot = game.controls.pilot
+	skip = skip + pilot.spurned(WorldActions.PICKUP_SKIP_MAX - skip.size())
 	# The things marked «Не подбирать» go along, when there are any (the server keeps no list).
 	game.net.request(Protocol.PICKUP, [int(v.pickup), bool(v.pickup_heavy), skip] if not skip.is_empty() \
 		else [int(v.pickup), bool(v.pickup_heavy)])

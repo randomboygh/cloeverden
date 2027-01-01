@@ -4,16 +4,19 @@ extends "res://src/client/input/pilot/pilot_look.gd"
 
 
 ## How near its middle the hands work a thing, cells: a trunk, a bush, a plant, the ground, a thing set down; a beast, world
-## units (less than a fist reaches, Tools.blow_reach).
-const BY_TRUNK := 2.4
+## units (less than a fist reaches, Tools.blow_reach). (The walk comes a little nearer than asked, TapWalk.NEAR: to the cells two off a
+## trunk, whose own stand too close to a thick one.)
+const BY_TRUNK := 3.0
 const BY_BUSH := 2.6
 const BY_PLANT := 2.4
 const BY_GROUND := 3.0
 const BY_THING := 4.0
-const BY_DROP := 1.1
+const BY_DROP := 2.2
 const BY_BEAST := 1.0
 ## Blows that change nothing before a thing is left alone.
 const VAIN := 4
+## Places in a row that do not take a thing before it is kept in the bag for a while.
+const NO_PUTS := 5
 ## The longest a beast is run after, seconds; a thing made is waited for so long.
 const HUNT_MOST := 26.0
 const MAKE_MOST := 150.0
@@ -27,6 +30,7 @@ const RIM := 5
 ## Blows in a row that came to nothing, and the count of works before the last (Controls.works).
 var _vain := 0
 var _works_were := 0
+var _no_put := 0
 ## Till when what lies about here is picked up (Time.get_ticks_msec).
 var _litter_until := 0
 ## The runs of work a request asked for: the reply, null till it comes.
@@ -329,9 +333,15 @@ func _run_put(delta: float) -> void:
 	elif _reply is bool and _reply:
 		if not _camp.is_finite():
 			_camp = _job.at
+		_no_put = 0
 		_glad()
 		_done(0.8)
 	else:
+		_no_put += 1
+		if _no_put >= NO_PUTS:
+			# No place here takes it: it is asked again later.
+			_no_put = 0
+			_leave_alone("put " + _job.item, 120000)
 		_give_up("it cannot be set down there")
 
 

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The first part of the autopilot (Autopilot: pilot_base ← pilot_look ← pilot_hands ← pilot_make ← pilot_body ← pilot_house ←
-## autopilot): what it is about, how the body gets somewhere and what the hand holds. Everything goes the way a player's own
+## pilot_bag ← autopilot): what it is about, how the body gets somewhere and what the hand holds. Everything goes the way a player's own
 ## tap goes: the body walks by TapWalk, the hands ask by Controls and the protocol's requests, so the server sees a player at
 ## work and nothing new. `game` is the Main node.
 
@@ -192,6 +192,11 @@ func _face(at: Vector3) -> void:
 func _hold(id: String) -> void:
 	if game.controls.held() != id:
 		game.controls.put_in_hand(id, -1, false)
+
+
+## Whether `id` is something to sleep on (`bedding`; 1 is none).
+static func _is_bed(id: String) -> bool:
+	return float(Items.get_item(id).get("bedding", 1.0)) > 1.0
 
 
 func _has(id: String) -> int:
