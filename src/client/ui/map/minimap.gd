@@ -1308,7 +1308,7 @@ static func kind_of_thing(id: String) -> String:
 	for part: String in ["door", "window", "steps", "fence", "ladder"]:
 		if item.get(part, false):
 			return "parts"
-	if home_kind(id) in ["bed", "fire", "chest"] or item.get("bell_reach", 0.0) > 0.0 or int(item.get("zip_high", 0)) > 0 \
+	if home_kind(id) in ["bed", "fire", "chest"] or item.get("bell", {}).get("reach", 0.0) > 0.0 or int(item.get("zip_high", 0)) > 0 \
 			or item.get("wreck", false) or Crafting.works_at(id):
 		return "things"
 	return "decor"
