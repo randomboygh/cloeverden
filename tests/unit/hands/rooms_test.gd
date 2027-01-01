@@ -116,7 +116,7 @@ func _test_warms_and_cools() -> void:
 	var r = _live(p, 3.0)
 	_check(r.heat == 0.0, "with no fire it holds nothing")
 	var fire: Dictionary = _things.put("core:campfire", Vector3i(11, 1, 14), {"lit": true})
-	fire.fuel = Items.get_item("core:campfire").fuel_max
+	fire.fuel = Items.get_item("core:campfire").fire.most
 	r = _live(p, 30.0)
 	var soon: float = r.heat
 	r = _live(p, 400.0)

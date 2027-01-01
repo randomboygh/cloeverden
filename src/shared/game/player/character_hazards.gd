@@ -219,11 +219,11 @@ func vessel_pace() -> float:
 
 
 ## The share of its pace vessel item `item` keeps carrying `kg` (user 2026-12-20: a laden
-## boat goes slower): down in even steps by its `cargo_slow` at its `cargo_full` kg and
+## boat goes slower): down in even steps by its `cargo.slow` at its `cargo.full` kg and
 ## past it; 1 for none.
 static func cargo_slow(item: String, kg: float) -> float:
 	var it := Items.get_item(item)
-	var full := float(it.get("cargo_full", 0.0))
+	var full := float(it.get("cargo", {}).get("full", 0.0))
 	if full <= 0.0 or kg <= 0.0:
 		return 1.0
-	return 1.0 - float(it.get("cargo_slow", 0.0)) * minf(1.0, kg / full)
+	return 1.0 - float(it.get("cargo", {}).get("slow", 0.0)) * minf(1.0, kg / full)

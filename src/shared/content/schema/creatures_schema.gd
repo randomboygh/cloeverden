@@ -396,7 +396,7 @@ const FIELDS := {
 	# the head alone from the front, drawn over the rider). `tack`: the picture sprites/creatures/<tack>.png of what it
 	# wears, laid over any breed: the same frames in the rows of the views, for the saddle, then with its bags, then for
 	# the harness of a cart. One that `packs` bears bags without a saddle. One that `draws` is put to a cart: how much of
-	# the cart's `cargo_full` it takes for a full load (0: it draws none); its driver goes by `ride_walk`, `ride_run` and
+	# the cart's `cargo.full` it takes for a full load (0: it draws none); its driver goes by `ride_walk`, `ride_run` and
 	# `ride_wind` as a rider does.
 	"rides": {"type": "bool", "default": false},
 	"packs": {"type": "bool", "default": false},

@@ -1,7 +1,7 @@
 extends RefCounted
 ## The pictures of the dishes of a pot (Dishes, decision 401; the look is the user's pick of 2026-12-29): a clay bowl, 12
 ## pixels as the items' icons, with the broth of all that is in it and the one or two products there are most of over its
-## rim, each in the shape and the colour its record names (`pot_look`, `pot_color`, else its kind's). Drawn when first asked
+## rim, each in the shape and the colour its record names (`pot.look`, `pot.color`, else its kind's). Drawn when first asked
 ## for (ItemIcons keeps them); the dishes' own files, for a bowl of nothing in particular, are drawn by the same (tools/art/make_icons.gd).
 
 const Dishes := preload("res://src/shared/content/dishes.gd")
@@ -69,12 +69,12 @@ static func broth(ids: Array) -> Color:
 
 static func color_of(id: String) -> Color:
 	var r: Dictionary = Dishes.PRODUCTS[id]
-	return r.pot_color if r.pot_color is Color else Dishes.KINDS[r.pot].color
+	return r.pot.color if r.pot.color is Color else Dishes.KINDS[r.pot].color
 
 
 static func _top(img: Image, id: String, at: Vector2i) -> void:
 	var r: Dictionary = Dishes.PRODUCTS[id]
-	var rows: Array = LOOKS[r.pot_look if r.pot_look != "" else Dishes.KINDS[r.pot].look]
+	var rows: Array = LOOKS[r.pot.look if r.pot.look != "" else Dishes.KINDS[r.pot].look]
 	var c := color_of(id)
 	var edge := c.darkened(0.68)
 	for y in rows.size():

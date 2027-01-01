@@ -61,7 +61,7 @@ const LINKS := {
 	"cards.ways.biome": "picture", "cards.ways.creature": "picture", "cards.ways.item": "picture",
 	"cards.ways.tree": "picture", "cards.ways.plant": "picture", "cards.ways.phenomenon": "picture", "cards.ways.blueprint": "picture",
 	"skills.item": "picture",
-	# What a pot takes and makes is told by `pot_dish` (its `way`).
+	# What a pot takes and makes is told by `meal.made` (its `way`).
 	"items.pot": "use", "items.pot_has": "use", "items.pot_at": "use", "items.pot_water": "use",
 }
 ## The links by which a record uses an item (see uses).
@@ -201,7 +201,7 @@ static func takes(w: Dictionary) -> Array:
 
 ## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
 ## hands (Tools, as WorldActions asks them): a cell is dug by what digs it (what comes of it, `to`, may need a stronger
-## tool: its `found_power`), a deposit broken off by what breaks it; its own top is
+## tool: its `found.power`), a deposit broken off by what breaks it; its own top is
 ## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
 ## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
 ## gathered by hand.
@@ -211,7 +211,7 @@ func can_do(act: String, t: Dictionary, from: String, to := "") -> bool:
 		"dig":
 			if from.begins_with("plants/"):
 				return Tools.can_break(t, r)
-			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found_power", 0))
+			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found", {}).get("power", 0))
 		"mow":
 			if from.begins_with("materials/"):
 				return r.mow != "" and Tools.mows_low(t)
@@ -381,10 +381,10 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 				"rots":
 					_way(to, "spoil", from)
 				"ferments":
-					if r.ferments_in == "":
+					if r.ferments.inside == "":
 						_way(to, "ferment", from, _with("brews"))
 					else:
-						_way(to, "ripen", from, ["placed/" + str(r.ferments_in)])
+						_way(to, "ripen", from, ["placed/" + str(r.ferments.inside)])
 				"hives":
 					_way(to, "hive", "placed/" + r.id)
 				"settles":

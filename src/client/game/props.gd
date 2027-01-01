@@ -969,7 +969,7 @@ func _recut(cut: int) -> void:
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
 	if Placed.is_rope(e):
-		return RopeModel.model(int(e.rope), turn, Items.get_item(e.item).get("rope_down", false))
+		return RopeModel.model(int(e.rope), turn, Items.get_item(e.item).get("rope", {}).get("down", false))
 	if Placed.is_sundial(e):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
@@ -1157,13 +1157,13 @@ const SHEETS := [Color("#d8ceb2"), Color("#c8b88e"), Color("#d2c6aa"), Color("#b
 const SHEET_PINS := [Color("#b8453a"), Color("#4a6ea4"), Color("#b8453a"), Color("#5a8a48")]
 
 
-## Board model `m` (of item `item`) with a sheet in each of its places (`note_spots`: x, y, width, height, on
-## `note_front`) whose bit is in `sheets`: on every third a pin to be seen from afar, words along its lower edge.
+## Board model `m` (of item `item`) with a sheet in each of its places (`note.spots`: x, y, width, height, on
+## `note.front`) whose bit is in `sheets`: on every third a pin to be seen from afar, words along its lower edge.
 ## Before the board is turned, so they turn with it.
 static func _with_notes(m, item: String, sheets: int):
 	var rec := Items.get_item(item)
-	var spots: Array = rec.get("note_spots", [])
-	var z: int = rec.get("note_front", 0)
+	var spots: Array = rec.get("note", {}).get("spots", [])
+	var z: int = rec.get("note", {}).get("front", 0)
 	var set = m.get_script().new()
 	for p: Vector3i in m.voxels:
 		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
@@ -2574,11 +2574,11 @@ func fly_shot(shot: Array, later := 0.0) -> Node3D:
 	_fit_way(node, from, to, arc)
 	game.world_root.add_child(node)
 	var item := Items.get_item(shot[0])
-	if float(item.get("burning_shot", 0.0)) > 0.0:
+	if float(item.get("shot", {}).get("burning", 0.0)) > 0.0:
 		# Burning on where it lies, but in the water.
 		var c := Vector3i((to / CELL).floor())
 		var wet: bool = Mat.WATER in [game.world.get_cell(c.x, c.y, c.z), game.world.get_cell(c.x, c.y - 1, c.z)]
-		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, 0.0 if wet else item.burning_shot)
+		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, 0.0 if wet else item.shot.burning)
 	var tween := node.create_tween()
 	if later > 0.0:
 		# Shown only once it leaves the hand (an arrow loosed on the shot's third frame).

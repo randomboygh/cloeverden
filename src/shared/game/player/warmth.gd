@@ -40,7 +40,7 @@ const HAIL_CHILL := 2.0
 const FIRE_HEAT := 26.0
 const FIRE_REACH := 3.5
 const FIRE_LOW := 0.4
-## A stove whose stone took the heat of its fire in (an item's `keeps_heat`) goes on warming after it is out, this share of
+## A stove whose stone took the heat of its fire in (an item's `fire.keeps_heat`) goes on warming after it is out, this share of
 ## a full fire's warmth as its stone is about to be cold and still hot (Placed.stone_warmth).
 const STONE_HEAT := Vector2(0.15, 0.6)
 ## A lamp that warms (an item's `heats`) does so within this many world units (lamp_heat): enough for a tent beside it.

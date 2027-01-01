@@ -1,7 +1,7 @@
 extends SceneTree
 ## Writes the pictures canvases come painted with (tools/art/things/painting_art.gd) into their items'
-## `canvas_picture` in the mod's data/items.yaml: the line replaced, or added after the record's
-## `canvas_frames` (else `canvas_at` or `canvas_fringe`). Run after changing a picture (data only, no `--import`):
+## `canvas.picture` in the mod's data/items.yaml: the line replaced, or added after the record's
+## `canvas.frames` (else `canvas.at` or `canvas.fringe`). Run after changing a picture (data only, no `--import`):
 ## godot --headless --path . --script res://tools/art/make_paintings.gd
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -56,7 +56,7 @@ static func _file_of(mod: String, name: String) -> String:
 	return ""
 
 
-## Whether record `record` of `lines` has a `canvas_frames` line.
+## Whether record `record` of `lines` has a `canvas.frames` line.
 static func _has_frames(lines: PackedStringArray, record: String) -> bool:
 	var inside := false
 	for line in lines:

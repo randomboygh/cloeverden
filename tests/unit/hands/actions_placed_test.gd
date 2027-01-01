@@ -74,8 +74,8 @@ func _test_furnaces() -> void:
 		"the forge's coals glow while it burns and are cold soot when it is out")
 
 
-## Bellows (an item's `blows`) set down beside a lit forge: what is made at it goes `blow_pace` times
-## faster for one standing by it, and its charcoal burns at `blow_fuel` of the pace; set apart, nothing.
+## Bellows (an item's `blows`) set down beside a lit forge: what is made at it goes `bellows.pace` times
+## faster for one standing by it, and its charcoal burns at `bellows.fuel` of the pace; set apart, nothing.
 func _test_bellows() -> void:
 	var w := _flat(40)
 	var placed := _placed(w)
@@ -93,10 +93,10 @@ func _test_bellows() -> void:
 	_check(is_equal_approx(forge.fuel, 900.0), "and its fuel burns at the plain pace")
 	var by := placed.put("tools:bellows", Vector3i(22, 1, 10))
 	_check(not by.is_empty() and placed.blower_of(forge).get("id", "") == "tools:bellows"
-		and is_equal_approx(shop.blow_of(bar), bellows.blow_pace) and is_equal_approx(shop.time_of(bar), plain / bellows.blow_pace),
+		and is_equal_approx(shop.blow_of(bar), bellows.bellows.pace) and is_equal_approx(shop.time_of(bar), plain / bellows.bellows.pace),
 		"bellows beside it make what is smelted there faster")
 	placed.step(100.0)
-	_check(is_equal_approx(forge.fuel, 900.0 - 100.0 * bellows.blow_fuel), "and its charcoal last longer")
+	_check(is_equal_approx(forge.fuel, 900.0 - 100.0 * bellows.bellows.fuel), "and its charcoal last longer")
 	_check(shop.blow_of(Crafting.get_recipe("tools:bellows")) == 1.0, "a recipe at another station is not sped up")
 	who.position = Placed.center(forge) + Vector3(0.0, 0.0, Workshop.REACH + 1.0)
 	_check(shop.blow_of(bar) == 1.0, "nor at a forge out of reach")
@@ -313,7 +313,7 @@ func _test_placed() -> void:
 	who.inventory.add("resources:branch", 1)
 	_check(placed.light(who, fire) and fire.lit and who.inventory.count("resources:branch") == 0, "it is lit for a branch")
 	var rec := Items.get_item(Placed.CAMPFIRE)
-	_check(is_equal_approx(fire.fuel, rec.fuel_start + Items.fuel_time("resources:branch")),
+	_check(is_equal_approx(fire.fuel, rec.fire.start + Items.fuel_time("resources:branch")),
 		"a new campfire has fuel for a while, and the branch it was lit for burns on with it")
 	who.inventory.add("resources:log", 1)
 	who.inventory.add("resources:branch", 1)
@@ -322,7 +322,7 @@ func _test_placed() -> void:
 		and is_equal_approx(fire.fuel, 100.0 + Items.fuel_time("resources:branch")), "a fire is fed a branch before a log")
 	_check(placed.feed(who, fire) and who.inventory.count("resources:log") == 0, "and a log when there is no branch")
 	who.inventory.add("resources:branch", 1)
-	fire.fuel = rec.fuel_max - 10.0
+	fire.fuel = rec.fire.most - 10.0
 	_check(not placed.feed(who, fire) and who.inventory.count("resources:branch") == 1, "a full one takes no more")
 	var copy := Placed.new()
 	copy.world = w
@@ -1493,7 +1493,7 @@ func _test_laid_into_furnaces() -> void:
 	var bar := Crafting.get_recipe("tools:copper_bar")
 	var plain := shop.left_days(bar)
 	placed.put("tools:bellows", Vector3i(32, 1, 20))
-	var pace: float = Items.get_item("tools:bellows").blow_pace
+	var pace: float = Items.get_item("tools:bellows").bellows.pace
 	_check(is_equal_approx(shop.left_days(bar) * pace, plain), "bellows by the forge cut the time")
 	for id: String in bar.needs:
 		who.inventory.add(id, bar.needs[id])
@@ -1536,7 +1536,7 @@ func _test_put_in() -> void:
 	for id: String in Items.IDS:
 		if Items.ferments_to(id) != "" and Items.ferments(id) > 0.0:
 			var r := Crafting.get_recipe(id.get_slice(":", 0) + ":put_" + id.get_slice(":", 1))
-			var own: String = Items.get_item(id).ferments_in
+			var own: String = Items.get_item(id).ferments.inside
 			all_ferment = all_ferment and Crafting.puts(r) and r.at == (own if own != "" else "plants:fermenting_barrel")
 	_check(all_ferment and Crafting.get_recipe("animals:put_young_cheese").at == "animals:cheese_press",
 		"every thing that ferments has its recipe at the barrel, a cheese at its press")

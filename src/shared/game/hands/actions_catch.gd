@@ -1,9 +1,9 @@
 extends "res://src/shared/game/hands/actions_tame.gd"
 ## Catching insects with a net (backlog 2г item 12, decision 213; content/animals/insects): the action button with
 ## a net (a tool of class `net`) in the hand, or a tap on a butterfly with it, swings the net: a creature in front
-## that some insect item is caught off (its `insect_of`, in that tint) is taken out of the world into the bag as
+## that some insect item is caught off (its `insect.of`, in that tint) is taken out of the world into the bag as
 ## that item; with none there, a sweep over what is in front (water, a flower, tall grass) finds one of the insects
-## that live there (`insect_in`) in their season and time of day by their `insect_chance`, else nothing. Each swing
+## that live there (`insect.where`) in their season and time of day by their `insect.chance`, else nothing. Each swing
 ## costs a swing's stamina and teaches Hunting a little (`skilled`, NET_LEARN of its time). Held, the action button
 ## lets an insect go (let_go): a butterfly flies off as a creature of its tint again. Pinning insects in a case is
 ## Placed.tap_pin.
@@ -20,7 +20,7 @@ const NET_LEARN := 0.5
 const NET_REACHES := 0.5
 ## The daylight over which it is day for the insects of the day (Clock.daylight).
 const DAY_LIGHT := 0.3
-## The seasons by Clock.season, as the insects' `insect_seasons` name them.
+## The seasons by Clock.season, as the insects' `insect.seasons` name them.
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 
 
@@ -38,7 +38,7 @@ static func is_insect(id: String) -> bool:
 static func insect_of(kind: String, tint: int) -> String:
 	for id: String in Items.IDS:
 		var rec := Items.get_item(id)
-		if rec.get("insect", false) and rec.get("insect_of", "") == kind and int(rec.get("insect_tint", -1)) in [-1, tint]:
+		if rec.get("insect", false) and rec.get("insect", {}).get("of", "") == kind and int(rec.get("insect", {}).get("tint", -1)) in [-1, tint]:
 			return id
 	return ""
 
@@ -137,15 +137,15 @@ func _swept(who, way: Vector2) -> String:
 	var day: bool = clock == null or clock.daylight() > DAY_LIGHT
 	for id: String in Items.IDS:
 		var rec := Items.get_item(id)
-		if not rec.get("insect", false) or rec.get("insect_in", "none") != where:
+		if not rec.get("insect", false) or rec.get("insect", {}).get("where", "none") != where:
 			continue
-		var seasons: Array = rec.get("insect_seasons", [])
+		var seasons: Array = rec.get("insect", {}).get("seasons", [])
 		if not seasons.is_empty() and not season in seasons:
 			continue
-		var time: String = rec.get("insect_time", "day")
+		var time: String = rec.get("insect", {}).get("time", "day")
 		if time == "day" and not day or time == "night" and day:
 			continue
-		if Dice.unit() < float(rec.get("insect_chance", 0.0)):
+		if Dice.unit() < float(rec.get("insect", {}).get("chance", 0.0)):
 			return id
 	return ""
 
@@ -179,11 +179,11 @@ func let_go(who) -> Dictionary:
 	dir = dir.normalized() if dir != Vector2.ZERO else Vector2(0.0, 1.0)
 	var at: Vector3 = who.position + Vector3(dir.x, 0.5, dir.y) * CELL
 	var rec := Items.get_item(id)
-	var kind: String = rec.get("insect_of", "")
+	var kind: String = rec.get("insect", {}).get("of", "")
 	if wildlife != null and kind != "" and AiRules.SPECIES.has(kind):
 		var a = wildlife.release(kind, at, -1)
 		var tints: Array = AiRules.SPECIES[kind].tints
-		var tint := int(rec.get("insect_tint", -1))
+		var tint := int(rec.get("insect", {}).get("tint", -1))
 		if tint >= 0 and tint < tints.size():
 			a.tint = tint
 	return _work(IDLE_SWING, "reach", at)

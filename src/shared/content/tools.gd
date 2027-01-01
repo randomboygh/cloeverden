@@ -118,9 +118,9 @@ static func use_of(id: String) -> String:
 	var item := Items.get_item(id)
 	if item.is_empty():
 		return "hand"
-	if item.get("note_sound", "") != "":
+	if item.get("instrument", {}).get("sound", "") != "":
 		return "play"
-	if item.get("kite_line", 0.0) > 0.0:
+	if item.get("kite", {}).get("line", 0.0) > 0.0:
 		return "kite"
 	if item.get("sky_lantern", "") != "":
 		return "sky_lantern"

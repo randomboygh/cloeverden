@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## them, the ground under them by the hoe, a sapling and the feet, the root gone for the winter; the cloudberries picked
 ## by hand; a tusk out of a glacier's ice (found_here). What is made of them: tools with an ivory handle, the arch walked
 ## under (`arch`), the tea that drives sleep off (`wakes`), the jam that eases a cold, the berries in ice that cool a hot
-## body, the stove whose stone warms on after its fire (`keeps_heat`) and the lamp that warms a little (`heats`). The
+## body, the stove whose stone warms on after its fire (`fire.keeps_heat`) and the lamp that warms a little (`heats`). The
 ## stove told to the clients is in net_requests_test.gd, the cloudberries in a bed are with the other crops in
 ## farming_test.gd.
 
@@ -305,8 +305,8 @@ func _test_ivory() -> void:
 	_check(Items.with_tool("knife") == "tools:flint_knife" and Items.with_tool("axe") == "tools:stone_axe",
 		"a recipe asking for a knife shows the simplest one: %s, %s" % [Items.with_tool("knife"), Items.with_tool("axe")])
 	var flute := Items.get_item("tools:ivory_flute")
-	_check(flute.instrument == "pipe" and flute.note_sound != Items.get_item("tools:pipe").note_sound
-		and FileAccess.file_exists("res://content/tools/ivory/sounds/%s_1.wav" % flute.note_sound), "the flute plays the pipe's part with a voice of its own")
+	_check(flute.instrument == "pipe" and flute.instrument.sound != Items.get_item("tools:pipe").instrument.sound
+		and FileAccess.file_exists("res://content/tools/ivory/sounds/%s_1.wav" % flute.instrument.sound), "the flute plays the pipe's part with a voice of its own")
 
 
 ## The arch of two tusks: a body walks under it either way, whichever way it is turned, and not through its roots, the only
@@ -387,11 +387,11 @@ func _test_berry_ice() -> void:
 
 
 ## The soapstone stove: full it burns longer than any other hearth without coal of its own; while it burns its stone takes
-## the heat in, and the fire out it warms on, less and less, for its `keeps_heat` at most; that is saved with it.
+## the heat in, and the fire out it warms on, less and less, for its `fire.keeps_heat` at most; that is saved with it.
 func _test_stove() -> void:
 	var rec := Items.get_item(STOVE)
-	_check(rec.fuel_max > Items.get_item("tools:brick_stove").fuel_max and rec.keeps_heat > 0.0 and Placed.STONE_TAKES >= 1.0,
-		"it burns %.0f s full and warms %.0f s on" % [rec.fuel_max, rec.keeps_heat])
+	_check(rec.fire.most > Items.get_item("tools:brick_stove").fire.most and rec.fire.keeps_heat > 0.0 and Placed.STONE_TAKES >= 1.0,
+		"it burns %.0f s full and warms %.0f s on" % [rec.fire.most, rec.fire.keeps_heat])
 	var w := _flat(24)
 	var camp := _placed(w)
 	var brick := camp.put("tools:brick_stove", Vector3i(18, 1, 18), {"lit": true, "fuel": 100.0})
@@ -419,10 +419,10 @@ func _test_stove() -> void:
 	camp.step(stove.warm + 1.0)
 	_check(stove.warm == 0.0 and Warmth.fire_heat(camp, at) == 0.0, "till it is cold")
 	camp.light(_with(Builder.new(), "resources:branch"), stove)
-	stove.fuel = rec.fuel_max
+	stove.fuel = rec.fire.most
 	stove.lit = true
-	camp.step(rec.keeps_heat)
-	_check(is_equal_approx(stove.warm, rec.keeps_heat) and Placed.stone_warmth(stove) == 1.0, "never more than its stone holds")
+	camp.step(rec.fire.keeps_heat)
+	_check(is_equal_approx(stove.warm, rec.fire.keeps_heat) and Placed.stone_warmth(stove) == 1.0, "never more than its stone holds")
 
 
 ## The soapstone lamp warms a little beside it, less than a fire; a body in the cold cools slower by it; it is no fireside

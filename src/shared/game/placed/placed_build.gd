@@ -462,8 +462,8 @@ func _clear_web(who, e: Dictionary) -> bool:
 	if not cuts:
 		who.say("[web_burnt]")
 		return true
-	if Items.has(it.web_gives):
-		Inventory.give_or_lay(who, it.web_gives, int(it.web_count))
+	if Items.has(it.web.gives):
+		Inventory.give_or_lay(who, it.web.gives, int(it.web.count))
 	who.say("[web_cut]")
 	return true
 

@@ -185,8 +185,8 @@ func _instrument_voices() -> Dictionary:
 	var out := {}
 	var items: Array = Yaml.new().parse(FileAccess.get_file_as_string(INSTRUMENTS))
 	for it: Dictionary in items:
-		if it.get("note_sound", "") != "":
-			out[it.note_sound] = {"octave": int(it.get("note_octave", 0)), "hold": it.get("note_hold", false)}
+		if it.get("instrument", {}).get("sound", "") != "":
+			out[it.instrument.sound] = {"octave": int(it.get("instrument", {}).get("octave", 0)), "hold": it.get("instrument", {}).get("hold", false)}
 	return out
 
 

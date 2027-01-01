@@ -819,9 +819,9 @@ func _test_cargo() -> void:
 	raft.items.slots = [null, null]
 	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
 	ch.cargo_kg = hold.weight()
-	var full: float = Items.get_item(BOAT).cargo_full
+	var full: float = Items.get_item(BOAT).cargo.full
 	_check(ch.cargo_kg > 0.0 and ch.vessel_pace() < WorldActions.vessel_of(BOAT)
-		and is_equal_approx(ch.cargo_slow(BOAT, full * 3.0), 1.0 - Items.get_item(BOAT).cargo_slow),
+		and is_equal_approx(ch.cargo_slow(BOAT, full * 3.0), 1.0 - Items.get_item(BOAT).cargo.slow),
 		"a laden boat goes slower: %.2f of %.2f" % [ch.vessel_pace(), WorldActions.vessel_of(BOAT)])
 	actions.step_boats(0.1, [ch])
 	_check(is_equal_approx(ch.cargo_kg, hold.weight()), "the rules keep what the rower's vessel carries")
