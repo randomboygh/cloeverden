@@ -126,9 +126,9 @@ makes it).
 
 ## 5. Links
 
-The type of a link is written on every reference field in `SCHEMAS` (`rel`, the dictionary `Content.RELATIONS`)
+The type of a link is written on every reference field in `SCHEMAS` (`rel`, the dictionary `ContentLinks.RELATIONS`)
 and is read from the record that has the field to the record it names; where a link gives a hands' action, it
-is written in `via` (`Content.ACTIONS`). The test does not let a reference with no type through (stage 2,
+is written in `via` (`ContentLinks.ACTIONS`). The test does not let a reference with no type through (stage 2,
 done).
 
 | The spec's link | `rel` and `via` | Fields | Example |

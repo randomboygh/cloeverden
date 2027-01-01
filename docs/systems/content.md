@@ -24,7 +24,7 @@ the fields is a comment at the start of each YAML and the schema in `content.gd`
 
 **How to add**
 - A field: a row in `SCHEMAS[kind]` (type, `default`, `min`/`max`, `soft` for a soft reference; for a
-  reference — the kind of link `rel` from `RELATIONS` and, if the link gives an action, `via` from `ACTIONS`,
+  reference — the kind of link `rel` from `RELATIONS` of `content_links.gd` and, if the link gives an action, `via` from `ACTIONS`,
   otherwise the test will not pass), reading in the registry, a comment in YAML, a check in
   `tests/unit/content/content_test.gd`.
 - A kind of data: a schema in `SCHEMAS`, a new registry with `refresh()` and `check()`, its place in

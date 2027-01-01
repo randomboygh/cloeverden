@@ -38,7 +38,7 @@ extends "res://src/shared/content/content_mods.gd"
 ## reported with the file and the id. The game loads what it can and reports the
 ## problems; `tools/validate.gd` runs the same checks in CI and fails on any. Names that
 ## break the naming rules (docs/specifications/BUNDLE_SYSTEM.md, section 3) are only
-## warnings (content_names.gd). Every reference field names its link (`rel`, one of RELATIONS: what the
+## warnings (content_names.gd). Every reference field names its link (`rel`, one of ContentLinks.RELATIONS: what the
 ## record is to the one it names) and, where an action makes it, which (`via`, ACTIONS),
 ## for the content graph.
 ## The registries (materials.gd, items.gd, ai_rules.gd, trees.gd, bushes.gd, biomes.gd,

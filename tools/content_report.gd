@@ -6,7 +6,7 @@ extends SceneTree
 ## docs/generated/content-index.md is the register of every record: its kind, category,
 ## description, the bundle that has it and what replaced or patched it, the era of an item
 ## and a recipe, how many records it names and how many name it (by the reference fields
-## and their links, see Content.RELATIONS), and what the checks say of it.
+## and their links, see ContentLinks.RELATIONS), and what the checks say of it.
 ## docs/generated/content-graph.md is the content graph (ContentGraph): the start, the items
 ## by depth, where each comes from and where it goes, the shared resources, what the hands
 ## and each tool get out of the world, the stations, the chain of each thing made, the map

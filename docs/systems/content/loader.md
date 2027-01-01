@@ -5,8 +5,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
 - `src/shared/content/content.gd` — the mods' data; one script divided by topic into a chain of inheritance
   (decision 168, like 145): each part extends the previous one and calls only its own and the earlier ones,
   from outside only `content.gd` is known (`Content.records`, `Content.SCHEMAS` — everything through it).
-  - `content_schema.gd` — `SCHEMAS` of all kinds, the common fields `COMMON`, the dictionary of links
-    `RELATIONS` and actions `ACTIONS`, `MOD_SCHEMA`, `BUNDLE_SCHEMA`; `schema`, `refs` / `target` / `named`
+  - `content_schema.gd` — `SCHEMAS` of all kinds, the common fields `COMMON` (the dictionary of links
+    `RELATIONS` and actions `ACTIONS` is in `content_links.gd`, which the game does not load), `MOD_SCHEMA`, `BUNDLE_SCHEMA`; `schema`, `refs` / `target` / `named`
     (a kind's reference fields and what a record names by them), `qualify`.
   - `content_fields.gd` — reading a YAML file (from the build's cache `PARSED` or by parsing), checking a
     record's fields against the schema and conversion into the engine's types (`_check_fields`, `_convert`),

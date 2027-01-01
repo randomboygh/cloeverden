@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The data: yaml, the schemas, mods and patches, items, tools, recipes, the layer rule
 ## and the hot reload.
 
+const ContentLinks := preload("res://src/shared/content/content_links.gd")
 const ContentNames := preload("res://src/shared/content/content_names.gd")
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
 const Pictures := preload("res://src/shared/content/pictures.gd")
@@ -627,9 +628,9 @@ func _test_schemas() -> void:
 				refs += 1
 		for ref: Array in Content.refs(kind):
 			var spec: Dictionary = ref[1]
-			if not Content.RELATIONS.has(spec.get("rel", "")):
+			if not ContentLinks.RELATIONS.has(spec.get("rel", "")):
 				unnamed.append("%s.%s: no link" % [kind, ref[0]])
-			if spec.has("via") and not spec.via in Content.ACTIONS:
+			if spec.has("via") and not spec.via in ContentLinks.ACTIONS:
 				unnamed.append("%s.%s: no action `%s`" % [kind, ref[0], spec.via])
 	_check(unnamed.is_empty(), "every reference field names its link: %s" % [unnamed])
 	var listed := 0
