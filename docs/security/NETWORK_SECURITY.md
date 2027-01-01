@@ -46,8 +46,8 @@ the way.
   type. The character's signature must be right for this connection (`holds`), else `CLOSE_SEAL` and an entry `code`: bytes
   that are no point of the curve are nobody's, quietly. What the player was known by before is looked through once a
   connection, only with the right password (`_come_over`); a code given up comes in no more (`WHY_CHANGED`, `retired`).
-- The name is cleaned by `Protocol.clean_text` (control characters, line breaks, direction marks and
-  invisible characters), not empty (`WHY_NAME`), not from `RESERVED_NAMES`, not a phrase key (`[bag_is_full]`,
+- The name is cleaned by `Protocol.clean_text` (control characters, line breaks, direction marks, letters and spaces that
+  show nothing, more than `MARKS_MOST` 4 accents on one letter: two names that look the same are the same), not empty (`WHY_NAME`), not from `RESERVED_NAMES`, not a phrase key (`[bag_is_full]`,
   which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
 - The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
 - A ban by key and by name (`WHY_BANNED`); the whitelist — a name bound to the key it came with first
@@ -64,7 +64,8 @@ the way.
 
 Each request is `[kind, number, arguments]`. The number grows: a repeat of the same one is answered with the
 former answer and is not done again, a smaller one is refused (`null`). The arguments are checked by types
-(`_fit`). All the players' requests are done one whole at a time, with no tick between them: two who took
+(`_fit`). A float that may be kept is checked by `is_finite` too: a NaN passes any `clampf`, and a save that holds one does not
+read again (a melody's pace, `Melody.clean`). All the players' requests are done one whole at a time, with no tick between them: two who took
 one stack will not double it. While the player is dead only `WHILE_DEAD` is done (revive, prepare, the fight's
 end, chat, teams, land, switches, mods, sort); anything else is refused (`{}` or `false`, not flagged: a request
 sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead body where it lies (audit GAME-101).

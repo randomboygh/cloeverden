@@ -42,7 +42,7 @@ extends Node
 
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 
-## Counts the page's tab switches and the keyboard's writings into its input, and tells whether the keyboard is up: the
+## Counts the page's tab switches and the keyboard's writings into its input (cut at `most` letters, 0 any), and tells whether the keyboard is up: the
 ## visible area lower than the tallest seen at this width (strict, no `arguments`: CLAUDE.md).
 const TABS := """
 (function () {
@@ -50,12 +50,16 @@ const TABS := """
 	if (window.cloeverden_tabs) {
 		return;
 	}
-	var me = { gen: 0, typed: 0, up: false, tall: 0, wide: 0 };
+	var me = { gen: 0, typed: 0, most: 0, up: false, tall: 0, wide: 0 };
 	document.addEventListener('visibilitychange', function () {
 		me.gen += 1;
 	});
-	document.addEventListener('input', function () {
+	document.addEventListener('input', function (e) {
 		me.typed += 1;
+		// Before the engine reads it: a page pasted there would hold the game (TextBox).
+		if (me.most > 0 && e.target && typeof e.target.value === 'string' && e.target.value.length > me.most) {
+			e.target.value = e.target.value.slice(0, me.most);
+		}
 	}, true);
 	function seen() {
 		var v = window.visualViewport;
@@ -133,10 +137,7 @@ static func fit_box(b: TextEdit) -> TextEdit:
 ## Puts the cover and this node on field `f`; returns the node.
 static func _watch_over(f: Control) -> Node:
 	f.focus_entered.connect(_to_end.bind(f))
-	if OS.has_feature("web"):
-		if _tabs == null:
-			JavaScriptBridge.eval(TABS, true)
-			_tabs = JavaScriptBridge.get_interface("cloeverden_tabs")
+	_ready_page()
 	var watch = (load("res://src/client/ui/kit/text_field.gd") as GDScript).new()
 	watch._field = f
 	watch._cover = _cover_of(f)
@@ -147,6 +148,19 @@ static func _watch_over(f: Control) -> Node:
 	f.focus_exited.connect(watch._watch.bind(false))
 	f.add_child(watch)
 	return watch
+
+
+static func _ready_page() -> void:
+	if OS.has_feature("web") and _tabs == null:
+		JavaScriptBridge.eval(TABS, true)
+		_tabs = JavaScriptBridge.get_interface("cloeverden_tabs")
+
+
+## The page cuts what its keyboard writes at `most` letters, 0 for any.
+static func cut_at(most: int) -> void:
+	_ready_page()
+	if _tabs != null:
+		_tabs.most = most
 
 
 ## A button over all of `f` with nothing drawn, acting as the press lifts (see the top).
@@ -328,6 +342,8 @@ func _watch(on: bool) -> void:
 	if _list != null:
 		_list.resized.disconnect(_list_resized)
 	_list = _scrolled_list() if on else null
+	if _field is LineEdit:
+		cut_at(_field.max_length if on else 0)
 	if _list != null:
 		_list_tall = _list.size.y
 		_list.resized.connect(_list_resized)
