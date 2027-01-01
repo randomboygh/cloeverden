@@ -10423,7 +10423,8 @@ func _run_throw() -> void:
 			gone_at = p._work_time / p.work_length
 			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
 	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
-	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	# The strike stands a rounding short of the half (0.7 * 3 / 6 < 0.35), and a frame may end right there.
+	_check(gone_at > 0.4999 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
 	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
 	await _frames(2)
 	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")
