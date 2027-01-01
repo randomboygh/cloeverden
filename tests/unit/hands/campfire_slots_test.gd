@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
 
 const FIRE := "core:campfire"
 const HEARTH := "tools:fireplace"
@@ -151,11 +152,11 @@ func _test_water_alone() -> void:
 		for points: float in [0.0, 1.0e6]:
 			var who := Who.new()
 			var by := _by(item, who)
-			by[2].knowledge.skills = preload("res://src/shared/game/player/skill_set.gd").new()
+			by[2].knowledge.skills = SkillSet.new()
 			by[2].knowledge.skills.from_dict({"points": {Skills.of_role("cook").id: points}})
 			_bag(who, [[FULL, 1], [POT, 1]])
 			_check(_lay(by[2], by[1], FULL) == 0 and who.inventory.count(FULL) == 1 and who.said.size() == 1
-				and str(who.said[0]).contains("[goes_in_beside_another]"), "water alone at %s, %d points: %s" % [item, points, who.said])
+				and str(who.said[0])== Lang.f("[goes_in_beside_another]", [Lang.t(Items.title(FULL))]), "water alone at %s, %d points: %s" % [item, points, who.said])
 
 
 ## A stew: the meat is laid on, the roots and the water come out of the bag; the empty flask is back at once and what lies
