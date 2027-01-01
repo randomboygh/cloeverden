@@ -146,6 +146,8 @@ content/plants/
                         level 1); apple juice into cider in 3, beer wort (grain boiled in a pot) into beer in 4, cider left on
                         into vinegar in 7, mushrooms pickled in vinegar (cooking level 2); cider and beer are `strong`; the
                         book's article «Fermenting» opens in the first autumn
+  hedge/                "Living hedge": pieces of hedge of the shrub, the juniper and the rosehip, two bushes and compost to four
+                        (farming level 7), planted in a line as a fence (docs/systems/crafting/hedges.md)
   grapes/               "Grapes" (requires: [fermenting]): the wild vine of the leafy woods and the floodplains, whose cuttings (`vine`)
                         are planted at a trellis, a lattice on a wall (farming level 5) or an arbour (8; `trellis`,
                         docs/systems/crafting/placed.md); dark, white and pink grapes, raisins of any three on the drying rack,

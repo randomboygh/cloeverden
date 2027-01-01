@@ -66,6 +66,7 @@ const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const IvyView := preload("res://src/client/game/ivy_view.gd")
+const HedgeView := preload("res://src/client/game/hedge_view.gd")
 const DrawingsView := preload("res://src/client/game/drawings_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
@@ -264,6 +265,8 @@ var baskets
 var vines
 ## The ivies on the walls (IvyView).
 var ivies
+## The living hedges (HedgeView).
+var hedges
 ## The drawings in chalk on the walls and floors (DrawingsView).
 var drawings
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
@@ -289,6 +292,7 @@ func _init(g) -> void:
 	lines = ZipRopes.new(g)
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
+	hedges = HedgeView.new(g)
 	baskets = HangingFlowers.new(g, self)
 	vines = VinesView.new(g, self)
 	drawings = DrawingsView.new(g, self)
@@ -589,6 +593,10 @@ func _on_added(e: Dictionary, still := false) -> void:
 		ivies.add(e)
 		return
 	ivies.changed(e.cell)
+	hedges.changed(e.cell)
+	if Placed.Hedges.is_hedge(e):
+		hedges.add(e)
+		return
 	# What comes with its land and a home a beast laid out of sight wait their turn (_follow_renewed).
 	if not still and game.ready_to_play and (game.placed.still or Placed.is_lair(e)) and not Placed.is_light(e):
 		_undrawn[[e.key, e.item]] = true
@@ -860,6 +868,9 @@ func _renew(e: Dictionary, till: int) -> bool:
 		return true
 	if Ivy.is_ivy(e):
 		ivies.add(e)
+		return true
+	if Placed.Hedges.is_hedge(e):
+		hedges.add(e)
 		return true
 	var first := _undrawn.has([e.key, e.item])
 	var node: Node = null
@@ -1368,6 +1379,7 @@ func update() -> void:
 	ropes.update()
 	lines.update()
 	ivies.update()
+	hedges.update()
 	vines.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	drawings.update()
@@ -1530,6 +1542,9 @@ static func _basin(m) -> Array:
 
 ## Door `e` swung, or fence `e` joins its neighbours anew: drawn anew.
 func _on_opened(e: Dictionary) -> void:
+	if Placed.Hedges.is_hedge(e):
+		hedges.add(e)
+		return
 	if _undrawn.has([e.key, e.item]):
 		return
 	if _nodes.has(e.key):
@@ -1543,6 +1558,10 @@ func _on_removed(e: Dictionary) -> void:
 		ivies.remove(e.key)
 		return
 	ivies.changed(e.cell)
+	hedges.changed(e.cell)
+	if Placed.Hedges.is_hedge(e):
+		hedges.remove(e)
+		return
 	if _undrawn.erase([e.key, e.item]):
 		return
 	_held_looks.erase(e.key)
@@ -2743,6 +2762,7 @@ func refit_boxes() -> void:
 				fit(node)
 	floor_shade.refit()
 	ivies.refit()
+	hedges.refit()
 	drawings.refit()
 
 
