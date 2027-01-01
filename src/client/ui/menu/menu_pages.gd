@@ -134,7 +134,7 @@ func fill_page(page: String) -> void:
 		"top":
 			# Opened over a running world (the pause menu, the death screen): back into it.
 			# The pause's own come with it: a long freeze told of (HudMenus.offer_report), the window of the server made
-			# here a touch away, «Тестирование» where it is allowed.
+			# here a touch away.
 			var resume: bool = _entered and settled
 			if resume:
 				_add_button(_box, "resume", "[continue]", close)
@@ -155,7 +155,7 @@ func fill_page(page: String) -> void:
 			if LastLog.crashed:
 				_add_button(_box, "report", "[send_report]", open_report, "[after_a_crash]")
 			_add_button(_box, "settings", "[settings]", open_settings)
-			if resume and game.settings.testing_here():
+			if game.settings.testing_here():
 				_add_button(_box, "test", "[testing]", open_settings.bind("test"))
 			_paint_news()
 			if OS.has_feature("web"):
@@ -222,6 +222,13 @@ func fill_page(page: String) -> void:
 		_fit()
 		# Laid out in two frames: then the page says where its buttons are.
 		_announce = 2
+
+
+## The easter egg opens the developer mode: «Тестирование» comes into the page shown at once.
+func _explode() -> void:
+	super()
+	if page_now == "top" and not buttons.has("test"):
+		fill_page("top")
 
 
 ## `text` under the name of button `key`, as tall as «Продолжить».
