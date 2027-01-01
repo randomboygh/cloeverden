@@ -14,6 +14,7 @@ func run() -> void:
 	_test_grows_great()
 	_test_waits()
 	_test_woods()
+	_test_thinned()
 
 
 ## A great tree of every species that has one stands, falls to a stump of its own size and gives more wood than the thick
@@ -222,6 +223,27 @@ func _test_woods() -> void:
 				near += 1
 	_check(grown > 0 and near == 0, "%d of %d great ones stand, no trunk near (%d)" % [grown, great.size(), near])
 	_check(not gen.world.chunks.values().any(func(c) -> bool: return c.edited), "the woods made are no edit")
+
+
+## A wood stands a quarter thinner than its trees' rolls ask, the closest pairs parted (WorldGen._crowded): about as much
+## in a thin wood and a thick one, and never both of a pair.
+func _test_thinned() -> void:
+	var gen := WorldGen.new(7, 48)
+	for chance: float in [0.1, 0.14, 0.3]:
+		var all := 0
+		var left := {}
+		for z in range(1, 240, 2):
+			for x in range(1, 240, 2):
+				if gen._chance(x, z, 1) < chance and gen._chance(x - 2, z, 1) >= chance and gen._chance(x, z - 2, 1) >= chance:
+					all += 1
+					if not gen._crowded(x, z, chance):
+						left[Vector2i(x, z)] = true
+		var share := 1.0 - float(left.size()) / all
+		_check(share > 0.2 and share < 0.3, "a quarter of the trees of a wood of chance %.2f goes: %.2f" % [chance, share])
+		var near := 0
+		for c: Vector2i in left:
+			near += int(left.has(c + Vector2i(2, 2))) + int(left.has(c + Vector2i(2, -2)))
+		_check(chance > 0.14 or near == 0, "no two stand corner to corner: %d" % near)
 
 
 ## The rules without weeds, which come up at random.
