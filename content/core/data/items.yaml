@@ -55,10 +55,8 @@
   prop: campfire
   storage: 3
   alone: 2
-  fire: true
+  fire: {here: true, most: 2400, start: 600}
   scares: 5.0
-  fuel_max: 2400
-  fuel_start: 600
 # Rot — what spoiled food turns into (the rots_to field of food, spoils — how many game
 # days it keeps; longer in the cold). The compost bin ("Plants", the "Compost" bundle) rots it into compost. source:
 # special — the graph sees it even without the food that rots (in a world without food bundles).

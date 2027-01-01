@@ -13,11 +13,7 @@
   model: shrub_hedge
   prop: shrub_hedge
   fence: true
-  hedge: shrub
-  hedge_leaf: blueberry
-  hedge_grows: 3
-  hedge_shags: 3
-  hedge_gives: resources:branch
+  hedge: {bush: shrub, leaf: blueberry, grows: 3, shags: 3, gives: resources:branch}
 - id: juniper_hedge
   title: "[plants.items.juniper_hedge]"
   description: "[plants.items.juniper_hedge.about]"
@@ -28,11 +24,7 @@
   model: juniper_hedge
   prop: juniper_hedge
   fence: true
-  hedge: juniper
-  hedge_leaf: blueberry
-  hedge_grows: 3
-  hedge_shags: 3
-  hedge_gives: resources:branch
+  hedge: {bush: juniper, leaf: blueberry, grows: 3, shags: 3, gives: resources:branch}
 - id: rosehip_hedge
   title: "[plants.items.rosehip_hedge]"
   description: "[plants.items.rosehip_hedge.about]"
@@ -43,9 +35,4 @@
   model: rosehip_hedge
   prop: rosehip_hedge
   fence: true
-  hedge: rosehip
-  hedge_leaf: blueberry
-  hedge_flower: "#f0a0b4"
-  hedge_grows: 3
-  hedge_shags: 3
-  hedge_gives: resources:branch
+  hedge: {bush: rosehip, leaf: blueberry, flower: "#f0a0b4", grows: 3, shags: 3, gives: resources:branch}

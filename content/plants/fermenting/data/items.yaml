@@ -24,8 +24,7 @@
   stack: 5
   spoils: 2
   rots_to: core:rot
-  ferments: 1
-  ferments_to: kvass
+  ferments: {days: 1, to: kvass}
   model: kvass_wort
   icon: kvass_wort
 - id: apple_juice
@@ -37,8 +36,7 @@
   drink: 10
   spoils: 2
   rots_to: core:rot
-  ferments: 3
-  ferments_to: cider
+  ferments: {days: 3, to: cider}
   model: apple_juice
   icon: apple_juice
   anim: eat
@@ -49,8 +47,7 @@
   stack: 5
   spoils: 2
   rots_to: core:rot
-  ferments: 4
-  ferments_to: beer
+  ferments: {days: 4, to: beer}
   model: beer_wort
   icon: beer_wort
 - id: brined_turnip
@@ -60,8 +57,7 @@
   stack: 20
   spoils: 4
   rots_to: core:rot
-  ferments: 3
-  ferments_to: sour_turnip
+  ferments: {days: 3, to: sour_turnip}
   model: brined_turnip
   icon: brined_turnip
 - id: brined_carrot
@@ -71,8 +67,7 @@
   stack: 20
   spoils: 4
   rots_to: core:rot
-  ferments: 3
-  ferments_to: sour_carrot
+  ferments: {days: 3, to: sour_carrot}
   model: brined_carrot
   icon: brined_carrot
 - id: kvass
@@ -97,8 +92,7 @@
   strong: 1
   spoils: 40
   rots_to: core:rot
-  ferments: 7
-  ferments_to: vinegar
+  ferments: {days: 7, to: vinegar}
   model: cider
   icon: cider
   anim: eat
@@ -127,9 +121,7 @@
   model: sour_turnip
   icon: sour_turnip
   anim: eat
-  pot: core:vegetable
-  pot_look: round
-  pot_color: "#e8dcc0"
+  pot: {kind: core:vegetable, look: round, color: "#e8dcc0"}
 - id: sour_carrot
   title: "[plants.items.sour_carrot]"
   description: "[plants.items.sour_carrot.about]"
@@ -142,9 +134,7 @@
   model: sour_carrot
   icon: sour_carrot
   anim: eat
-  pot: core:vegetable
-  pot_look: round
-  pot_color: "#f08838"
+  pot: {kind: core:vegetable, look: round, color: "#f08838"}
 - id: vinegar
   title: "[plants.items.vinegar]"
   description: "[plants.items.vinegar.about]"
@@ -164,9 +154,7 @@
   model: pickled_mushrooms
   icon: pickled_mushrooms
   anim: eat
-  pot: core:mushroom
-  pot_food: 6
-  pot_color: "#dda458"
+  pot: {kind: core:mushroom, food: 6, color: "#dda458"}
 # Cabbage and beet in brine and what they turn into (backlog 2и item 9), as the turnip's.
 - id: brined_cabbage
   title: "[plants.items.brined_cabbage]"
@@ -175,8 +163,7 @@
   stack: 20
   spoils: 4
   rots_to: core:rot
-  ferments: 3
-  ferments_to: sauerkraut
+  ferments: {days: 3, to: sauerkraut}
   model: brined_cabbage
   icon: brined_cabbage
 - id: sauerkraut
@@ -192,9 +179,7 @@
   model: sauerkraut
   icon: sauerkraut
   anim: eat
-  pot: core:vegetable
-  pot_look: head
-  pot_color: "#d8dc98"
+  pot: {kind: core:vegetable, look: head, color: "#d8dc98"}
 - id: brined_beet
   title: "[plants.items.brined_beet]"
   description: "[plants.items.brined_beet.about]"
@@ -202,8 +187,7 @@
   stack: 20
   spoils: 4
   rots_to: core:rot
-  ferments: 3
-  ferments_to: sour_beet
+  ferments: {days: 3, to: sour_beet}
   model: brined_beet
   icon: brined_beet
 - id: sour_beet
@@ -218,6 +202,4 @@
   model: sour_beet
   icon: sour_beet
   anim: eat
-  pot: core:vegetable
-  pot_look: round
-  pot_color: "#d03868"
+  pot: {kind: core:vegetable, look: round, color: "#d03868"}

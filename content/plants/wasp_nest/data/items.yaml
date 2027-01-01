@@ -14,7 +14,4 @@
   fuel_time: 90
   lies_days: 3
   shaken_off: 0.02
-  swarm_time: 12
-  swarm_gap: 2.5
-  swarm_hurt: 3
-  swarm_stung: wasp_stings
+  swarm: {time: 12, gap: 2.5, hurt: 3, stung: wasp_stings}

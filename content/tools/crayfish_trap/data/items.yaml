@@ -17,11 +17,7 @@
   storage: 4
   category: stations
   in_water: true
-  night_catch: crayfish
-  night_mean: 2.5
-  night_bare: 0.25
-  night_holds: 8
-  night_bait: [bait, animals:raw_meat, animals:roach, animals:perch]
+  night_catch: {item: crayfish, mean: 2.5, bare: 0.25, holds: 8, bait: [bait, animals:raw_meat, animals:roach, animals:perch]}
   keeps: 0.0
 # A crayfish from the trap: not eaten raw, it spoils in a day out of the water; boiled in a pot (recipes.yaml) it
 # turns red and is a good bite.
@@ -34,11 +30,7 @@
   rots_to: core:rot
   model: crayfish
   icon: crayfish
-  pot: core:fish
-  pot_amount: 2
-  pot_food: 2
-  pot_look: fish
-  pot_color: "#d85838"
+  pot: {kind: core:fish, amount: 2, food: 2, look: fish, color: "#d85838"}
 - id: boiled_crayfish
   title: "[tools.items.boiled_crayfish]"
   description: "[tools.items.boiled_crayfish.about]"

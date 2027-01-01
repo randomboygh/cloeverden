@@ -15,8 +15,7 @@
   weathers: []
   furniture: true
   category: decor
-  tank: 2
-  tank_room: [1, 22, 11, 15, 4, 5]
+  tank: {holds: 2, room: [1, 22, 11, 15, 4, 5]}
 - id: fish_bowl
   title: "[tools.items.fish_bowl]"
   description: "[tools.items.fish_bowl.about]"
@@ -28,9 +27,7 @@
   weathers: []
   furniture: true
   category: decor
-  tank: 1
-  tank_most: 0.65
-  tank_room: [1, 14, 10, 12, 9, 9]
+  tank: {holds: 1, most: 0.65, room: [1, 14, 10, 12, 9, 9]}
 - id: large_aquarium
   title: "[tools.items.large_aquarium]"
   description: "[tools.items.large_aquarium.about]"
@@ -42,5 +39,4 @@
   weathers: []
   furniture: true
   category: decor
-  tank: 3
-  tank_room: [1, 30, 8, 15, 4, 6]
+  tank: {holds: 3, room: [1, 30, 8, 15, 4, 6]}

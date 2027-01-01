@@ -12,9 +12,7 @@
   anim: eat
   pips: {rowan_seeds: 0.25}
   frosted: rowan_frosted
-  pot: core:berry
-  pot_amount: 3
-  pot_color: "#eead6b"
+  pot: {kind: core:berry, amount: 3, color: "#eead6b"}
 # Rowan picked after the frost (backlog 2д.4): sweeter, more filling, it keeps longer; it serves where rowan does.
 - id: rowan_frosted
   title: "[plants.items.rowan_frosted]"
@@ -28,9 +26,7 @@
   model: rowan_frosted
   icon: rowan_frosted
   anim: eat
-  pot: core:berry
-  pot_amount: 3
-  pot_color: "#e7ae7a"
+  pot: {kind: core:berry, amount: 3, color: "#e7ae7a"}
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: rowan_seeds
   title: "[plants.items.rowan_seeds]"

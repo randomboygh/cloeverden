@@ -11,6 +11,7 @@
   prop: carved_pole
   furniture: true
   category: furniture
-  carved_most: 3
-  carvings: [bear, wolf, owl, eagle, deer, hare, fox, boar]
-  carving_titles: ["[tools.carvings.bear]", "[tools.carvings.wolf]", "[tools.carvings.owl]", "[tools.carvings.eagle]", "[tools.carvings.deer]", "[tools.carvings.hare]", "[tools.carvings.fox]", "[tools.carvings.boar]"]
+  carvings:
+    most: 3
+    list: [bear, wolf, owl, eagle, deer, hare, fox, boar]
+    titles: ["[tools.carvings.bear]", "[tools.carvings.wolf]", "[tools.carvings.owl]", "[tools.carvings.eagle]", "[tools.carvings.deer]", "[tools.carvings.hare]", "[tools.carvings.fox]", "[tools.carvings.boar]"]

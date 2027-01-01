@@ -13,11 +13,7 @@
   anim: reach
   cloth: ["#ffbf58", "#f0933c", "#c8682e"]
   storage: 1
-  sky_lantern: dome
-  sky_height: 9.0
-  sky_drift: 0.6
-  sky_lands_as: sky_lantern_fallen
-  sky_lies_days: 10
+  sky_lantern: {kind: dome, height: 9.0, drift: 0.6, lands_as: sky_lantern_fallen, lies_days: 10}
 - id: sky_lantern_round
   title: "[tools.items.sky_lantern_round]"
   description: "[tools.items.sky_lantern_round.about]"
@@ -28,11 +24,7 @@
   anim: reach
   cloth: ["#ffbf58", "#f0933c", "#c8682e"]
   storage: 1
-  sky_lantern: round
-  sky_height: 6.0
-  sky_drift: 0.45
-  sky_lands_as: sky_lantern_fallen
-  sky_lies_days: 10
+  sky_lantern: {kind: round, height: 6.0, drift: 0.45, lands_as: sky_lantern_fallen, lies_days: 10}
 - id: sky_lantern_box
   title: "[tools.items.sky_lantern_box]"
   description: "[tools.items.sky_lantern_box.about]"
@@ -43,11 +35,7 @@
   anim: reach
   cloth: ["#ffbf58", "#f0933c", "#c8682e"]
   storage: 1
-  sky_lantern: box
-  sky_height: 3.2
-  sky_drift: 0.3
-  sky_lands_as: sky_lantern_fallen
-  sky_lies_days: 10
+  sky_lantern: {kind: box, height: 3.2, drift: 0.3, lands_as: sky_lantern_fallen, lies_days: 10}
 # One with a note come down where the wind left it: opened in the bag it gives the note (SeaPost.open) and a twig.
 - id: sky_lantern_fallen
   title: "[tools.items.sky_lantern_fallen]"
@@ -56,6 +44,6 @@
   stack: 1
   icon: sky_lantern_fallen
   glint: 3
-  opens_to: {resources:branch: 1}
+  opens: {to: {resources:branch: 1}}
   sea_post: true
   sky_post: true

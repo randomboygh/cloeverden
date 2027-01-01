@@ -11,12 +11,13 @@
   stack: 1
   category: music
   icon: pipe
-  play_anim: play_pipe
-  instrument: pipe
-  # Recorded at C5: an octave down plays the grid's C4.
-  note_sound: pipe_note
-  note_octave: -1
-  note_hold: true
+  instrument:
+    anim: play_pipe
+    kind: pipe
+    # Recorded at C5: an octave down plays the grid's C4.
+    sound: pipe_note
+    octave: -1
+    hold: true
 - id: drum
   title: "[tools.items.drum]"
   description: "[tools.items.drum.about]"
@@ -25,15 +26,16 @@
   stack: 1
   category: music
   icon: drum
-  play_anim: play_drum
-  instrument: drum
-  # The low half of the grid is the drum's middle, the high half its rim; a row is a third of a semitone.
-  # Its keys are those two halves, the piano does not scroll past them.
-  note_sound: drum_boom
-  note_high: drum_tap
-  note_bend: 0.333
-  note_lowest: 0
-  note_highest: 24
+  instrument:
+    anim: play_drum
+    kind: drum
+    # The low half of the grid is the drum's middle, the high half its rim; a row is a third of a semitone.
+    # Its keys are those two halves, the piano does not scroll past them.
+    sound: drum_boom
+    high: drum_tap
+    bend: 0.333
+    lowest: 0
+    highest: 24
 - id: gusli
   title: "[tools.items.gusli]"
   description: "[tools.items.gusli.about]"
@@ -42,9 +44,7 @@
   stack: 1
   category: music
   icon: gusli
-  play_anim: play_gusli
-  instrument: gusli
-  note_sound: gusli_note
+  instrument: {anim: play_gusli, kind: gusli, sound: gusli_note}
 # The instruments the game's own music is played on ("Music", user 2026-12-23): their notes are the music's.
 - id: flute
   title: "[tools.items.flute]"
@@ -54,10 +54,7 @@
   stack: 1
   category: music
   icon: flute
-  play_anim: play_flute
-  instrument: flute
-  note_sound: music:note_flute
-  note_hold: true
+  instrument: {anim: play_flute, kind: flute, sound: music:note_flute, hold: true}
 - id: kalimba
   title: "[tools.items.kalimba]"
   description: "[tools.items.kalimba.about]"
@@ -66,9 +63,7 @@
   stack: 1
   category: music
   icon: kalimba
-  play_anim: play_kalimba
-  instrument: kalimba
-  note_sound: music:note_kalimba
+  instrument: {anim: play_kalimba, kind: kalimba, sound: music:note_kalimba}
 - id: lyre
   title: "[tools.items.lyre]"
   description: "[tools.items.lyre.about]"
@@ -78,9 +73,7 @@
   category: music
   icon: lyre
   tab_icon: true
-  play_anim: play_lyre
-  instrument: lyre
-  note_sound: music:note_pluck
+  instrument: {anim: play_lyre, kind: lyre, sound: music:note_pluck}
 - id: bells
   title: "[tools.items.bells]"
   description: "[tools.items.bells.about]"
@@ -89,6 +82,4 @@
   stack: 1
   category: music
   icon: bells
-  play_anim: play_bells
-  instrument: bells
-  note_sound: music:note_bell
+  instrument: {anim: play_bells, kind: bells, sound: music:note_bell}

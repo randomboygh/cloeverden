@@ -14,5 +14,4 @@
   icon: grapple
   sprite: grapple_coil
   anim: reach
-  rope: 4
-  rope_reach: 3.0
+  rope: {length: 4, reach: 3.0}

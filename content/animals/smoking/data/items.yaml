@@ -9,18 +9,15 @@
   icon: smokehouse
   model: smokehouse
   prop: smokehouse
-  fire: true
+  fire: {here: true, most: 3600, start: 0, smoke: [8, 24, 8]}
   # Works by itself while it burns: what is hung in it smokes on its own for 6 times the recipe's time of game time
   # and waits in its 6 slots (Workshop.leave).
   storage: 6
   alone: 6
   scares: 2.0
-  fuel_max: 3600
-  fuel_start: 0
   # Its embers glow low in the firebox's mouth to the south; the smoke comes out of the gap at its ridge.
   flame: [8, 1.5, 15.0]
   light_lift: 1.5
-  smoke: [8, 24, 8]
 - id: smoked_meat
   title: "[animals.items.smoked_meat]"
   description: "[animals.items.smoked_meat.about]"
@@ -32,9 +29,7 @@
   model: smoked_meat
   icon: smoked_meat
   anim: eat
-  pot: core:meat
-  pot_food: 6
-  pot_color: "#9f6738"
+  pot: {kind: core:meat, food: 6, color: "#9f6738"}
 - id: smoked_fish
   title: "[animals.items.smoked_fish]"
   description: "[animals.items.smoked_fish.about]"
@@ -46,6 +41,4 @@
   model: smoked_fish
   icon: smoked_fish
   anim: eat
-  pot: core:fish
-  pot_food: 4
-  pot_color: "#e5ba7c"
+  pot: {kind: core:fish, food: 4, color: "#e5ba7c"}

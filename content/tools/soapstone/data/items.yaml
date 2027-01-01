@@ -13,11 +13,8 @@
   model: soapstone_stove
   prop: soapstone_stove
   weathers: []
-  fire: true
+  fire: {here: true, most: 7200, start: 0, keeps_heat: 1200}
   scares: 3.0
-  fuel_max: 7200
-  fuel_start: 0
-  keeps_heat: 1200
   flame: [8, 1.5, 6.5]
   light_lift: 3
 # The seal-oil lamp of the north: fat burns in it on a wick of moss, and it warms a little round it (heats, degrees at its

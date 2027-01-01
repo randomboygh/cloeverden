@@ -11,9 +11,7 @@
   prop: spider_web
   furniture: true
   lair: true
-  web: 0.35
-  web_gives: spider_silk
-  web_count: 3
+  web: {share: 0.35, gives: spider_silk, count: 3}
   source: special
 - id: spider_silk
   title: "[animals.items.spider_silk]"

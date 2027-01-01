@@ -341,7 +341,8 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 	for r: Dictionary in Content.records(kind).slice(first, first + PART):
 		# Most records leave most fields empty: skipped before their ids are read.
 		var v: Variant = r.get(top)
-		if v == null or (v is String and v == "") or ((v is Array or v is Dictionary) and v.is_empty()):
+		if v == null or (v is String and v == "") or ((v is Array or v is Dictionary) and v.is_empty()) \
+				or (v is Dictionary and v.is_read_only()):
 			continue
 		var from := "%s/%s" % [kind, r.id]
 		for id: String in Content.named(r, ref[0]):
@@ -419,7 +420,7 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 ## in the hand (a pail that `milks`).
 func _with(field: String, had := "placed/") -> Array:
 	for r: Dictionary in Content.records("items"):
-		if r.get(field) and not r.get(field + "_picky", false):
+		if Content.value(r, field) and not r.get(field + "_picky", false):
 			return [had + r.id]
 	return []
 
@@ -429,14 +430,14 @@ func _with(field: String, had := "placed/") -> Array:
 ## by `via`, from each record `from` names, with the tool class `tool` in the bag and the action `act`.
 func _field_ways() -> void:
 	for kind: String in Content.SCHEMAS:
-		for field: String in Content.SCHEMAS[kind]:
-			var spec: Dictionary = Content.SCHEMAS[kind][field]
+		for field: String in Content.fields(kind):
+			var spec: Dictionary = Content.fields(kind)[field]
 			if not spec.has("way"):
 				continue
 			var way: Dictionary = spec.way
 			var needs := ["tool/" + str(way.tool)] if way.has("tool") else []
 			for r: Dictionary in Content.records(kind):
-				var v: Variant = r.get(field, spec.get("default"))
+				var v: Variant = Content.value(r, field, spec.get("default"))
 				if v == spec.get("default") or v == null:
 					continue
 				var to := "%s/%s" % [kind, r.id]
@@ -455,15 +456,15 @@ static func _way_from(from: String, r: Dictionary) -> Array:
 	if from == "":
 		return out
 	var kind := from.get_slice(".", 0)
-	var rest := from.get_slice(".", 1)
+	var rest := from.trim_prefix(kind + ".")
 	if rest.begins_with("@"):
-		var id := str(r.get(rest.substr(1), ""))
+		var id := str(Content.value(r, rest.substr(1), ""))
 		out.append("%s/%s" % [kind, id] if id != "" else "")
 		return out
 	var field := rest.get_slice(":", 0)
 	var value := rest.get_slice(":", 1)
 	for rec: Dictionary in Content.records(kind):
-		if str(rec.get(field, "")) == value and not rec.get("dead", false):
+		if str(Content.value(rec, field, "")) == value and not rec.get("dead", false):
 			out.append("%s/%s" % [kind, rec.id])
 	return out
 

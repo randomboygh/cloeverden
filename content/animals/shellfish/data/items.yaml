@@ -16,13 +16,8 @@
   model: clam
   icon: clam
   anim: eat
-  burrows: 0.01
-  burrows_by: sea
-  burrows_count: [2, 3]
-  pot: core:fish
-  pot_amount: 2
-  pot_look: round
-  pot_color: "#e0c89c"
+  burrows: {share: 0.01, by: sea, count: [2, 3]}
+  pot: {kind: core:fish, amount: 2, look: round, color: "#e0c89c"}
 - id: mussel
   title: "[animals.items.mussel]"
   description: "[animals.items.mussel.about]"
@@ -35,13 +30,8 @@
   model: mussel
   icon: mussel
   anim: eat
-  burrows: 0.01
-  burrows_by: fresh
-  burrows_count: [2, 3]
-  pot: core:fish
-  pot_amount: 2
-  pot_look: round
-  pot_color: "#e89850"
+  burrows: {share: 0.01, by: fresh, count: [2, 3]}
+  pot: {kind: core:fish, amount: 2, look: round, color: "#e89850"}
 # Clams or mussels baked in their shells on a campfire, and a creamy chowder boiled of them in a clay pot.
 - id: baked_clams
   title: "[animals.items.baked_clams]"

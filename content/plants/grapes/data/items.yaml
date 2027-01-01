@@ -15,13 +15,8 @@
   model: grape
   icon: grape
   anim: eat
-  pot: core:berry
-  pot_look: round
-  pot_color: "#5a3a86"
-  vine_grows: 10.0
-  vine_ripens: 5.0
-  vine_gives: [4, 6]
-  vine_cutting: grape_cutting
+  pot: {kind: core:berry, look: round, color: "#5a3a86"}
+  vine: {grows: 10.0, ripens: 5.0, gives: [4, 6], cutting: grape_cutting}
 - id: white_grape
   title: "[plants.items.white_grape]"
   description: "[plants.items.white_grape.about]"
@@ -35,13 +30,8 @@
   model: white_grape
   icon: white_grape
   anim: eat
-  pot: core:berry
-  pot_look: round
-  pot_color: "#c4d05c"
-  vine_grows: 10.0
-  vine_ripens: 5.0
-  vine_gives: [4, 6]
-  vine_cutting: white_grape_cutting
+  pot: {kind: core:berry, look: round, color: "#c4d05c"}
+  vine: {grows: 10.0, ripens: 5.0, gives: [4, 6], cutting: white_grape_cutting}
 - id: pink_grape
   title: "[plants.items.pink_grape]"
   description: "[plants.items.pink_grape.about]"
@@ -55,13 +45,8 @@
   model: pink_grape
   icon: pink_grape
   anim: eat
-  pot: core:berry
-  pot_look: round
-  pot_color: "#dc6474"
-  vine_grows: 10.0
-  vine_ripens: 5.0
-  vine_gives: [4, 6]
-  vine_cutting: pink_grape_cutting
+  pot: {kind: core:berry, look: round, color: "#dc6474"}
+  vine: {grows: 10.0, ripens: 5.0, gives: [4, 6], cutting: pink_grape_cutting}
 # Cuttings: off the wild vine of the woods, off a grown one of your own as it is picked with a blade in the hand.
 - id: grape_cutting
   title: "[plants.items.grape_cutting]"
@@ -70,7 +55,7 @@
   stack: 20
   model: grape_cutting
   icon: grape_cutting
-  vine: grape
+  vine: {makes: grape}
 - id: white_grape_cutting
   title: "[plants.items.white_grape_cutting]"
   description: "[plants.items.white_grape_cutting.about]"
@@ -78,7 +63,7 @@
   stack: 20
   model: white_grape_cutting
   icon: white_grape_cutting
-  vine: white_grape
+  vine: {makes: white_grape}
 - id: pink_grape_cutting
   title: "[plants.items.pink_grape_cutting]"
   description: "[plants.items.pink_grape_cutting.about]"
@@ -86,7 +71,7 @@
   stack: 20
   model: pink_grape_cutting
   icon: pink_grape_cutting
-  vine: pink_grape
+  vine: {makes: pink_grape}
 # Dried, they never spoil.
 - id: raisins
   title: "[plants.items.raisins]"
@@ -98,10 +83,7 @@
   model: raisins
   icon: raisins
   anim: eat
-  pot: core:berry
-  pot_amount: 2
-  pot_food: 5
-  pot_color: "#8a3c40"
+  pot: {kind: core:berry, amount: 2, food: 5, color: "#8a3c40"}
 # Juice turns to wine in the fermenting barrel, wine left there longer to aged wine, more filling, that never spoils.
 - id: grape_juice
   title: "[plants.items.grape_juice]"
@@ -112,8 +94,7 @@
   drink: 11
   spoils: 2
   rots_to: core:rot
-  ferments: 5
-  ferments_to: grape_wine
+  ferments: {days: 5, to: grape_wine}
   model: grape_juice
   icon: grape_juice
   anim: eat
@@ -127,8 +108,7 @@
   strong: 1
   spoils: 40
   rots_to: core:rot
-  ferments: 14
-  ferments_to: aged_wine
+  ferments: {days: 14, to: aged_wine}
   model: grape_wine
   icon: grape_wine
   anim: eat
@@ -152,8 +132,7 @@
   drink: 11
   spoils: 2
   rots_to: core:rot
-  ferments: 5
-  ferments_to: white_wine
+  ferments: {days: 5, to: white_wine}
   model: white_grape_juice
   icon: white_grape_juice
   anim: eat
@@ -167,8 +146,7 @@
   strong: 1
   spoils: 40
   rots_to: core:rot
-  ferments: 14
-  ferments_to: aged_white_wine
+  ferments: {days: 14, to: aged_white_wine}
   model: white_wine
   icon: white_wine
   anim: eat

@@ -11,6 +11,4 @@
   icon: long_rope
   sprite: long_rope_coil
   anim: reach
-  rope: 16
-  rope_reach: 3.0
-  rope_down: true
+  rope: {length: 16, reach: 3.0, down: true}

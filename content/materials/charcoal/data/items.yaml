@@ -8,9 +8,7 @@
   model: charcoal
   icon: charcoal
   # Draws on walls and floors (Drawings).
-  ink: 2
-  ink_points: 350
-  ink_tones: ["#221e20", "#2f2a2c", "#403a3b"]
+  ink: {amount: 2, points: 350, tones: ["#221e20", "#2f2a2c", "#403a3b"]}
   fuel: true
   fuel_time: 960
   # Hot fuel: the forge and the bloomery burn only it (hot_fuel).

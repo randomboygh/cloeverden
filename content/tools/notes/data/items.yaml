@@ -11,7 +11,7 @@
   stack: 20
   icon: blank_note
   model: blank_note
-  note_to: note
+  note: {to: note}
 - id: note
   title: "[tools.items.note]"
   description: "[tools.items.note.about]"
@@ -25,9 +25,7 @@
   furniture: true
   wall: true
   category: materials
-  note: true
-  note_letters: 300
-  note_lines: 12
+  note: {here: true, letters: 300, lines: 12}
   glint: 3
 # A board for notes (backlog 2о item 9): anyone near reads what hangs on it and pins a written note of their bag in an
 # empty place (`note_spots`: x, y, width, height of each sheet, on `note_front`, Placed.pin_note), on any land: one who
@@ -41,9 +39,10 @@
   icon: note_board
   model: note_board
   prop: note_board
-  note_spots: [2, 11, 2, 2, 5, 11, 3, 2, 9, 11, 2, 2, 12, 11, 2, 2, 2, 8, 3, 2, 6, 8, 2, 2, 9, 8, 2, 2, 12, 8, 2, 2, 2, 5, 2, 2, 5, 5, 2, 2, 8, 5, 3, 2, 12, 5, 2, 2]
-  note_front: 5
-  note_each: 3
+  note:
+    spots: [2, 11, 2, 2, 5, 11, 3, 2, 9, 11, 2, 2, 12, 11, 2, 2, 2, 8, 3, 2, 6, 8, 2, 2, 9, 8, 2, 2, 12, 8, 2, 2, 2, 5, 2, 2, 5, 5, 2, 2, 8, 5, 3, 2, 12, 5, 2, 2]
+    front: 5
+    each: 3
   furniture: true
   category: furniture
 - id: wall_note_board
@@ -54,9 +53,10 @@
   icon: note_board
   model: wall_note_board
   prop: wall_note_board
-  note_spots: [2, 11, 2, 2, 5, 11, 3, 2, 9, 11, 2, 2, 12, 11, 2, 2, 2, 8, 3, 2, 6, 8, 2, 2, 9, 8, 2, 2, 12, 8, 2, 2, 2, 5, 2, 2, 5, 5, 2, 2, 8, 5, 3, 2, 12, 5, 2, 2]
-  note_front: 2
-  note_each: 3
+  note:
+    spots: [2, 11, 2, 2, 5, 11, 3, 2, 9, 11, 2, 2, 12, 11, 2, 2, 2, 8, 3, 2, 6, 8, 2, 2, 9, 8, 2, 2, 12, 8, 2, 2, 2, 5, 2, 2, 5, 5, 2, 2, 8, 5, 3, 2, 12, 5, 2, 2]
+    front: 2
+    each: 3
   furniture: true
   wall: true
   category: furniture

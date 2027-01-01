@@ -17,10 +17,7 @@
   anim: dig
   durability: 120
   repair: {resources:log: 1}
-  pans: {gold_grain: 0.08, resources:flint: 0.04, resources:clay: 0.04}
-  pan_lode: gold_grain
-  pan_rise: 24
-  pan_spot: 3
+  pan: {finds: {gold_grain: 0.08, resources:flint: 0.04, resources:clay: 0.04}, lode: gold_grain, rise: 24, spot: 3}
 # The copper pan: the same washes, a little quicker, and it wears far slower.
 - id: copper_gold_pan
   title: "[tools.items.copper_gold_pan]"
@@ -35,10 +32,7 @@
   anim: dig
   durability: 400
   repair: {materials:copper_bar: 1}
-  pans: {gold_grain: 0.08, resources:flint: 0.04, resources:clay: 0.04}
-  pan_lode: gold_grain
-  pan_rise: 24
-  pan_spot: 3
+  pan: {finds: {gold_grain: 0.08, resources:flint: 0.04, resources:clay: 0.04}, lode: gold_grain, rise: 24, spot: 3}
 - id: gold_grain
   title: "[tools.items.gold_grain]"
   description: "[tools.items.gold_grain.about]"
