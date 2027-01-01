@@ -280,6 +280,29 @@ func _test_body() -> void:
 	var wall := start + Vector3(0.0, -1.0, 0.0) * WorldData.CELL
 	a.take_input(_input(wall, Vector3i(8, 1, 8)))
 	_check(a.position == start, "a claim inside the ground is not taken")
+	# Asleep under a low ceiling (Body._off_bed): what the client said of its walk before it knew does not take it out of bed.
+	for z in range(4, 13):
+		for x in range(4, 13):
+			a.body.world.set_cell(x, 4, z, Mat.STONE)
+	a.body.world.blockers[Vector3i(8, 2, 8)] = AABB(Vector3.ZERO, Vector3(1.0, 0.5, 1.0))
+	var lain := start + Vector3(0.0, 0.5, 0.0) * WorldData.CELL
+	a.teleport(lain)
+	a.vitals.asleep = true
+	for i in 3:
+		OS.delay_msec(20)
+		a.take_input(_input(lain + Vector3(1.0, 0.0, 0.0) * WorldData.CELL, Vector3i(9, 2, 8)))
+	_check(a.position == lain, "one asleep stays in the bed: %s" % (a.position / WorldData.CELL))
+	# Awake, it goes where the client walks, off the bed.
+	a.vitals.asleep = false
+	for i in 3:
+		OS.delay_msec(20)
+		a.take_input(_input(start + Vector3(1.5, 0.0, 0.0) * WorldData.CELL, Vector3i(10, 2, 8)))
+	_check(is_equal_approx(a.position.y, start.y) and a.position.x > start.x + 0.9 * WorldData.CELL,
+		"awake, it gets off the bed: %s" % (a.position / WorldData.CELL))
+	a.body.world.blockers.erase(Vector3i(8, 2, 8))
+	for z in range(4, 13):
+		for x in range(4, 13):
+			a.body.world.set_cell(x, 4, z, Mat.AIR)
 	# Stalking (Character.quiet): a stick told slow while the body runs is loud.
 	for i in 3:
 		# The claims a frame apart, as a client sends them.

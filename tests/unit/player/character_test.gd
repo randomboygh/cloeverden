@@ -1267,6 +1267,14 @@ func _test_sleep() -> void:
 	beds.world = w
 	beds.read_footprints()
 	ch.placed = beds
+	# A bed with a canopy is lain in on its mattress, under the cloth, and still asks for the room its posts take.
+	var canopy := beds.put("tools:canopy_bed", Vector3i(2, 1, 11))
+	var lies := beds.lying_spot(canopy)
+	_check(lies.y > 1.4 * WorldData.CELL and lies.y < 1.8 * WorldData.CELL and is_same(beds.bed_under(lies), canopy),
+		"the body lies on the mattress of a canopy bed, not on its canopy: %s" % (lies / WorldData.CELL))
+	_check(beds.volume_of("tools:canopy_bed", Vector3i.ZERO, 0).size() == 12 and beds.volume_of("tools:wooden_bed", Vector3i.ZERO, 0).size() == 4,
+		"its posts take three cells up, a plain bed one")
+	beds.take_away(canopy)
 	var bed: Dictionary = beds.put("tools:fur_bedroll", Vector3i(8, 1, 8))
 	_check(Placed.is_bed(bed) and not Placed.is_bed(beds.put("tools:workbench", Vector3i(12, 1, 12))), "a bedroll set down is a bed")
 	ch.vitals.energy = Vitals.MAX
