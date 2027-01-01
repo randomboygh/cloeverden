@@ -118,15 +118,15 @@ static func use_of(id: String) -> String:
 	var item := Items.get_item(id)
 	if item.is_empty():
 		return "hand"
-	if item.get("note_sound", "") != "":
+	if item.get("instrument", {}).get("sound", "") != "":
 		return "play"
-	if item.get("kite_line", 0.0) > 0.0:
+	if item.get("kite", {}).get("line", 0.0) > 0.0:
 		return "kite"
-	if item.get("sky_lantern", "") != "":
+	if item.get("sky_lantern", {}).get("kind", "") != "":
 		return "sky_lantern"
 	if item.get("bird_call", 0) > 0:
 		return "bird_call"
-	if int(item.get("rope", 0)) > 0:
+	if int(item.get("rope", {}).get("length", 0)) > 0:
 		return "rope"
 	if int(item.get("zip", 0)) > 0:
 		return "zip"
@@ -290,9 +290,9 @@ static func shoots(t: Dictionary) -> bool:
 	return t.get("range", 0) > 0
 
 
-## Whether item record `t` is thrown for fun (its `bursts`: a snowball): it breaks up where it hits and hurts no one.
+## Whether item record `t` is thrown for fun (its `shot.bursts`: a snowball): it breaks up where it hits and hurts no one.
 static func bursts(t: Dictionary) -> bool:
-	return t.get("bursts", "") != ""
+	return t.get("shot", {}).get("bursts", "") != ""
 
 
 ## The items weapon record `t` can shoot: its `ammo` and what stands for it (`stands_for`: a fire arrow for an arrow), or

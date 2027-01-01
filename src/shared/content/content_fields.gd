@@ -187,16 +187,26 @@ static var parsed_files := 0
 ## types (Color, Vector3, qualified ids), and fills in the others from `unwritten`
 ## (unwritten_in of the schema): a kind has some 130 fields and a record writes a dozen,
 ## so the defaults are laid in at once, not looked up field by field.
-static func _check_fields(rec: Dictionary, schema: Dictionary, unwritten: Array, mod: String, file: String, id: String) -> void:
+## A group's are checked the same way (`group`), its fields named `id.group.field`.
+static func _check_fields(rec: Dictionary, schema: Dictionary, unwritten: Array, mod: String, file: String, id: String,
+		group := false) -> void:
 	for key in rec.keys():
 		if not schema.has(key):
-			if key != "id" and key != "title" and key != "mod" and key != "bundle":
+			if group or key != "id" and key != "title" and key != "mod" and key != "bundle":
 				problems.append("%s: %s.%s: unknown field" % [file, id, key])
 			continue
 		if rec[key] == null:
 			rec.erase(key)
 			continue
 		var spec: Dictionary = schema[key]
+		if spec.type == "group":
+			if rec[key] is Dictionary:
+				rec[key] = rec[key].duplicate()
+				_check_fields(rec[key], spec.fields, [unwritten[0][key], []], mod, file, "%s.%s" % [id, key], true)
+			else:
+				problems.append("%s: %s.%s: expected a mapping of its fields" % [file, id, key])
+				rec.erase(key)
+			continue
 		var out := [null]
 		var what := _convert(rec[key], spec, mod, out)
 		if what != "":

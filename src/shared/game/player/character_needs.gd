@@ -240,11 +240,11 @@ func act(action: String, role := "") -> bool:
 
 
 ## A snowball (item record `item`) thrown by the player named `by` ("" for no name) broke on the body: it wets it by
-## `hit_wets` up to PELTED_WET and takes `hit_chills` of its warmth, but never below PELTED_WARMTH: a game freezes no one,
+## `shot.wets` up to PELTED_WET and takes `shot.chills` of its warmth, but never below PELTED_WARMTH: a game freezes no one,
 ## however many are thrown.
 func pelted(item: Dictionary, by := "") -> void:
-	vitals.wet = maxf(vitals.wet, minf(PELTED_WET, vitals.wet + float(item.get("hit_wets", 0.0))))
-	vitals.chill(minf(float(item.get("hit_chills", 0.0)), maxf(0.0, vitals.warmth - PELTED_WARMTH)))
+	vitals.wet = maxf(vitals.wet, minf(PELTED_WET, vitals.wet + float(item.get("shot", {}).get("wets", 0.0))))
+	vitals.chill(minf(float(item.get("shot", {}).get("chills", 0.0)), maxf(0.0, vitals.warmth - PELTED_WARMTH)))
 	nag("pelted", Lang.line("[a_snowball_from]", [by]) if by != "" else "[a_snowball_hit_you]")
 
 

@@ -40,9 +40,7 @@
   icon: singing_bowl
   model: singing_bowl
   on_table: true
-  bell_reach: 40.0
-  bell_sound: bowl_ring
-  bell_call: 0.0
+  bell: {reach: 40.0, sound: bowl_ring, call: 0.0}
 # A cut and etched piece on a stand, its plate says the day it fell.
 - id: sky_shard
   title: "[tools.items.sky_shard]"

@@ -520,7 +520,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		# A find now and then in a cell the world grew (an ammonite in stone), never in
 		# one a player put there, this session or before a reload (2026-12-03 audit SIM-110:
 		# stone put back into a pit was rolled again after a restart).
-		# A find with `found_in` comes out only in those biomes (chalk on the shore).
+		# A find with `found.lands` comes out only in those biomes (chalk on the shore).
 		var finds: Dictionary = rec.get("finds", {}) if grown and wild else {}
 		for id: String in finds:
 			if found_here(id, c, used) and who.finds.found(id, finds[id]):
@@ -528,7 +528,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 				did.emit(who, "found", Items.get_item(id).get("id", id))
 		if shell != "":
-			var n: Array = Items.get_item(shell).get("burrows_count", [1, 1])
+			var n: Array = Items.get_item(shell).get("burrows", {}).get("count", [1, 1])
 			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		# Where a piece of a map in the bag marks the spot, the traveller's chest comes up (Treasure).
@@ -627,13 +627,13 @@ func leave_ashes(e: Dictionary, field := "ashes") -> void:
 
 
 ## Whether find `id` (a material's `finds`) may come out of `cell`: anywhere, or only in
-## the biomes of its `found_in` (a kind of cave: in the rock round its halls), only as deep as its `found_below` (a
-## fossil), and only under a tool `t` with the power of its `found_power` (any when not given).
+## the biomes of its `found.lands` (a kind of cave: in the rock round its halls), only as deep as its `found.below` (a
+## fossil), and only under a tool `t` with the power of its `found.power` (any when not given).
 func found_here(id: String, cell: Vector3i, t := {}) -> bool:
 	var item := Items.get_item(id)
-	if depth(cell) < int(item.get("found_below", 0)) or not t.is_empty() and int(t.get("power", 0)) < int(item.get("found_power", 0)):
+	if depth(cell) < int(item.get("found", {}).get("below", 0)) or not t.is_empty() and int(t.get("power", 0)) < int(item.get("found", {}).get("power", 0)):
 		return false
-	var only: Array = item.get("found_in", [])
+	var only: Array = item.get("found", {}).get("lands", [])
 	if only.is_empty():
 		return true
 	var b: int = world.biome_at(cell.x, cell.z)
@@ -843,7 +843,7 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 		var gives := {}
 		for id: String in tall:
 			met.emit(who, "plants", id, "gathered")
-		# Seeds are found more often by a herbalist (SkillSet.seed_luck); a find with `found_in` comes only in those
+		# Seeds are found more often by a herbalist (SkillSet.seed_luck); a find with `found.lands` comes only in those
 		# biomes (white and red flowers' seeds).
 		var luck: float = who.skills.seed_luck() if who.get("skills") != null else 1.0
 		var found := func(id: String, p: float) -> bool: return found_here(id, c) and who.finds.found(id, p)

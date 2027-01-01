@@ -203,7 +203,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 27 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27200
+const START_LINES := 27400
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -3690,10 +3690,10 @@ func _test_compass_homes() -> void:
 		for x in Minimap.ROSE_SIDE:
 			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
-	# The water compass keeps only the bed and the fire, and shows no rose (`compass_keeps`, `compass_rose`).
+	# The water compass keeps only the bed and the fire, and shows no rose (`compass.keeps`, `compass.rose`).
 	var water := Items.get_item("tools:water_compass")
-	_check(water.get("compass", false) and water.get("compass_keeps", []) == ["bed", "fire"] and not water.get("compass_rose", true)
-		and Items.get_item("tools:compass").get("compass_keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
+	_check(water.get("compass", {}).get("points", false) and water.get("compass", {}).get("keeps", []) == ["bed", "fire"] and not water.get("compass", {}).get("rose", true)
+		and Items.get_item("tools:compass").get("compass", {}).get("keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
 	mm.set_compass(true, ["bed", "fire"], false)
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
 	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])

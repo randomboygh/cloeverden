@@ -1,5 +1,5 @@
 extends Node3D
-## The fire of the shots that burn (an item's `burning_shot`: a fire arrow): a flame on the head of the one drawn on a
+## The fire of the shots that burn (an item's `shot.burning`: a fire arrow): a flame on the head of the one drawn on a
 ## bow (`nock`), one flying with it, its tongues and sparks left behind as a tail (`fly`), and one where it fell, burning
 ## down (`_land`), each with a light of its own while no more than LIGHTS burn. Effects owns it (`burning_shots`) and
 ## runs it (`update`); Props.fly_shot tells it of the shots. Only the drawing: what they set alight is the server's

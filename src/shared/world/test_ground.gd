@@ -962,7 +962,7 @@ func plan_things() -> Array:
 		if Items.has(t[0]):
 			var y: int = ground + t[4] * HOUSE_STOREY + (t[5] if t.size() > 5 else 1)
 			# The fireplace burns, full of fuel.
-			var fuel: float = Items.get_item(t[0]).get("fuel_max", 0.0)
+			var fuel: float = Items.get_item(t[0]).get("fire", {}).get("most", 0.0)
 			out.append([t[0], Vector3i(t[1], y, t[2]), t[3]] + ([fuel] if fuel > 0.0 else []))
 	return out
 

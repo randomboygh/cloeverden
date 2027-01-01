@@ -87,7 +87,7 @@ content/animals/
                                   the red rocks; not ridden, it bears packs without a saddle (`packs`) and draws a cart as the horse does (`draws`);
                                   the packs and the cart; `joins: true`
   milk/                           the "Milk and cheese" bundle: milk that turns sour, the churn and the cheese press (made at the workbench),
-                                  butter, cottage cheese, cheese ripening in the press (`ferments_in`) into an aged one that never spoils,
+                                  butter, cottage cheese, cheese ripening in the press (`ferments.inside`) into an aged one that never spoils,
                                   milk porridge, pancakes, syrniki, a cheese flatbread and cocoa with milk
   flocks/                         the "Migrating birds" bundle: the goose, the crane and the swan, which live nowhere here (`count: 0`) and pass overhead
                                   in wedges in spring and autumn (`data/phenomena.yaml`, docs/systems/phenomena.md), a part of them down to rest; two
@@ -102,7 +102,7 @@ content/animals/
                                   the meat or fish roasted and warms like a tea (`warms`); the vegetable and mushroom stews are in "Plants"
   shellfish/                      the "Shellfish and pearls" bundle: a sea clam by the sea and a pearl mussel by lakes and rivers live
                                   in the wet sand a few cells off the water, where a cell breathes bubbles on a day (`burrows`,
-                                  `burrows_by`; src/shared/game/nature/shellfish.gd): dug with a shovel it gives 2–3 of its shellfish with the sand;
+                                  `burrows.by`; src/shared/game/nature/shellfish.gd): dug with a shovel it gives 2–3 of its shellfish with the sand;
                                   baked on a campfire, a chowder in a pot (cooking level 2), bait for the rod from a mussel; now and
                                   then a mussel holds a pearl (`also`): a pearl necklace (crafting 3), a pearl ring at the anvil (8)
   smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, cooking level 3)

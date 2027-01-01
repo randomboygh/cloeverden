@@ -18,7 +18,7 @@ const ROWS := 15
 const LOWEST_ROW := -7
 const HIGHEST_ROW := 21
 ## The keys played live, in semitones above C4 (the black keys too): C3 to C7, an
-## instrument may keep to fewer (its `note_lowest`, `note_highest`).
+## instrument may keep to fewer (its `instrument.lowest`, `instrument.highest`).
 const LOWEST_SEMI := -12
 const HIGHEST_SEMI := 36
 ## The semitones of the white keys above an octave's C.

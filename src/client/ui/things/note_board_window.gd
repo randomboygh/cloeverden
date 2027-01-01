@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## in each place that has a note, with its first lines and who signed it; a tap on one opens it to read (OwnNoteWindow
 ## over this window), where its writer and whoever may build there take it off. Under the board, after a section strip,
 ## the written notes of the bag: a tap pins one in the first empty place (Protocol.NOTE_PIN), on any land; one who may
-## not build there sees only those they wrote, and pins `note_each` at once (Placed.notes_left); with blank
+## not build there sees only those they wrote, and pins `note.each` at once (Placed.notes_left); with blank
 ## notes in the bag «Написать записку» writes one over this window. The board follows its copy as it comes anew
 ## (another's note pinned or taken). The cross or Escape closes it. `game` is the Main node; it stands in Hud.sign_window.
 

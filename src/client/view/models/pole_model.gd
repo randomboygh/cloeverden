@@ -45,7 +45,7 @@ static func _add(out: VoxelModel, part: VoxelModel, y: int, tone: float) -> void
 ## The pole seen from the front and above, a pixel a voxel, on a picture as high as the highest one of `item`.
 static func picture(item: String, text: String) -> Image:
 	var m := carved(item, text)
-	var most: int = Items.get_item(item).get("carved_most", 3)
+	var most: int = Items.get_item(item).get("carvings", {}).get("most", 3)
 	var high := Carvings.FOOT + Carvings.TALL * most + 1
 	var img := Image.create(8 + 2 * ASIDE, high + 13, false, Image.FORMAT_RGBA8)
 	# From the back to the front, so what stands nearer covers what is behind it.

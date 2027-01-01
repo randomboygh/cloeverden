@@ -225,7 +225,7 @@ func top_action(e: Dictionary, c: Vector3i) -> String:
 	var there := Placed.top_thing(e, Placed.top_slot_for(e, c, false))
 	if there == "":
 		return ""
-	if Items.get_item(there).get("bell_reach", 0.0) > 0.0:
+	if Items.get_item(there).get("bell", {}).get("reach", 0.0) > 0.0:
 		return "ring"
 	if Items.get_item(there).get("board_game", false) or Items.get_item(there).get("card_game", false):
 		return "play"

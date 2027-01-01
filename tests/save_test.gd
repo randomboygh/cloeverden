@@ -8,6 +8,7 @@ extends "res://tests/scene_case.gd"
 
 const ChoreWay := preload("res://src/client/ui/map/chore_way.gd")
 const TextEdges := preload("res://tests/text_edges.gd")
+const CellFit := preload("res://tests/cell_fit.gd")
 const Press := preload("res://src/client/common/press.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
@@ -94,6 +95,7 @@ const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/character/code_reminder.gd")
 const HandWorld := preload("res://src/client/ui/menu/hand_world.gd")
+const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
 const TakeWorld := preload("res://src/client/ui/menu/take_world.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const SystemFileDialog := preload("res://src/client/ui/settings/system_file_dialog.gd")
@@ -1354,6 +1356,8 @@ func _sleep_under_buttons(main: Node) -> void:
 
 ## The words of every window opened keep the kit's one edge (TextEdges).
 var _edges := TextEdges.new()
+## And what stands in a button keeps inside it (CellFit).
+var _cells := CellFit.new()
 
 
 func _frames(n: int) -> void:
@@ -1361,6 +1365,9 @@ func _frames(n: int) -> void:
 	var wrong := _edges.wrong(root)
 	if not wrong.is_empty():
 		_check(false, "words off the kit's edge at %s: %s" % [root.size, wrong])
+	var over := _cells.wrong(root)
+	if not over.is_empty():
+		_check(false, "larger than the button it stands in at %s: %s" % [root.size, over])
 
 
 func _sweep(what: String) -> void:
@@ -2385,6 +2392,7 @@ func _every_window(main: Node) -> void:
 	await _joining(main)
 	await _restless_window(main)
 	await _character_code(main)
+	await _saves_asked(main)
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
@@ -2904,6 +2912,42 @@ func _code_reminder() -> void:
 	PlayerKey.path = was[0]
 	ServerList.path = was[1]
 	PlayerCode.forget()
+
+
+## «Import from a file» with a world that is here too, saved later in the file (FileWorlds): it is asked about before
+## anything is cleared, and the cross leaves all as it was, the game saving on.
+func _saves_asked(main: Node) -> void:
+	SavesFile.everywhere = true
+	var top := "user://test_saves_asked"
+	var name := "-77-11111"
+	var here := "user://saves/%s" % name
+	for at: Array in [[here, "2026-12-09T10:00:00"], [top.path_join("saves/" + name), "2026-12-10T10:00:00"]]:
+		DirAccess.make_dir_recursive_absolute(at[0])
+		WorldStore.write_json_at(at[0] + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": -77, "saved": at[1], "sky": {"day": 5}})
+	var packing := SavesFile.new()
+	_check(packing.pack(SavesFile.COPY, top, ""), "a file of saves to take")
+	while not packing.step(1000):
+		pass
+	main.menu.open_settings("settings")
+	var menu = main.menu.settings_menu()
+	menu.show_section("other")
+	await _frames(2)
+	var was: bool = main.save.active
+	menu._take_saves("")
+	await _sweep("the worlds of a file that are here already")
+	var asks: Array = menu.get_parent().get_children().filter(func(c: Node) -> bool: return c is FileWorlds)
+	_check(asks.size() == 1 and not menu.visible and not main.save.active, "it is asked, the game not saved meanwhile")
+	if asks.size() == 1:
+		asks[0].close()
+	await _frames(2)
+	_check(menu.visible and main.save.active == was and not main.settings.frozen and menu._saves_job == null
+		and not FileAccess.file_exists(SavesFile.COPY), "the cross goes back, the file let go")
+	_check(WorldStore.read_world(here).meta.get("saved") == "2026-12-09T10:00:00", "the world here is as it was")
+	menu.close()
+	WorldStore.erase_dir(here)
+	WorldStore.erase_dir(top)
+	SavesFile.everywhere = false
+	await _frames(2)
 
 
 ## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
@@ -3456,6 +3500,18 @@ func _map_here(at: String, main: Node) -> void:
 	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
 		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
 	map.toggle_layers()
+	# What lies under a finger: a long list, then the window of a thing seen on an earlier visit.
+	var here: Vector2i = hud.minimap.player_cell
+	map._pick_cell = here
+	map.pick.open(range(20).map(func(_i: int) -> Array: return [UiStyle.icon("flag"), "[your_sack]", "", Callable()]))
+	map._place_pick()
+	await _frames(2)
+	_check(_on_screen(map.panel).encloses(_on_screen(map.pick)), "the list of marks is whole on the screen, %s: %s" % [at, _on_screen(map.pick)])
+	map.pick.visible = false
+	map._show_spot({"kind": "thing", "cell": here, "title": "[marker]", "item": "tools:chest", "picture": UiStyle.icon("flag")})
+	await _frames(2)
+	_check(_on_screen(map.panel).encloses(_on_screen(map._popup)), "a thing's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	map._hide_popup()
 	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
 	await _frames(2)
 	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
@@ -10415,9 +10471,32 @@ func _editors_alone(start: Node) -> void:
 		_over_menu(mm).back()
 		await _frames(2)
 		_check(mm._column.visible and mm.page_now == "editors", "and gives the page back")
+	await _works_tiles(mm)
 	await _leave(main)
 	DirAccess.remove_absolute(Works.path)
 	Works.path = Works.PATH
+
+
+## The tiles of the lists of works fill their rows, and the picture of each keeps inside it (CellFit, in `_frames`).
+func _works_tiles(mm) -> void:
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(1200, 2608), Vector2i(720, 1560), Vector2i(1280, 720)]:
+		root.size = size
+		for what: Array in [["pictures", "painting"], ["pictures", "rug"], ["pictures", "banner"], ["books", ""]]:
+			mm.buttons[what[0]].pressed.emit()
+			await _frames(3)
+			var w: Control = _over_menu(mm)
+			w.show_group(what[1])
+			while not w._to_draw.is_empty():
+				await process_frame
+			await _frames(2)
+			for grid: GridContainer in w._list.find_children("*", "GridContainer", true, false):
+				var last: Control = grid.get_child(w._across - 1)
+				_check(absf(last.position.x + last.size.x - w._list.size.x) < 2.0, "%s %s at %s: %d tiles fill the row (%s of %s)" % [
+					what[0], what[1], size, w._across, last.position.x + last.size.x, w._list.size.x])
+			w.back()
+			await _frames(2)
+	root.size = was
 
 
 ## The menu's own scene, up over the test's saves.

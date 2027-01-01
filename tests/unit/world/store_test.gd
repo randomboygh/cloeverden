@@ -760,13 +760,27 @@ func _test_saves_file() -> void:
 	packing.pack(zip, a, a_mods)
 	while not packing.step(1000):
 		pass
+	# Which of the two copies stays is asked first: nothing is touched by the question, nor by «keep», which brings the rest.
+	taking = SavesFile.new()
+	var asked := taking.replaces(zip, b)
+	_check(asked.size() == 1 and asked[0].seed == 2 and asked[0].here.saved == "2026-12-09T10:00:00"
+		and asked[0].there.saved == "2026-12-10T10:00:00", "the one world that would give its place is asked about: %s" % [asked])
+	OldSaves._remove(ProjectSettings.globalize_path(b.path_join("saves/1-11111")))
+	taking = SavesFile.new()
+	taking.take(zip, b, b_mods, true)
+	while not taking.step(1000):
+		pass
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("saves/2-11111/world.json"))).saved == "2026-12-09T10:00:00"
+		and FileAccess.file_exists(b.path_join("saves/2-11111/extra.json")) and FileAccess.file_exists(b.path_join("saves/1-11111/world.json"))
+		and taking.out.kept == 1 and taking.out.worlds == 1, "the world here is kept whole, one that is not here comes: %s" % taking.out)
 	taking = SavesFile.new()
 	taking.take(zip, b, b_mods)
 	while not taking.step(1000):
 		pass
+	_check(SavesFile.new().replaces(zip, b).is_empty(), "the same copy on both sides is not asked about")
 	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("saves/2-11111/world.json"))).saved == "2026-12-10T10:00:00"
 		and not FileAccess.file_exists(b.path_join("saves/2-11111/extra.json")), "a world saved later in the file comes whole")
-	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("biomes.json"))) == {"been": ["biomes:beach", "biomes:taiga"], "old": ["2-11111"]},
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("biomes.json"))) == {"been": ["biomes:beach", "biomes:taiga"], "old": ["1-11111", "2-11111"]},
 		"and its map is to be looked through for the biomes")
 	_check(taking.asks() and FileAccess.get_file_as_string(b.path_join("player.key")) == key and taking.out.skipped == 0,
 		"a device whose player was on servers keeps its key till it is asked: nobody turns into another player")

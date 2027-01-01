@@ -1,7 +1,7 @@
 # Items of the "Living hedge" bundle of the "Plants" mod: hedges of the wild bushes (`hedge`, docs/systems/crafting/hedges.md),
 # planted in a line in the build mode as a fence is (`fence`: joined to wickets, gates and fences beside them), in soil only. A piece
-# grows up in `hedge_grows` days of the game and goes shaggy every `hedge_shags`; shears trim it and give it its form and
-# height. All three are drawn with the small leaves of the blueberry (`hedge_leaf`) in their own bush's colours. Fields are as
+# grows up in `hedge.grows` days of the game and goes shaggy every `hedge.shags`; shears trim it and give it its form and
+# height. All three are drawn with the small leaves of the blueberry (`hedge.leaf`) in their own bush's colours. Fields are as
 # for the core items (content/core/data/items.yaml).
 - id: shrub_hedge
   title: "[plants.items.shrub_hedge]"
@@ -13,11 +13,7 @@
   model: shrub_hedge
   prop: shrub_hedge
   fence: true
-  hedge: shrub
-  hedge_leaf: blueberry
-  hedge_grows: 3
-  hedge_shags: 3
-  hedge_gives: resources:branch
+  hedge: {bush: shrub, leaf: blueberry, grows: 3, shags: 3, gives: resources:branch}
 - id: juniper_hedge
   title: "[plants.items.juniper_hedge]"
   description: "[plants.items.juniper_hedge.about]"
@@ -28,11 +24,7 @@
   model: juniper_hedge
   prop: juniper_hedge
   fence: true
-  hedge: juniper
-  hedge_leaf: blueberry
-  hedge_grows: 3
-  hedge_shags: 3
-  hedge_gives: resources:branch
+  hedge: {bush: juniper, leaf: blueberry, grows: 3, shags: 3, gives: resources:branch}
 - id: rosehip_hedge
   title: "[plants.items.rosehip_hedge]"
   description: "[plants.items.rosehip_hedge.about]"
@@ -43,9 +35,4 @@
   model: rosehip_hedge
   prop: rosehip_hedge
   fence: true
-  hedge: rosehip
-  hedge_leaf: blueberry
-  hedge_flower: "#f0a0b4"
-  hedge_grows: 3
-  hedge_shags: 3
-  hedge_gives: resources:branch
+  hedge: {bush: rosehip, leaf: blueberry, flower: "#f0a0b4", grows: 3, shags: 3, gives: resources:branch}

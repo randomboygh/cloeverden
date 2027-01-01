@@ -1,7 +1,7 @@
 extends RefCounted
 ## The wasps of a nest shaken off a tree (backlog 2г.2; the rule is the server's Wasps): a swarm of dark
 ## and yellow pixels whirls out of a nest freshly fallen and flies at the nearest one near it, as the
-## server's does (Wasps.fly, from the same nest and bodies), until its item's `swarm_time` is out, then
+## server's does (Wasps.fly, from the same nest and bodies), until its item's `swarm.time` is out, then
 ## whirls back over the nest and is gone. Drawn like the bees (Bees): one MultiMesh of dots in the
 ## particles' material, placed each frame; a buzz now and then near the player. Owned by Props, which tells
 ## it of each nest that comes to lie (stir).
@@ -35,7 +35,7 @@ func _init(g) -> void:
 	game = g
 
 
-## Thing `d` came to lie (Props.show_drops): a nest whose swarm is still out (its `swarm_time` since it
+## Thing `d` came to lie (Props.show_drops): a nest whose swarm is still out (its `swarm.time` since it
 ## fell, by the day it goes, Wasps and ActionsGather.lies_until) lets its swarm out here too.
 func stir(d: Array) -> void:
 	if not Wasps.swarming(d[0]) or d.size() < 5 or not (d[4] is float or d[4] is int) or game.clock == null:
@@ -45,7 +45,7 @@ func stir(d: Array) -> void:
 	var per_day: float = game.clock.days(1.0)
 	# A clock standing still (paused, a shot) counts no time since.
 	var since: float = maxf(0.0, game.clock.now() - fell) / per_day if per_day > 0.0 else 0.0
-	var left: float = float(rec.swarm_time) - maxf(0.0, since - Wasps.WAKE)
+	var left: float = float(rec.swarm.time) - maxf(0.0, since - Wasps.WAKE)
 	if left <= 0.0:
 		return
 	var nest: Vector3 = d[1]

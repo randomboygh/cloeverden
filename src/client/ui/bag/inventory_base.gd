@@ -205,7 +205,7 @@ func _parts() -> Array:
 static func _picture_of(e: Dictionary) -> String:
 	var rec: Dictionary = Items.get_item(e.item)
 	# A raft's or boat's cargo (or one in the bag): a boat under sail.
-	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
+	if e.has("vessel") or int(rec.get("cargo", {}).get("places", 0)) > 0:
 		return "boat"
 	if e.has("beast"):
 		return "sack"

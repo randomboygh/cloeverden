@@ -14,15 +14,15 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
-  a compass may keep only some kinds (`compass_keeps` of `COMPASS_KINDS`, the water compass of the first era: bed and
-  fire) and show no rose (`compass_rose`); the compasses in the bag add up (`set_compass`);
+  a compass may keep only some kinds (`compass.keeps` of `COMPASS_KINDS`, the water compass of the first era: bed and
+  fire) and show no rose (`compass.rose`); the compasses in the bag add up (`set_compass`);
   the way the player walked (`src/client/game/trail.gd`, kept with the map like the markers, walked by `hud.gd`
   every state update) is drawn in the map's own pixels (Bresenham per point, laid as the trail grows, `Trail.pixels`),
   fading with age: without a compass the last minute dotted 2 on 2 off (`TRAIL_BARE`, `Trail.dash`), with one as long
-  as its `compass_trail` (10 min) whole; on the minimap's land layer (turned with it) and on its own clipped layer of
+  as its `compass.trail` (10 min) whole; on the minimap's land layer (turned with it) and on its own clipped layer of
   the full map — `draw_trail`, `Trail.runs`;
   a bell the player or a teammate rang (`Protocol.RANG`, `Main.bell_rang`) is a small bronze bell kept at the edge for its
-  `bell_call` seconds, on the full map too — `call_at`, `draw_calls`, `BELL_MARK`;
+  `bell.call` seconds, on the full map too — `call_at`, `draw_calls`, `BELL_MARK`;
   the map's pieces (`PIECE` by `PIECE` chunks) count how often they were painted (`stamps`, `bump`), and a teammate
   standing near is passed the player's map and lays theirs under it (`map_share.gd`, see
   [teams-land.md](../territory/teams-land.md));
@@ -94,6 +94,15 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   (`src/client/ui/map/map_search.gd`, `MapSearch`): deposits by kind with how many and how far the nearest is, the player's markers, places discovered, names
   of the land. A kind of deposit picked there (`Minimap.find`) shows alone, at any zoom, with the distances, over the markers (nameless meanwhile) and with no places discovered, on the minimap too, which
   shows no deposits else; the glass, lit, shows all again. Shots `ui-map-deposits`, `ui-map-search`, `ui-map-search-found` (shot keys `deposits`, `map_find`).
+  Every mark opens a window (`src/client/ui/map/map_spots.gd`, `MapSpots`): the things set down and the boats, the teammates, their calls,
+  markers and sacks, the bells, the treasure crosses, the phenomena. `under` finds them by the pictures drawn, `facts` says what the
+  client knows (whose it is, how full, how long a fire burns on; contents and fires only in the chunks it holds and only what may be
+  opened, else «As it was when you came by»), `acts` and `do` what can be done: what wants hands is walked up to
+  (`Controls.do_at`, within `TapWalk.MOST`), a teammate's marker is kept as one's own. A thing takes a name, drawn under its picture from
+  `NAME_ZOOM`, and the pin; both are kept as a place's are, by the kind `thing <item>` (`MapSpots.PIN`), and go with the thing
+  (`Hud._on_thing_gone`, `forget_gone` as the map opens). Several marks under one finger open a list (`map_pick.gd`, `MapPick`), whose
+  last row sets a new marker; any other window has the same as a button. A new marker's window tells of the ground (`ground`: the biome, the height, whose
+  land, with the rights of one's own). A new kind of mark gets its window there.
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
   `map_layers`, down the right) opens `src/client/ui/map/map_layers.gd`, a small window with a switch for each kind (in two columns
   where the screen is too low for one, `fit_in`) of `MapLayers.KINDS`, what matters most first (teammates with their calls «Сюда», sacks of the player and the team, markers

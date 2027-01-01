@@ -719,7 +719,7 @@ func _load(one: Dictionary, e: Array) -> void:
 	if f.draw_pose >= 0.0:
 		var other := str(e[4][1 if e[5] == 0 else 0])
 		one.loaded = other if Tools.loads(other, str(e[4][0 if e[5] == 0 else 1])) else ""
-		f.shot_burns = one.loaded != "" and float(Items.get_item(one.loaded).get("burning_shot", 0.0)) > 0.0
+		f.shot_burns = one.loaded != "" and float(Items.get_item(one.loaded).get("shot", {}).get("burning", 0.0)) > 0.0
 	if game.effects != null:
 		game.effects.nock_shot(f.get_instance_id(), f.shot_head() if one.gone == INF else Vector3.INF)
 

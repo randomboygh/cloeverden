@@ -48,7 +48,7 @@ const STEP := 2
 ## The kinds of the player's own things a compass keeps at the edge, the nearest of each
 ## (see home_kind).
 const HOME_KINDS := ["bed", "fire", "chest", "station"]
-## Every kind a compass may keep (an item's `compass_keeps`): HOME_KINDS and the player's own land.
+## Every kind a compass may keep (an item's `compass.keeps`): HOME_KINDS and the player's own land.
 const COMPASS_KINDS := ["bed", "fire", "chest", "station", "land"]
 const FRAME := MapFrame.FRAME
 const CORNER := MapFrame.CORNER
@@ -199,7 +199,7 @@ var compass := false
 ## The kinds of COMPASS_KINDS the compasses in the bag keep, and whether one shows the north (set_compass).
 var compass_keeps: Array = COMPASS_KINDS
 var compass_rose := true
-## Seconds of the trail the compasses in the bag show (the longest `compass_trail`, set_compass).
+## Seconds of the trail the compasses in the bag show (the longest `compass.trail`, set_compass).
 var compass_trail := 600.0
 ## The spots the pieces of a map in the player's bag mark (Treasure.spots_in): a red cross
 ## each, kept at the edge while beyond it (set_treasure, draw_treasure).
@@ -703,7 +703,7 @@ static func home_kind(id: String) -> String:
 	var item := Items.get_item(id)
 	if item.get("bedding", 1.0) > 1.0:
 		return "bed"
-	if item.get("fire", false):
+	if item.get("fire", {}).get("here", false):
 		return "fire"
 	if item.get("storage", 0) > 0:
 		return "chest"
@@ -876,7 +876,7 @@ const RIPPLE_TO := 14.0
 
 
 ## Bell rung at `at` (world units) by the player or a teammate: its mark is drawn on the maps,
-## kept at the edge, for `seconds` (the bell's `bell_call`), and waves run out of it on the minimap
+## kept at the edge, for `seconds` (the bell's `bell.call`), and waves run out of it on the minimap
 ## for a moment; one rung again keeps it longer and sends new waves.
 func call_at(at: Vector3, seconds: float) -> void:
 	var cell := Vector2i(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
@@ -1308,7 +1308,7 @@ static func kind_of_thing(id: String) -> String:
 	for part: String in ["door", "window", "steps", "fence", "ladder"]:
 		if item.get(part, false):
 			return "parts"
-	if home_kind(id) in ["bed", "fire", "chest"] or item.get("bell_reach", 0.0) > 0.0 or int(item.get("zip_high", 0)) > 0 \
+	if home_kind(id) in ["bed", "fire", "chest"] or item.get("bell", {}).get("reach", 0.0) > 0.0 or int(item.get("zip_high", 0)) > 0 \
 			or item.get("wreck", false) or Crafting.works_at(id):
 		return "things"
 	return "decor"
