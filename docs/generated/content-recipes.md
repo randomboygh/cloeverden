@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 426 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 429 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 81 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 23 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -432,6 +432,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Grape trellis `plants:grape_trellis` | Grape trellis ×1 | Planks ×4, Branch ×4, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
 | Grape lattice `plants:grape_lattice` | Grape lattice ×1 | Branch ×8, Planks ×2, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
 | Grape arbour `plants:grape_arbour` | Grape arbour ×1 | Planks ×14, Branch ×8, Cord ×6 | Workbench | — | 16 s | Farm 8 | 5 | 1. Primitive tools | — |
+| Shrub hedge `plants:shrub_hedge` | Shrub hedge ×4 | Bush ×2, Compost ×1 | hands | — | 6 s | Farm 7 | 7 | 1. Primitive tools | — |
+| Juniper hedge `plants:juniper_hedge` | Juniper hedge ×4 | Juniper bush ×2, Compost ×1 | hands | — | 6 s | Farm 7 | 7 | 1. Primitive tools | — |
+| Rosehip hedge `plants:rosehip_hedge` | Rosehip hedge ×4 | Rose hip bush ×2, Compost ×1 | hands | — | 6 s | Farm 7 | 7 | 1. Primitive tools | — |
 | Wooden tub for a tree `plants:fruit_tub` | Wooden tub for a tree ×1 | Planks ×8, Iron ingot ×1, Compost ×2 | Workbench | — | 12 s | Farm 9 | 13 | 5. Iron | — |
 | Plank box for a tree `plants:fruit_tub_box` | Plank box for a tree ×1 | Planks ×10, Tar ×1, Compost ×2 | Workbench | — | 10 s | Farm 9 | 9 | 3. Pottery and early metalworking | — |
 | Crayfish trap `tools:crayfish_trap` | Crayfish trap ×1 | Branch ×6, Cord ×3 | hands | — | 8 s | Fishing 3 | 2 | 1. Primitive tools | — |

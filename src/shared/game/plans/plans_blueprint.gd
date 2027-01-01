@@ -1102,6 +1102,9 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool, stock) -> D
 		return {}
 	if not actions.territory_allows(who, c, "build"):
 		return {}
+	if placed.Hedges.bush_of(item) != "" and not placed.Ivy.earth(w, c + Vector3i.DOWN):
+		who.nag("hedge", "[a_hedge_needs_soil]")
+		return {}
 	if not who.act("place", "build"):
 		return {"swing": actions.IDLE_SWING}
 	if not free:
