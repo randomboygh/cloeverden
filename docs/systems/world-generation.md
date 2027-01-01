@@ -12,6 +12,7 @@ same.
   second along the river (across the slope the layout's `side`), downstream, in the middle `SPEED`,
   at the bank the share `AT_BANK`; on a lake, in the sea, outside rivers and in a world with no layout of
   rivers (the test one) — zero; a column is laid out once (`lay_out` of three columns across) and stored.
+  In a world with a net of rivers (setting `nets` 1) the net tells the way at once (`_by_net`); what follows is for the others.
   Where its water steps down a fall or a rapid it runs to the lower water (its level `LEVEL_LOOK` cells up and
   down the river). Elsewhere its way belongs to the river's middle line, never to where it was asked first (the server
   and each client ask in an order of their own and must be told the same): the line (the river's noise is zero) is taken
@@ -124,6 +125,19 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `POOL_SPOT` too and judged by the same `_swamp_pools`: its water is level, with banks and islets where the ground
   goes up, where in old worlds each column's water lay at its own ground's height and fell in steps from one to the
   next. Test `volcanic_test._test_level_pools`.
+- **The net of rivers.** With the setting `nets` 1 (new worlds, folder letter `t`; 0 — old ones: rivers apart along the zero
+  lines of `n_river`) rivers are told by `RiverNet` (`src/shared/world/river_net.gd`, the layout's `net`), not by the noise. The
+  land is cut into squares of `S` cells with a node in each. A node lies as high as the continent noise round it says
+  (`pot`, higher on mountains and volcanoes); its water goes to a lower neighbour, the one deepest in a valley of a slow noise
+  (`down`), so it always comes to the sea, seldom to a hollow (a lake). What it carries is the rain of all above it (`carries`); a
+  stream shows from `net_source` of `terrain.yaml` on (by the setting `rivers`), or where a brook rises on a mountain (`_brook`).
+  From what it carries come its width, its arms (`_arm`), the bends it has left (`_oxbows`: still water, the feature `LAKE`)
+  and its delta (`_delta`). Its level (`climb`) never rises downstream: it comes down a mountain by the same rapids and falls
+  (`_river_level`). `_water_row` asks `at` for each column: the cells from the middle, half the width, the climb, the kind of water
+  (kept in the layout's `flows` plus one, 0 for no river within `REACH` of its bank). All is worked out from the noises alone and kept, so
+  windows agree; a chunk's job works it out first, a node a step (`settle`). `Currents` asks the net which way the water runs
+  (`line_by`), at once. A map that looks at every few columns sets `net_least`, so a brook is still drawn a pixel wide. Tests
+  `river_net_test.gd`; the land is pinned in `generation_test._test_terrain`.
 - With the setting `springs` 1 (new worlds, folder letter `f`; 0 — old ones; backlog 2н.7) each `SPRING_GRID` square
   has one spot (`spring_spot`, a hash, kept `SPRING_CLEAR` / `SPRING_CLEAR_SOUTH` from the square's edges) where a
   spring may rise with its biome's `spring_chance` (+`SPRING_WOODS` on a wooded mountainside, `WOODS`). `_springs`

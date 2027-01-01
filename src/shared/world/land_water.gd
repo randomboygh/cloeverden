@@ -68,11 +68,13 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# Volcanic land: a cone over the land, its crater sunk into its top; no river
 		# nor lake lies on one.
 		var on_cone := false
+		var cone_at := 1.0
 		if volcano_grid >= 0 and Biomes.VOLCANIC >= 0 and height >= sea:
 			var cone := _cone_at(_col.x, _col.y)
 			var reach := cone.x * (1.0 + (shape[j] - 128) / 128.0 * CONE_WOBBLE)
 			if reach < 1.0:
 				on_cone = true
+				cone_at = reach
 				var rise := cone.y * smoothstep(0.0, CONE_COAST, coast[j])
 				if reach < cone.z and rise > CRATER_DEPTH + 2:
 					height += int(rise) - CRATER_DEPTH
@@ -106,22 +108,23 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var climb: float = r[2] * river_climb
 		still = false
 		if net != null:
+			# The net of rivers tells of them (RiverNet), not the noise.
 			flowing = 0.0
 			river[j] = 1e6
 			side[j] = 1e6
-			if isles[j] < ISLE_LAND and not on_cone:
+			if isles[j] < ISLE_LAND and (not on_cone or cone_at > CONE_RIVERS):
 				var n: PackedFloat32Array = net.at(_col.x, _col.y)
 				if n[0] < INF:
+					carries[j] = 1.0 + n[3]
 					flowing = 1.0
 					d = n[0]
 					rw = n[1]
-					if lay.step >= 4 and not lay.has("span") and not still:
-						rw = maxf(rw, lay.step * 0.6)
+					if not still:
+						rw = maxf(rw, net_least)
 					river[j] = maxf(0.0, d - rw + 2.0)
 					climb = n[2]
-					still = n[3] == 2.0
+					still = n[3] == RiverNet.OXBOW
 			wet_bed = flowing > 0.0
-			carries[j] = flowing
 		climbs[j] = climb
 		var level := sea + _river_level(climb) if climb > 0.0 and flowing > 0.0 else sea
 		# Near the coast the river parts into the arms of a delta (see delta_reach):
@@ -145,10 +148,13 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# The river's bed, also cut into the floor of the lake or the sea it flows
 		# into, so the channel runs on without a step until the floor is deeper.
 		var channel := size_y
-		if wet_bed and d <= rw and (net == null or coast[j] > -60.0 and not (still and height < sea)):
+		if wet_bed and d <= rw and not (still and height < sea):
 			var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / river_sink), 1, river_deep)
 			if gentle:
 				sink = clampi(1 + int(maxf(0.0, rw - d - bank_shallow) / river_sink), 1, river_deep if wide else 2)
+			if net != null and height < sea:
+				# The channel of a river's mouth ends in the shallows by and by.
+				sink = int(sink * (1.0 - smoothstep(0.0, MOUTH_CHANNEL, -coast[j])))
 			channel = level - sink
 		if height < sea:
 			wt = sea

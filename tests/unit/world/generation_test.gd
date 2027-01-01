@@ -66,9 +66,11 @@ func _test_golden() -> void:
 ## by them is pinned, so an edit of core's record (or of the code reading it) that would change
 ## the worlds already made fails here; and a patch of the record reaches a new generator.
 ## A failure after an intended change of new worlds only: gate it by a world setting instead.
-const TERRAIN_GOLDEN := ["2edec770912e0424", "79122173a2e85a07"]
+const TERRAIN_GOLDEN := ["2edec770912e0424", "79122173a2e85a07", "48639b2b69bd78cf"]
 const TERRAIN_CASES := [[42, {}], [826736555, {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 1, "landscape": 1,
-	"slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1}]]
+	"slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1}], [14, {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2,
+	"landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1,
+	"springs": 1, "smooth": 1, "pools": 1, "nets": 1}]]
 
 
 func _test_terrain() -> void:

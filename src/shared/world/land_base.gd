@@ -74,12 +74,13 @@ const CANYON := 4
 ## as before, 1 rare springs of clean water in the woods and on wooded hillsides (see _springs); smooth: 0 as before,
 ## 1 no posts nor slits a column or two wide on the cliffs (see _cliffs), wider buttes, and clay in the sand in
 ## long patches with broken edges (see _clay_at); pools: 0 as before, 1 the water of a hot spring's pool is level: where
-## its ground goes up a level the pool ends at a bank (see _swamp_pools); start: not a
+## its ground goes up a level the pool ends at a bank (see _swamp_pools); nets: 0 as before (rivers apart, along the zero lines of
+## a noise), 1 a net of rivers with tributaries, arms, oxbows and deltas (see RiverNet); start: not a
 ## level but the number of the biome the world's host chose to start in (Biomes.start_number), looked for by
 ## StartFinder, 0 for the meadow near the middle as before (WorldGen.seek_spawn): the land is the same whatever
 ## it is. Here caves
 ## is 1, relief, climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands,
-## banks, swamps, drylands, springs, smooth, pools and start 0, what worlds
+## banks, swamps, drylands, springs, smooth, pools, nets and start 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, start as chosen, the others 1.
 const DEFAULT_SETTINGS := WorldOptions.DEFAULT_SETTINGS
@@ -517,8 +518,15 @@ var edge_grid := -1
 var cones := {}
 ## The far islands by grid square (see _find_islands), [] for a square without them.
 var islands := {}
-## The net of rivers (setting nets 1), null without.
+## Nets 1: the net of rivers (RiverNet), null without; the flow a stream shows at, by the setting rivers; the least half
+## width a river is laid out with (0; a map that looks at every few columns sets it for its own look); and over how many
+## cells from the coast a river's channel ends in the sea's floor.
 var net
+var net_source: Array
+var net_least := 0.0
+const MOUTH_CHANNEL := 40.0
+## How far out on a volcano's cone (a share of its reach) a river of the net may still cut its foot.
+const CONE_RIVERS := 0.7
 const RiverNet := preload("res://src/shared/world/river_net.gd")
 ## The slow noises sampled on the lattice: continents, rivers (along its zero lines)
 ## and lakes (over its high spots).

@@ -673,6 +673,8 @@ func _is_place(what: String, lay: Dictionary, j: int) -> bool:
 		"rapids":
 			return lay.falls[j] == 1
 		"delta":
+			if net != null:
+				return feature == RIVER and lay.flows[j] == 1.0 + RiverNet.ARM and lay.coast[j] < 30.0 and lay.coast[j] > 10.0
 			return feature == RIVER and lay.coast[j] < 30.0 and lay.coast[j] > 10.0 and lay.river[j] > 8.0
 		"pit":
 			var mouths: PackedByteArray = lay.grids[10]

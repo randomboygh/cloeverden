@@ -430,6 +430,9 @@ const DEFAULTS := {
 	"world_smooth": 1,
 	# New worlds have hot springs with level water (WorldGen pools 1); worlds made before keep theirs, in steps (0).
 	"world_pools": 1,
+	# New worlds have a net of rivers with tributaries, arms and deltas (WorldGen nets 1); worlds made before keep their
+	# rivers (0).
+	"world_nets": 1,
 	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow. Read by KnownBiomes.start.
 	"world_start": 0,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.

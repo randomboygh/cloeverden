@@ -103,7 +103,10 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var flows := flow[j] / 127.5 - 1.0 - river_from
 		if net != null:
 			flows = 1.0 if carried[j] > 0.0 else -1.0
-		if flows > 0.07:
+			if flows > 0.0:
+				# It is told of no farther than its valley reaches, where the land is to be dry already.
+				near = minf(near, (river[j] - 2.0) * 80.0 / RiverNet.REACH)
+		elif flows > 0.07:
 			near = minf(near, river[j])
 		# How far fresh water is that a desert greens by (an oasis): a lake (only low in
 		# the plains, away from the sea, as _water_row lays them), or a river that carries

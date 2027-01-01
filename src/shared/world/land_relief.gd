@@ -260,9 +260,10 @@ func rise_at(x: int, z: int) -> float:
 	var temp: PackedByteArray = g[12]
 	if zone_grid >= 0:
 		temp = _zoned(g[zone_grid], temp, 0, 1)
-	var r := _relief(lay.coast[0], g[0][0], g[1][0], g[2][0], g[3][0], g[4][0], g[5][0], g[17][0], g[18][0],
-		g[19][0], g[20][0], g[21][0], temp[0], g[13][0])
-	return r[2]
+	if settings.relief < 1:
+		return _relief(lay.coast[0], g[0][0], g[1][0], g[2][0], g[3][0], g[4][0], g[5][0], g[17][0], g[18][0])[2]
+	return _relief(lay.coast[0], g[0][0], g[1][0], g[2][0], g[3][0], g[4][0], g[5][0], g[17][0], g[18][0],
+		g[19][0], g[20][0], g[21][0], temp[0], g[13][0])[2]
 
 
 ## The river noise at column x, z: its slope per cell east and south (x, y) and its value (z). A river's middle is where it

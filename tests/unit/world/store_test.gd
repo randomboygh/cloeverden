@@ -191,6 +191,7 @@ func _test_save() -> void:
 	_check(WorldStore.world_dir(42, {"caves": 0, "springs": 1}) == WorldStore.root + "/42-111110f1", "and its springs")
 	_check(WorldStore.world_dir(42, {"caves": 0, "smooth": 1}) == WorldStore.root + "/42-111110m1", "and its smooth cliffs")
 	_check(WorldStore.world_dir(42, {"caves": 0, "pools": 1}) == WorldStore.root + "/42-111110q1", "and its level hot springs")
+	_check(WorldStore.world_dir(42, {"caves": 0, "nets": 1}) == WorldStore.root + "/42-111110t1", "and its net of rivers")
 	_check(WorldStore.world_dir(42, {"caves": 0, "start": 77}) == WorldStore.root + "/42-111110p77", "and the biome it starts in")
 	_check(WorldStore.world_dir(42, {"caves": 0, "start": 0}) == WorldStore.root + "/42-111110", "but not the usual start")
 	_check(WorldStore.world_dir(42, {"caves": 0, "relief": 1, "climate": 1}) == WorldStore.root + "/42-111110r1c1", "and its climate")

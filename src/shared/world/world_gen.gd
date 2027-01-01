@@ -690,6 +690,10 @@ func step(job: Job, n: int) -> bool:
 					if job.row == window_noises.size() + 1 + WINDOW + WINDOW_ENDS and _settle_caves(job.lay):
 						n -= 1
 						continue
+					# So are the rivers' nodes, before the rows that ask for them.
+					if net != null and job.row == window_noises.size() + 1 and net.settle(job.lay.x0, job.lay.z0, job.lay.w, job.lay.h):
+						n -= 1
+						continue
 					_terrain_step(job, job.row)
 				PLANTED:
 					_plant(job, job.trees[job.row])

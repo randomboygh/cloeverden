@@ -121,7 +121,7 @@ func _to_shore(gen, row: Dictionary, x: int, river_from: float) -> float:
 	var by := INF
 	if row.kind[x] == gen.PLAIN and row.heights[x] <= gen.sea + 8:
 		by = -minf(row.lake[x], row.coast[x] - gen.lake_shore)
-	if row.grids[15][x] / 127.5 - 1.0 - river_from > 0.07:
+	if row.flows[x] > 0.0 if gen.net != null else row.grids[15][x] / 127.5 - 1.0 - river_from > 0.07:
 		by = minf(by, row.river[x] - 2.0)
 	return maxf(0.0, by) if by <= SPAN else INF
 
