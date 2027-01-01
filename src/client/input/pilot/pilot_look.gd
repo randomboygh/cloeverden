@@ -1,5 +1,5 @@
-extends "res://src/client/input/pilot/pilot_base.gd"
-## The second part of the autopilot: where the world gives a thing (sources) and the look for the nearest one there is, a few
+extends "res://src/client/input/pilot/pilot_show.gd"
+## The third part of the autopilot: where the world gives a thing (sources) and the look for the nearest one there is, a few
 ## columns a frame (_look), as a player looks round: a branch on a bush, a tree to fell, a plant, ground to dig, a beast. With
 ## nothing in sight the body goes on into land not seen yet (_wander).
 

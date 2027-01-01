@@ -45,6 +45,8 @@ func turn(to: bool) -> void:
 	_job = {}
 	_skip = {}
 	_looking = {}
+	_forget_thoughts()
+	_shuts_bag(true)
 	_wait = 0.6
 	_yield = 0.0
 	_sack = Vector3.INF
@@ -89,9 +91,11 @@ func step(delta: float, playing: bool) -> void:
 		return
 	if not playing:
 		return
+	_shuts_bag(false, delta)
 	if game.controls.steered() or game.controls.acts():
 		if _yield <= 0.0:
 			_stop_walk()
+			_shuts_bag(true)
 			_tell("[pilot_yields]")
 		_yield = YIELDS
 		return
@@ -143,6 +147,7 @@ func _stuck(delta: float) -> bool:
 	if _got_for < STUCK_MOST:
 		return false
 	_got_for = 0.0
+	_think("[pilot_th_stuck]")
 	Journal.info("game", "autopilot: stuck at %s %s for %s" % [doing, doing_what, goal], true)
 	if not _job.is_empty():
 		_give_up("nothing comes of anything here")
@@ -202,7 +207,8 @@ func _next() -> void:
 
 ## Works at the first of `aims` that can be come nearer to; false with none.
 func _comes_nearer(aims: Array) -> bool:
-	for aim: Array in aims:
+	for n in aims.size():
+		var aim: Array = aims[n]
 		var key: String = "aim " + aim[0]
 		if _left_alone(key):
 			continue
@@ -212,14 +218,31 @@ func _comes_nearer(aims: Array) -> bool:
 			_aim_for = 0.0
 			_leave_alone(key, AIM_LEFT_MS)
 			continue
+		_way_now = ""
+		var said := thoughts.size()
 		var how: String = aim[1].call()
 		if how == "busy":
+			if way != _way_now and _way_now != "":
+				way = _way_now
+				changed.emit()
 			if goal != aim[0]:
 				goal = aim[0]
+				way = _way_now
+				hint = aim[2] if aim.size() > 2 else []
+				later = aims.slice(n + 1).filter(func(a: Array) -> bool: return not _left_alone("aim " + a[0]) and a[0] != goal).map(func(a: Array) -> String: return a[0])
+				if hint.is_empty():
+					_think("[pilot_th_aim]", [goal])
+				else:
+					_think("[pilot_th_hint]", hint)
+				if said < thoughts.size():
+					# What it is for comes before what was thought on the way to it.
+					thoughts.insert(mini(said, thoughts.size() - 1), thoughts.pop_back())
 				_aim_for = 0.0
 				_aim_left = 0
 				changed.emit()
 			return true
+		if how == "no":
+			_think("[pilot_th_later]", [aim[0]])
 		_leave_alone(key, AIM_LEFT_MS if how == "no" else 3000)
 	return false
 
@@ -228,8 +251,10 @@ func _comes_nearer(aims: Array) -> bool:
 func _aims() -> Array:
 	var out := []
 	var first: Dictionary = FirstDay.next(game)
-	if not first.is_empty() and first.item != "" and first.when != "dusk":
-		out.append([_canon(first.item), _first_day.bind(first)])
+	if not first.is_empty() and first.item != "":
+		# The newcomer's hints come before everything of its own choice, in their order.
+		var all := FirstDay.steps(game)
+		out.append([_canon(first.item), _first_day.bind(first), [all.find(first) + 1, all.size(), first.title]])
 	out.append(["[pilot_food]", _food])
 	for kind: String in TOOLS:
 		if Tools.best_of(game.character.inventory, kind) == "":
@@ -253,7 +278,37 @@ func _first_day(s: Dictionary) -> String:
 	var id := _canon(s.item)
 	if s.done == "had":
 		return _get_thing(id, 1)
+	if s.when == "dusk":
+		return _night_fire(id)
 	return "have" if not _placed_near(func(e: Dictionary) -> bool: return e.item == id, STATION_FAR).is_empty() else _placed(id)
+
+
+## The fire of the night: fire `id` set down by the camp and lit.
+func _night_fire(id: String) -> String:
+	var e := _fire_near()
+	if e.is_empty():
+		return _placed(id)
+	if e.lit:
+		return "have"
+	if _fuel_slot(e) < 0:
+		var fuel := _get_thing(_simplest_fuel(e), 2)
+		return fuel if fuel == "busy" else "no"
+	_take_up({"what": "fire", "at": Placed.center(e), "cell": e.cell, "item": e.item})
+	return "busy"
+
+
+## What the present aim takes: [item id, how many at hand, how many are needed], [] with nothing to count.
+func parts() -> Array:
+	var r := Crafting.get_recipe(way) if way != "" else {}
+	var stock = game.workshop.stock()
+	if r.is_empty():
+		return []
+	var out := []
+	for key: String in Crafting.takes(r):
+		var need := int(r.needs.get(key, r.get("any", {}).get(key.trim_prefix(Crafting.GROUP), 0)))
+		var have: int = Crafting.group_count(r, key.trim_prefix(Crafting.GROUP), stock) if key.begins_with(Crafting.GROUP) else stock.count(key)
+		out.append([_canon(Crafting.items_for(key)[0]), have, need])
+	return out
 
 
 ## Thing `id` made and set down by the camp.
@@ -338,6 +393,9 @@ func _dresses() -> bool:
 	if i < 0:
 		return false
 	var id: String = game.character.slots()[i][0]
+	if _opens_bag("bag", i):
+		_leave_alone("dress", 0)
+		return true
 	_leave_alone("wear " + id)
 	_tell("[pilot_dresses]", id)
 	game.net.request(Protocol.WEAR, [i])
