@@ -3864,6 +3864,15 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:raft", true]) == "boats"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
+	var kinds := {"tools:door": "parts", "tools:window": "parts", "tools:fence": "parts", "tools:wicket": "parts", "tools:stairs": "parts",
+		"tools:table": "decor", "tools:rug": "decor", "tools:scarecrow": "decor", "tools:chest": "things", "tools:cupboard": "things",
+		"tools:workbench": "things", "tools:wooden_bed": "things", "tools:bell": "things", "animals:fox_den": "lairs",
+		"animals:molehill": "lairs", "tools:sign": "signs", "tools:boundary_post": "land"}
+	for id: String in kinds:
+		_check(Minimap.kind_of_thing(id) == kinds[id], "%s is of the kind %s, not %s" % [id, kinds[id], Minimap.kind_of_thing(id)])
+	var at_first: Array = MapView.MapLayers.parse(Settings.DEFAULTS.map_hidden)
+	_check(at_first == ["lairs", "parts", "decor"] and ",".join(at_first) == Settings.DEFAULTS.map_hidden,
+		"at first the maps leave out what matters little: %s" % [at_first])
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
 	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")

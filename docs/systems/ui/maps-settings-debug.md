@@ -98,7 +98,10 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `map_layers`, down the right) opens `src/client/ui/map/map_layers.gd`, a small window with a switch for each kind (in two columns
   where the screen is too low for one, `fit_in`) of `MapLayers.KINDS`, what matters most first (teammates with their calls «Сюда», sacks of the player and the team, markers
   with the team's, own things with the compass's edge dots, places discovered, names of the land, deposits, treasure crosses, land claimed with its banners,
-  rafts and boats, signs, the trail, bells, graves — the crosses where players died, `map_grave` (2о item 6)). A kind switched off is drawn on neither map and its pins are not tapped
+  rafts and boats, signs, the trail, bells, graves — the crosses where players died, `map_grave` (2о item 6), beasts' lairs and nests, doors with windows, fences and stairs, furniture with the
+  small things of a yard; which kind a thing set down is, its item says: `Minimap.kind_of_thing`). The last three are off until the player switches
+  them on (the setting's default; settings saved before it get them added once, `map_hidden_default`), own things are then what a home is
+  found by: beds, fires, whatever stores, stations something is made at. A kind switched off is drawn on neither map and its pins are not tapped
   (`Minimap.shows`, `hidden_kinds`, `set_hidden`, `kind_of_mark`); the player and the north always show. Kept in the
   setting `map_hidden` (comma-separated, the same in every world, read by `Hud._build_map`); a new marker placed while
   the markers are off switches them on again. The same switches stand on the settings' tab «Interface» under the strip

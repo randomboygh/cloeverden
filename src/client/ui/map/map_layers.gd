@@ -9,7 +9,9 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 
 ## The kinds, in the window's order: [id, icon of UiStyle.ICONS, the switch's text].
-## things: the marks of things placed and, with a compass, the home's at the edge; signs: the signs' lines;
+## things: the marks of what a home is found by (beds, fires, chests, stations) and, with a compass, the home's at the
+## edge; parts: doors, windows, fences, stairs; decor: furniture and the small things; lairs: beasts' dens and nests
+## (Minimap.kind_of_thing); signs: the signs and their lines;
 ## sacks: the player's and the teammates' sacks; boats: rafts and boats left on the water; markers: the
 ## player's markers and those the team shows; places: the places discovered; names: the names given to mountains, lakes and islands; deposits: the ore, clay and salt seen (Deposits);
 ## trail: the way walked;
@@ -30,9 +32,12 @@ const KINDS := [
 	["trail", "map_trail", "[map_shows_trail]"],
 	["bells", "map_bell", "[map_shows_bells]"],
 	["graves", "map_grave", "[map_shows_graves]"],
+	["lairs", "nest", "[map_shows_lairs]"],
+	["parts", "fence", "[map_shows_parts]"],
+	["decor", "map_chair", "[map_shows_decor]"],
 ]
 ## The width of a switch's row.
-const ROW_W := 160
+const ROW_W := 200
 
 ## Tells the kinds now switched off, as `set_shown` was asked.
 signal changed(hidden: Array)
