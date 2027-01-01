@@ -12,7 +12,7 @@ extends RefCounted
 ## servers' worlds, the settings' files), `content/<path>` for one's own mods (ModFiles.extra_dir). A packing or a
 ## taking is an object of this script that does a few files a `step`, so the menu shows how
 ## far it is and the frame never stops long. Taking in: a world of here stays when it was saved
-## later than the file's (else the file's takes its folder whole), and so does a map of a server's world; the mods' and
+## later than the file's (else the player is asked, `replaces`, and the file's takes its folder whole), and so does a map of a server's world; the mods' and
 ## the settings' files of the zip take the place of those here, the settings last. The player's character on servers (the
 ## code and the device's key pair, PlayerCode) comes too: at once to a device whose player has been on no server yet; where
 ## another one plays the player is asked who goes on (`asks`, FileCharacter, then `settle`), and the list of servers with
@@ -200,8 +200,9 @@ static func listed(root: String, mods: String) -> Array:
 
 ## Starts taking the saves of the zip `zip` into `root` (user://) and one's own mods into
 ## folder `mods`; false (with `out.error`) when it is no zip of saves. Which worlds come in is
-## decided here (`_comes_in`; never one played now), and the folders of here they take the place of are cleared.
-func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
+## decided here (`_comes_in`; never one played now), and the folders of here they take the place of are cleared. With
+## `keep` no world of here gives its place, and the rest comes: what the player answered about `replaces`.
+func take(zip: String, root := "user://", mods := ModFiles.extra_dir, keep := false) -> bool:
 	_zip = zip
 	_root = root
 	_reader = ZIPReader.new()
@@ -240,7 +241,8 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 			var w := parts[1] + "/" + parts[2]
 			if not worlds.has(w):
 				var here := root.path_join(w)
-				worlds[w] = _comes_in(w, names, sizes, here) and not (parts[1] == WORLDS and WorldHold.taken(here))
+				worlds[w] = _comes_in(w, names, sizes, here) and not (parts[1] == WORLDS \
+					and (WorldHold.taken(here) or keep and WorldStore.has_world(here)))
 				if worlds[w]:
 					WorldStore.erase_dir(here)
 					if _saved(names, w):
@@ -262,6 +264,48 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_todo.append_array(summaries)
 	_todo.append_array(settings)
 	return true
+
+
+## The worlds of here that those of the zip `zip` would take the place of: {"seed", "here", "there": {"day", "saved"} each}.
+## Both may have been played since they were one world, which nothing in them tells, so the player is asked (FileWorlds)
+## before `take` clears any.
+func replaces(zip: String, root := "user://") -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	if kind_of(zip) != KIND:
+		return found
+	_reader = ZIPReader.new()
+	if _reader.open(zip) == OK:
+		var names := _reader.get_files()
+		var sizes := ModZip.sizes_at(zip)
+		for dir in DirAccess.get_directories_at(root.path_join(WORLDS)):
+			var w := WORLDS + "/" + dir
+			var here := root.path_join(w)
+			if not WorldStore.has_world(here) or not _saved(names, w) or not _comes_in(w, names, sizes, here) or WorldHold.taken(here):
+				continue
+			var mine: Dictionary = WorldStore.read_world(here).meta
+			found.append({"seed": int(mine.get("seed", 0)), "here": _when(mine), "there": _when(_world_in(w, names, sizes))})
+		_reader.close()
+	_reader = null
+	return found
+
+
+## The day of the world of world.json `meta` and when it was saved.
+static func _when(meta: Dictionary) -> Dictionary:
+	var sky: Variant = meta.get("sky")
+	var day: Variant = sky.get("day") if sky is Dictionary else null
+	return {"day": int(day) if day is float or day is int else 1, "saved": str(meta.get("saved", ""))}
+
+
+## The world.json of folder `w` of the zip of `names` (their `sizes`), or its backup; {} for none that says when it was saved.
+func _world_in(w: String, names: PackedStringArray, sizes: Dictionary) -> Dictionary:
+	for file: String in [WorldStore.WORLD, WorldStore.BACKUP]:
+		var name := "user/%s/%s" % [w, file]
+		var size := int(sizes.get(name, -1))
+		if name in names and size >= 0 and size <= FILE_MAX:
+			var d: Variant = JSON.parse_string(_reader.read_file(name).get_string_from_utf8())
+			if d is Dictionary and d.get("saved") is String:
+				return d
+	return {}
 
 
 ## What the zip `zip` says it is (`kind` of its MANIFEST), "" where it says nothing.
@@ -357,17 +401,15 @@ static func _is_copy(rel: String) -> bool:
 func _comes_in(w: String, names: PackedStringArray, sizes: Dictionary, here: String) -> bool:
 	if not DirAccess.dir_exists_absolute(here):
 		return true
-	var is_map := w.begins_with(MAPS)
-	var mine: Variant = WorldStore.read_json_at(here.path_join(MAP_SAVED)).get("saved", 0.0) if is_map \
-		else str(WorldStore.read_world(here).meta.get("saved", ""))
-	for file: String in [MAP_SAVED] if is_map else [WorldStore.WORLD, WorldStore.BACKUP]:
-		var name := "user/%s/%s" % [w, file]
-		var size := int(sizes.get(name, -1))
-		if name in names and size >= 0 and size <= FILE_MAX:
-			var d: Variant = JSON.parse_string(_reader.read_file(name).get_string_from_utf8())
-			if d is Dictionary and typeof(d.get("saved")) == typeof(mine):
-				return d.saved > mine
-	return false
+	if not w.begins_with(MAPS):
+		return str(_world_in(w, names, sizes).get("saved", "")) > str(WorldStore.read_world(here).meta.get("saved", ""))
+	var name := "user/%s/%s" % [w, MAP_SAVED]
+	var size := int(sizes.get(name, -1))
+	if not name in names or size < 0 or size > FILE_MAX:
+		return false
+	var mine: Variant = WorldStore.read_json_at(here.path_join(MAP_SAVED)).get("saved", 0.0)
+	var d: Variant = JSON.parse_string(_reader.read_file(name).get_string_from_utf8())
+	return d is Dictionary and typeof(d.get("saved")) == typeof(mine) and d.saved > mine
 
 
 ## Whether folder `w` (_comes_in) of the zip of `names` holds a saved world (its world.json or the
