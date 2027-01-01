@@ -33,6 +33,12 @@ static func party_at(e: Dictionary, slot: int) -> Dictionary:
 	return list[slot] if slot >= 0 and slot < list.size() else {}
 
 
+## The party of a board at place `slot` of `e`, {} for none and for one of cards (CardGames), which a table may hold there too.
+static func _board_party(e: Dictionary, slot: int) -> Dictionary:
+	var p := party_at(e, slot)
+	return p if p.get("game") in Party.GAMES else {}
+
+
 ## `who` sits down to the board at place `slot` of `e` and waits for a rival: `game` one of BoardParty.GAMES, `mins` of
 ## BoardParty.MINUTES, `side` 0, 1 or ANY_SIDE. Not while a party stands there.
 func begin(who, e: Dictionary, slot: int, game: String, mins: int, side: int, now: float) -> bool:
@@ -50,7 +56,7 @@ func begin(who, e: Dictionary, slot: int, game: String, mins: int, side: int, no
 
 ## `who` takes the empty seat of the party at place `slot` of `e`.
 func join(who, e: Dictionary, slot: int, now: float) -> bool:
-	var p := party_at(e, slot)
+	var p := _board_party(e, slot)
 	if not Party.waiting(p) or Party.side_of(p, who.id) >= 0:
 		return false
 	p = p.duplicate(true)
@@ -65,7 +71,7 @@ func join(who, e: Dictionary, slot: int, now: float) -> bool:
 
 ## `who` makes `move` as the move number `n` (from 0) of the party at place `slot` of `e`: theirs to make, and allowed.
 func move(who, e: Dictionary, slot: int, n: int, made: String, now: float) -> bool:
-	var p := party_at(e, slot)
+	var p := _board_party(e, slot)
 	var side := Party.side_of(p, who.id)
 	if side < 0 or not Party.going(p) or Party.turn(p) != side or Party.moves(p).size() != n:
 		return false
@@ -99,7 +105,7 @@ func move(who, e: Dictionary, slot: int, n: int, made: String, now: float) -> bo
 ## `who` says `what` (one of SAYS) at the board: gives up, offers a draw or takes the one offered, turns it down, or
 ## closes the party: one still waiting for a rival by the one who began it, any left alone for STALE days by anybody.
 func say(who, e: Dictionary, slot: int, what: String) -> bool:
-	var p := party_at(e, slot)
+	var p := _board_party(e, slot)
 	if p.is_empty() or p.end != "" or not what in SAYS:
 		return false
 	var side := Party.side_of(p, who.id)

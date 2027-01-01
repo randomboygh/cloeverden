@@ -81,7 +81,6 @@ extends RefCounted
 ## 61: a hedge trimmed (HEDGE_TRIM).
 ## 62: what the team needs (ERRAND_ASK, ERRAND_SAY, ERRAND_TICK, ERRAND_DROP, ERRANDS).
 const VERSION := 62
-const VERSION := 61
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
