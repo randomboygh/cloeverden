@@ -365,14 +365,6 @@ func _edit_place(p: Array, name: String, color: int) -> void:
 	changed.emit()
 
 
-## Forgets the name, the colour and the pin of `p`: what they were of is gone.
-func forget_place(p: Array) -> void:
-	var key := place_key(p)
-	var known := place_edits.erase(key)
-	if place_pins.erase(key) or known:
-		changed.emit()
-
-
 func is_hidden(p: Array) -> bool:
 	return hidden.has(place_key(p))
 

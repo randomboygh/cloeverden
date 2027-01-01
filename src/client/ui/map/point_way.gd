@@ -8,7 +8,6 @@ const Markers := preload("res://src/client/game/markers.gd")
 const PlaceMarks := preload("res://src/client/game/place_marks.gd")
 const PlaceNames := preload("res://src/client/game/place_names.gd")
 const Deposits := preload("res://src/client/game/deposits.gd")
-const MapSpots := preload("res://src/client/ui/map/map_spots.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Places := preload("res://src/shared/game/player/places.gd")
@@ -105,8 +104,6 @@ func title(i: int) -> String:
 	if Deposits.is_pin(p):
 		return Lang.t(Items.title(Deposits.item_of(p)))
 	var given: String = _of.place_name(p)
-	if MapSpots.is_pin(p) and given == "":
-		return Lang.t(Items.title(MapSpots.item_of(p)))
 	return given if given != "" else Lang.t(Places.title(p[0]))
 
 
@@ -118,8 +115,6 @@ func picture(i: int) -> Texture2D:
 		return PlaceNames.picture(_land(p))
 	if Deposits.is_pin(p):
 		return ItemIcons.of_item(Deposits.item_of(p))
-	if MapSpots.is_pin(p):
-		return ItemIcons.of_item(MapSpots.item_of(p))
 	return PlaceMarks.pin_image(Places.landmark(p[0]), _of.place_color(p))
 
 
@@ -143,8 +138,6 @@ func face(i: int) -> Texture2D:
 		return Markers.face_image(PlaceNames.drawing(_land(p)), ink)
 	if Deposits.is_pin(p):
 		return ItemIcons.of_item(Deposits.item_of(p))
-	if MapSpots.is_pin(p):
-		return ItemIcons.of_item(MapSpots.item_of(p))
 	return Markers.face_image(PlaceMarks.PICTURES.get(Places.landmark(p[0]), FLAG), PlaceMarks.FACE if _of.place_color(p) < 0 else ink)
 
 

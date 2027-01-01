@@ -159,14 +159,6 @@ func here() -> Dictionary:
 	return copy.claims.get(_in, {}) if _in > 0 else {}
 
 
-## The name player `by` has on a claim of theirs, "" for one with no land known.
-func name_of(by: int) -> String:
-	for claim: Dictionary in copy.claims.values():
-		if claim.by == by:
-			return claim.get("name", "")
-	return ""
-
-
 ## The colour of the land of claim `claim`'s owner (UiStyle.LAND_COLORS).
 func color(claim: Dictionary) -> Color:
 	return UiStyle.LAND_COLORS[clampi(copy.color_of(claim.get("by", 0)), 0, UiStyle.LAND_COLORS.size() - 1)]
