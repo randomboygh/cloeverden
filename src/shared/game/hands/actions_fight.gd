@@ -449,7 +449,7 @@ static func shot_power(item: Dictionary, share: float) -> int:
 ## A shot of the weapon in hand (a spear thrown, a stone from a sling, an arrow from a
 ## bow) toward `aim` (world units; the way `who` faces when not finite), drawn `share` of the whole (draw_share by
 ## default: as long as `who` drew it): it flies within the wedge of `spread` round that way (more often near its
-## middle) as far as `shot_reach`, and hits with `shot.power` the first animal or player one may hit whose body its
+## middle) as far as `shot_reach`, and hits with `shot_power` the first animal or player one may hit whose body its
 ## line passes (up a tree too), unless a solid cell stops it first (a crown's leaves do not, nor the trunk the
 ## animal sits on), or a straw target on the way takes it; what was shot lies where it ended up, to be picked up
 ## again. A shot of another kind (a fire arrow) is taken when the other hand holds it (Tools.shot_of). Nothing to

@@ -290,9 +290,9 @@ static func shoots(t: Dictionary) -> bool:
 	return t.get("range", 0) > 0
 
 
-## Whether item record `t` is thrown for fun (its `bursts`: a snowball): it breaks up where it hits and hurts no one.
+## Whether item record `t` is thrown for fun (its `shot.bursts`: a snowball): it breaks up where it hits and hurts no one.
 static func bursts(t: Dictionary) -> bool:
-	return t.get("bursts", "") != ""
+	return t.get("shot", {}).get("bursts", "") != ""
 
 
 ## The items weapon record `t` can shoot: its `ammo` and what stands for it (`stands_for`: a fire arrow for an arrow), or
