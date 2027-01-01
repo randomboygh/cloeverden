@@ -73,6 +73,8 @@ const SIGN_ZOOM := 3.0
 const ICON_ROW := 8
 ## The width of the lines said over the marker's window's buttons.
 const NOTE_WIDTH := 190.0
+## The widest line of what the window tells of the spot (a sign's words): as the line over it with far coordinates.
+const WORDS_WIDTH := 210.0
 ## Who sees a marker («Кому видно»), in the order of its tabs: the player, their team, everyone.
 enum { MINE, TEAM, ALL }
 
@@ -957,6 +959,7 @@ func _show_draft() -> void:
 	# With a name to mend beside it the title would take its room: the field says it.
 	if mend:
 		_sign_text.visible = false
+	_wrap_words()
 	_who.visible = marker and (_in_team() or _names() != null)
 	_who_tabs[TEAM].visible = _in_team()
 	_who_tabs[ALL].visible = _names() != null
@@ -978,6 +981,22 @@ func _show_draft() -> void:
 	var why := _why_not()
 	_say(why if why != "" else _about(land))
 	_show_acts(why)
+
+
+## What the window tells of the spot goes on to the next line where it is long (a sign may hold a whole sentence):
+## in one line it made the window wider than the map, and all of it was drawn small to fit. Its height is set by hand,
+## as a label wrapped anew knows its own only after it is laid out (Kit.fit_panel asks at once).
+func _wrap_words() -> void:
+	var wide := 0.0
+	for line in _sign_text.text.split("\n"):
+		wide = maxf(wide, ceilf(UiStyle.text_width(line)))
+	var wraps := wide > WORDS_WIDTH
+	_sign_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
+	var sides := _sign_text.get_theme_stylebox("normal").get_minimum_size().x
+	_sign_text.custom_minimum_size = Vector2(WORDS_WIDTH + sides, UiStyle.text_tall([_sign_text.text], WORDS_WIDTH)) if wraps else Vector2.ZERO
+	# No wider than that: stretched to the window's line over it, it would wrap in fewer lines than it has room for.
+	_sign_text.size_flags_horizontal = Control.SIZE_FILL if wraps else Control.SIZE_EXPAND_FILL
+	_pin.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END if wraps else Control.SIZE_FILL
 
 
 ## The buttons under the window: `why` is what keeps the draft from being applied.

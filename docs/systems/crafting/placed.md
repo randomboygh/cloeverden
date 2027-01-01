@@ -177,7 +177,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`Gathering.clock_reading`); its pendulum and its strokes: [time-weather.md](../time-weather.md).
 - Signs (decision 183, the bundle `tools/signs`: a sign, a pointer, a board for a wall) — things with
   `sign_lines`: the text in the record (`text`, lines through `\n`; `Placed.sign_text` cleans each like
-  `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a
+  `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken; one an older save cut gets its end back, `Lang.mended`), `write` and `turn_sign` (a
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
   as an ordinary thing. Whatever changes a thing where it stands (dyed, hung with a wreath, a thing set on it) goes
@@ -224,6 +224,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
+- **One set of tools** (user 2026-12-31): `src/client/ui/things/paint_tools.gd` (`PaintTools`) is the two rows of tools and
+  the look of the colours for every editor that draws on a grid: the painter (a book's cover, a mosaic), the model editor
+  (`VoxelEditor`), the chalk on a wall (`SketchDesk`). An editor leaves out a tool (`without`) or adds its own switch
+  (`extra`); a new one takes these rows, never its own. Colours are squares filled whole, the picked one ticked
+  (`ColorPick.paint`, `small`), a column a colour, its three shades from the top.
+- **A canvas in its place** (user 2026-12-31): the house in the painter's head shows a picture or a hung rug on a wall, a
+  rug on a floor, a banner before a house in place of the grid, with four walls and day | evening to choose from
+  (`src/client/ui/things/room_view.gd`, `RoomView`). The room is drawn by hand into an `Image` from the game's own voxel
+  models and materials, a voxel a pixel in the game's view: no 3D, no shader to build. It is drawn once (~30 ms on a PC);
+  only the canvas is laid over it anew. A mosaic and a book's cover have no room. Shot `paintings-window-room`.
 - Photos on canvases (backlog 2аг line 11, the user's picks 2026-12-29: larger canvases, a photo's own colours, a button of
   the photo mode, a canvas and a portion each of red, yellow and blue): any canvas with `photo_needs` (what it takes) takes
   a picture of the photo mode ([../ui/hud.md](../ui/hud.md)). Its text is a picture's whose list names, in place of dyes,

@@ -295,7 +295,11 @@ func _place() -> void:
 	_align_clock()
 	# The tab sits on the hotbar's frame at its right end, overlapping its outline; the
 	# build mode's palette counts the blocks itself.
-	_bag_meter.position = Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
+	var tab_at := Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
+	if tab_at.x != _bag_meter.position.x and minf(tab_at.x, _bag_meter.position.x) < 0.0:
+		# Drawn only where it is on the screen (_draw_bag_meter).
+		_bag_meter.queue_redraw()
+	_bag_meter.position = tab_at
 	_bag_meter.visible = mode_bar == null and not dueling
 	clock_panel.visible = not dueling
 
@@ -377,7 +381,7 @@ func cards_top(from: float, to: float) -> float:
 ## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (WayMarks).
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
-	for c: Control in [vitals, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
+	for c: Control in [vitals, pinned, pinned_errands, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
 			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button, dash_button]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)

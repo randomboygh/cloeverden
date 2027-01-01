@@ -1,8 +1,10 @@
 extends ScrollContainer
 ## The tab «Chores» of the inventory window (InventoryWindow; the user's picks 2026-12-30: 1А 2А 3А 4А 5А): what waits for
 ## the player at home (HomeChores), a line each: what wants care, what can be taken, what will be ready soon, those that
-## press most first. A tap on a line closes the window and puts a mark on the screen that leads there (ChoreWay). On a wide
-## screen what can be taken stands beside the rest (`set_side`). It asks the server anew every ASK_EVERY seconds while it
+## press most first. A tap on a line closes the window and puts a mark on the screen that leads there (ChoreWay). Over them
+## stands what the team needs, or the player alone (Errands): how much of each thing is gathered and left, errands in words,
+## and «Add»; a tap on such a line opens its window. On a wide screen the needs stand beside the rest, or what can be taken
+## while there are none (`set_side`). It asks the server anew every ASK_EVERY seconds while it
 ## shows. It scrolls when the screen is lower than it (InventoryWindow sets its height), its rows inset as the settings'.
 ## `game` is the Main node.
 
@@ -16,6 +18,9 @@ const HomeChores := preload("res://src/client/game/home_chores.gd")
 const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const TeamPage := preload("res://src/client/ui/people/team_page.gd")
+const Errands := preload("res://src/client/game/errands.gd")
+const ErrandBar := preload("res://src/client/ui/people/errand_bar.gd")
+const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 
 const ASK_EVERY := 5.0
 const ROW_H := 34
@@ -23,6 +28,9 @@ const ROW_H := 34
 const PICTURE := Vector2(26, 24)
 const SMALL := 13
 const BAR := Vector2(56, 8)
+## The least room of how much of a need is gathered and of what is left, so the bars before them stand on one line.
+const GATHERED := 48
+const LEFT := 54
 ## The least room of how far it is, so the needs before it stand on one line.
 const FAR := 72
 ## The least room of the time left, so the bars before it stand on one line.
@@ -51,6 +59,9 @@ var _wait := 0.0
 ## What is shown, to build it again only when that changes.
 var _shown := ""
 var _rows: Array[Button] = []
+## The rows of the needs, as Errands.lines, and the button that adds one.
+var needs: Array[Button] = []
+var add_button: Button
 
 
 func _init(g) -> void:
@@ -64,6 +75,7 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	game.home_chores.changed.connect(refresh)
+	game.errands.changed.connect(refresh)
 
 
 ## The height the page would take whole.
@@ -98,16 +110,14 @@ func refresh() -> void:
 	if chores.came:
 		chores.saw()
 	var said: Array = chores.lines.map(func(l: Dictionary) -> Array: return [l.part, l.of, l.id, l.n, words(l), far(l)] + ([l.get("name"), l.get("look")]))
-	var key := str([said, chores.came, _side, Lang.code])
-	if key == _shown or _rows.any(func(b: Button) -> bool: return b.is_pressed()):
+	var errands = game.errands
+	var key := str([said, chores.came, _side, Lang.code, errands.lines, errands.lines.map(errands.carried), errands.team()])
+	if key == _shown or (_rows + needs).any(func(b: Button) -> bool: return b.is_pressed()):
 		return
 	_shown = key
 	_rows.clear()
 	Kit.clear(_box)
-	if chores.lines.is_empty():
-		_box.add_child(Kit.note("[chores_none]") if chores.came else Kit.throbber())
-	else:
-		_fill(chores.lines)
+	_fill(chores.lines)
 	if on_layout.is_valid():
 		on_layout.call_deferred()
 
@@ -121,7 +131,9 @@ func _fill(lines: Array) -> void:
 		_line(parts[l.part], l)
 	var left: Control = _box
 	var right: Control = _box
-	if _side and parts.has("take") and parts.size() > 1:
+	var asked: Array = game.errands.lines
+	var many := not asked.is_empty()
+	if _side:
 		var sides := Kit.row(Kit.COLUMN_GAP)
 		_box.add_child(sides)
 		left = Kit.column(8)
@@ -131,16 +143,57 @@ func _fill(lines: Array) -> void:
 			c.custom_minimum_size.x = 1
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sides.add_child(c)
+	_needs(left)
+	if lines.is_empty():
+		right.add_child(Kit.note("[chores_none]") if game.home_chores.came else Kit.throbber())
 	for part: String in HEADS:
 		if parts.has(part):
-			(right if part == "take" else left).add_child(parts[part])
+			(right if many or part == "take" else left).add_child(parts[part])
 
 
-func _line(box: Control, l: Dictionary) -> void:
-	var b := Kit.button("", _lead.bind(l), 0, ROW_H)
+## What the team needs, or the player alone, and the button that adds to it.
+func _needs(box: Control) -> void:
+	var part := Kit.column()
+	box.add_child(part)
+	var errands = game.errands
+	part.add_child(Kit.section("team" if errands.team() else "log", "", "[errands_team]" if errands.team() else "[errands_own]"))
+	needs.clear()
+	for l: Dictionary in errands.lines:
+		var pic := ItemIcons.of_item(l.item) if l.item != "" else UiStyle.icon("tick" if l.done else "pencil")
+		var row := _row(part, pic, Lang.t(HomeChores.Items.title(l.item)) if l.item != "" else l.text,
+			game.hud.open_errand.bind(l.id), UiStyle.MUTED if l.done and l.item == "" else UiStyle.INK)
+		needs.append(row.get_parent())
+		if l.item != "":
+			var bar := ErrandBar.new(BAR)
+			bar.show_line(l, errands.carried(l))
+			row.add_child(bar)
+			_end(row, "%d/%d" % [l.need if l.done else l.have, l.need], UiStyle.MUTED, GATHERED)
+			_end(row, "[errand_done]" if l.done else Lang.f("[errand_left]", [Errands.left(l)]), UiStyle.GOOD if l.done else UiStyle.ACCENT, LEFT)
+		elif l.done:
+			_end(row, "[errand_ticked]", UiStyle.GOOD, 0)
+		elif errands.team():
+			var by := _end(row, l.asks[0][1], UiStyle.MUTED, 0)
+			by.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	add_button = Kit.button("[errand_add]", game.hud.open_errand_ask)
+	add_button.icon = UiStyle.icon("plus")
+	NewsMarks.watch(add_button, "home/errands")
+	part.add_child(add_button)
+
+
+## Words at the end of row `row`, at least `wide` across.
+func _end(row: Control, text: String, ink: Color, wide: float) -> Label:
+	var l := UiStyle.label(text, ink)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.custom_minimum_size.x = wide
+	row.add_child(l)
+	return l
+
+
+## A line of the page in `box`: its picture and its name on a button that does `action`; the row its other parts go into.
+func _row(box: Control, texture: Texture2D, title: String, action: Callable, ink := UiStyle.INK) -> HBoxContainer:
+	var b := Kit.button("", action, 0, ROW_H)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(b)
-	_rows.append(b)
 	var row := Kit.row(6)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 5
@@ -149,22 +202,28 @@ func _line(box: Control, l: Dictionary) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	var pic := TextureRect.new()
-	pic.texture = picture(l)
+	pic.texture = texture
 	pic.custom_minimum_size = PICTURE
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	var small: bool = pic.texture != null and maxi(pic.texture.get_width(), pic.texture.get_height()) <= SMALL
+	var small: bool = texture != null and maxi(texture.get_width(), texture.get_height()) <= SMALL
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if small else TextureRect.STRETCH_KEEP_CENTERED
 	pic.clip_contents = true
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(pic)
-	var name_label := UiStyle.label(Lang.t(HomeChores.title(l)) + (" ×%d" % l.n if l.n > 1 or l.of != "beast" and l.get("need") != "out" else ""))
+	var name_label := UiStyle.label(title, ink)
 	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
+	return row
+
+
+func _line(box: Control, l: Dictionary) -> void:
+	var row := _row(box, picture(l), Lang.t(HomeChores.title(l)) + (" ×%d" % l.n if l.n > 1 or l.of != "beast" and l.get("need") != "out" else ""), _lead.bind(l))
+	_rows.append(row.get_parent())
 	if l.part == "soon":
 		var bar := Control.new()
 		bar.custom_minimum_size = BAR

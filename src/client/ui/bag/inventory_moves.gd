@@ -165,6 +165,18 @@ func tap_slot(i: int, chest := -1) -> void:
 	refresh()
 
 
+## Chooses slot `i` of the character's bag as a tap does (the autopilot points at what it takes, PilotShow); false when it is chosen.
+func point_at(i: int) -> bool:
+	var inv = game.character.inventory
+	if taken_from == inv and _at == i or i < 0 or i >= inv.slots.size() or inv.slots[i] == null:
+		return false
+	let_go()
+	taken_from = inv
+	_at = i
+	refresh()
+	return true
+
+
 ## Every cell of the list: the bag's, then each chest's.
 func _all_cells() -> Array:
 	var all := slots.duplicate()

@@ -74,6 +74,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   quiver worn before (`_fill_quiver`, `pour_over`); taken off, it keeps its own in itself, as a bag does. At death it stays on the
   character and the arrows go into the sack. Requests name it `"quiver"` (`BAG_PUT`), the save keeps it in `quiver`, and
   `gear_shown` adds `shots` to `gear` while there are arrows in it, so others see their feathers.
+- A client's copy of the bag (`Inventory.copied`) is filled anew at each change of the server's: stacks that came through
+  `_read` as they were are remembered (`_whole`), so only new ones are looked over. What asks the weight often asks
+  `carried` (summed once a change), not `weight`. The HUD's tab of the bag draws only its divisions on the screen.
 - `src/shared/game/player/outfits.gd` — the outfits (`Outfits`, decision 439): up to `MOST` 6 sets of clothes the character
   remembers (`Character.outfits`, saved and told with its state), each `{"name", "pic", "gear": {slot: [id, dye]}}`; a name of
   "" is said by the picture, in the reader's language. An outfit is of every slot of the body, the quiver's too, but never of the
@@ -102,7 +105,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   request `lie_in` (`Character.lie_in`: fall asleep and lie on it, `Placed.lying_spot`, to the client —
   `TELEPORT`; one who does not want to sleep, `Vitals.sleepy`, is told so; a bed that is furniture, the
   wooden bed, is a bed before a part of the house, `Gathering.gather`); in
-  the bag it does not work. On screen the sleeper lies on their side with closed eyes (the sheet's frame
+  the bag it does not work. A bed with posts (the canopy bed) is solid only up to its mattress (`PlacedStore._mattress`)
+  and asks for the room of its whole height where it is set down (`highs`). On screen the sleeper lies on their side with closed eyes (the sheet's frame
   `sleep`, `Figure._lay_down`: its own column, drawn standing with the eyes shut and the legs pressed
   together, turned on its side; in a bed it lies along it, its head to the bed's head, `Placed.head_of`, a row
   of the column for each way: on its side head west or east, upright head north, upside down head south;

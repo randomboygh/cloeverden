@@ -84,6 +84,9 @@ static var seats := {}
 ## of its square as seat_spots gives them. A seat's boxes are as high as its seat
 ## (_seat_boxes): the body sits on their top.
 static var sit_spots := {}
+## How many cells high a kind is that stands higher than its boxes say (a bed's posts, _mattress): kind -> cells. Setting
+## it down asks for that much room (PlacedSpots._shape_of).
+static var highs := {}
 ## The index of the things and lights set down, kept as they come and go (put, put_light,
 ## _forget; anew in read_footprints), so the rules that ask what stands at a cell or near a
 ## point look only there and not over every thing of the world each tick (GAME-2): the
@@ -214,7 +217,7 @@ static func read_shapes(us := 0) -> bool:
 		return true
 	if _reading.is_empty() or not is_same(_reading.items, Items.BY_ID):
 		_reading = {"items": Items.BY_ID, "next": 0, "footprints": {}, "turned": {}, "opened": {}, "sizes": {},
-			"middles": {}, "seats": {}, "spots": {}}
+			"middles": {}, "seats": {}, "spots": {}, "highs": {}}
 	var from := Time.get_ticks_usec()
 	while _reading.next < Items.IDS.size():
 		_read_shape(Items.IDS[_reading.next], _reading)
@@ -225,6 +228,7 @@ static func read_shapes(us := 0) -> bool:
 	middles = _reading.middles
 	seats = _reading.seats
 	sit_spots = _reading.spots
+	highs = _reading.highs
 	widest = 2
 	for n: int in sizes.values():
 		widest = maxi(widest, n)
@@ -232,6 +236,23 @@ static func read_shapes(us := 0) -> bool:
 	_shapes_of = Items.BY_ID
 	_reading = {}
 	return true
+
+
+## The voxels of a bed a body lies on: a bed higher than a cell (posts with a cloth between them) only up to its mattress,
+## the highest layer at least half as wide as its widest. Its boxes as high as the posts laid the sleeper on top of the
+## cloth, their head in the ceiling.
+static func _mattress(voxels: Array[Vector3i]) -> Array[Vector3i]:
+	var layers := {}
+	for v in voxels:
+		layers[v.y] = layers.get(v.y, 0) + 1
+	if layers.is_empty() or layers.keys().max() < 8:
+		return voxels
+	var most: int = layers.values().max()
+	var top := 0
+	for y: int in layers:
+		if layers[y] * 2 >= most:
+			top = maxi(top, y)
+	return voxels.filter(func(v: Vector3i) -> bool: return v.y <= top)
 
 
 ## The shapes of the kind item `id` stands as go into `to` (read_shapes), unless an item before it brought them.
@@ -309,6 +330,11 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 			if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
 				walls.append(v)
 		voxels = walls
+	elif rec.get("bedding", 1.0) > 1.0:
+		var whole := voxels
+		voxels = _mattress(whole)
+		if voxels.size() < whole.size():
+			to.highs[kind] = ceili((whole.map(func(v: Vector3i) -> int: return v.y).max() + 1) / 8.0)
 	to.sizes[kind] = n
 	var all := []
 	var spots := []
@@ -377,10 +403,31 @@ func _rejoin_around(cell: Vector3i) -> void:
 		joined.emit(n)
 
 
+## The fence, the wicket or the gate that fills `cell`, {} for none.
+func fence_at(cell: Vector3i) -> Dictionary:
+	return _fences.get(cell, {})
+
+
+## The day the hedges were last made as solid as they have grown (grow_hedges).
+var _hedge_day := -1
+
+
+## A day has gone by (WorldCells.build_day): the hedges that are growing stand higher (Hedges.high).
+func grow_hedges() -> void:
+	if world == null or world.build_day == _hedge_day:
+		return
+	for e: Dictionary in _fences.values():
+		if Hedges.is_hedge(e):
+			world.blockers[e.cell] = boxes_of(e)[0]
+	_hedge_day = world.build_day
+
+
 ## The boxes of thing `e` in each cell of its square (see footprints), by its turn, a
 ## door's by whether it is open.
 func boxes_of(e: Dictionary) -> Array:
 	var kind: String = Items.get_item(e.item).prop
+	if e.has("join") and Hedges.is_hedge(e):
+		return [Hedges.boxes(e, e.join, world.build_day)]
 	if e.has("join"):
 		return [fence_boxes(e.join)]
 	if e.get("open", false) and opened_boxes.has(kind):
@@ -564,7 +611,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if range(e.get("top", []).size()).any(func(slot: int) -> bool: return is_music_box(e, slot)):
 		e.tunes = _tune_list(more.get("tunes", []), e)
 	if rec.get("sign_lines", 0) > 0 or Carvings.is_carved(item) or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
-			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or rec.get("tub", false) or not Specimens.sizes(item).is_empty():
+			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or rec.get("tub", false) or Hedges.bush_of(item) != "" or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":

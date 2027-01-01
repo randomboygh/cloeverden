@@ -31,6 +31,7 @@ const Dishes := preload("res://src/shared/content/dishes.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Terrain := preload("res://src/shared/content/terrain.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 
 ## Mods of older saves and settings that live on as bundles of another mod (the old sounds
@@ -87,6 +88,8 @@ static func activate(bundles: Array) -> PackedStringArray:
 		return _problems()
 	Content.BUNDLES = bundles.duplicate()
 	Content.load_all()
+	if not Content.unmade.is_empty():
+		Journal.info("mods", "%d recipes left out, this world lacks what they need: %s" % [Content.unmade.size(), ", ".join(Content.unmade.keys())])
 	_refresh_registries()
 	return _problems()
 
@@ -164,9 +167,10 @@ static func closure(bundle: String, all: Array = []) -> Array:
 	return Content.closure(bundle, all)
 
 
-## Which of `on` load and which are left out and why (see Content.resolve).
-static func resolve(on: Array) -> Dictionary:
-	return Content.resolve(on)
+## Which of `on` load and which are left out and why; `owned` are the bundles of a saved
+## world, which a recipe alone does not leave out (see Content.resolve).
+static func resolve(on: Array, owned: Array = []) -> Dictionary:
+	return Content.resolve(on, owned)
 
 
 ## Why `bundle` is left out of a set, out of `dropped` of `resolve`: what it needs, then
@@ -224,7 +228,7 @@ static func of_world(meta: Dictionary) -> Array:
 		return theirs.has(mod_of(b)) and not b in bundles and not b in known and additive(b))
 	if new.is_empty():
 		return bundles
-	var kept: Array = resolve(bundles + new).order
+	var kept: Array = resolve(bundles + new, bundles).order
 	return expand(bundles + new.filter(func(b: String) -> bool: return b in kept))
 
 

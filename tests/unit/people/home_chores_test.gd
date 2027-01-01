@@ -170,6 +170,19 @@ func _test_stations() -> void:
 	_check(_of(lines, "care", "animals:smokehouse").get("need") == "out" and _of(lines, "soon", "animals:smoked_meat").is_empty(), "a fire gone out under its work wants care")
 	smoke.lit = true
 	_check(not _of(_asked(a), "soon", "animals:smoked_meat").is_empty(), "lit again it goes on")
+	var barrel: Dictionary = _s.placed.put("plants:fermenting_barrel", Vector3i(26, 1, 26), {"by": 1})
+	var brews := []
+	for r: Dictionary in Crafting.PUTS:
+		if r.at == barrel.item and brews.is_empty() and r.shows != r.makes and Items.ferments_at(barrel.items.brews, r.shows) > 0.0 \
+				and Items.ferments_at(barrel.items.brews, r.makes) > 0.0 and not Crafting.put_there(barrel.item, r.shows):
+			brews = [r.makes, r.shows]
+	_check(brews.size() == 2, "something the barrel makes goes on there into another")
+	barrel.items.add(brews[0], 2)
+	lines = _asked(a)
+	_check(_of(lines, "soon", brews[1]).get("n") == 2 and _of(lines, "take", brews[0]).is_empty(), "what is put into a barrel ferments: %s" % [lines])
+	barrel.items.slots.fill(null)
+	barrel.items.add(brews[1], 2)
+	_check(_of(_asked(a), "take", brews[1]).get("n") == 2, "what came of it is ready, though it goes on into another: %s" % [brews])
 	_check(_asked(a).all(ClientChores._fits), "the client takes them all")
 
 

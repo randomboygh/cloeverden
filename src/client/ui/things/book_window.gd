@@ -16,6 +16,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## there takes others' parts away (not the author's).
 ## `game` is the Main node; it stands in Hud.sign_window, or over the bookcase's list (its `closed` tells it).
 
+const TextBox := preload("res://src/client/ui/kit/text_box.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -247,7 +248,7 @@ func _text_page() -> Control:
 		page.add_child(Kit.caption("[book_your_text]"))
 	else:
 		others.free()
-	_body = TextEdit.new()
+	_body = TextBox.new(Books.BODY_MOST)
 	_body.text = own
 	_body.placeholder_text = Lang.t("[book_add_hint]" if _others != null else "[book_body_hint]")
 	_body.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY

@@ -34,12 +34,13 @@ Part of [Mods, bundles and registries (code)](../content.md). The set of bundles
   (the reference fields, and the fields of records inside `entries` like `camp.item`), `Content.named(r,
   key)`, `Content.canon(kind, id)` (an old id from `was` — into the present one), `Content.origin(kind, id)`
   (who defined, replaced, patched), `Content.asset(rec, "sprites/x.png")` (the bundle, then the mod's
-  `common/`), `Content.problems`, `Content.warnings` (names against the rules), `Content.loaded`,
-  `Content.dropped[b]` (why it dropped), `Content.read_ms` / `load_ms` (how long the last reading of
+  `common/`), `Content.problems`, `ContentNames.warnings()` (names against the rules, `content_names.gd`: the validator and the reports only), `Content.loaded`,
+  `Content.dropped[b]` (why it dropped), `Content.unmade` (the recipes left out alone, recipe → the bundle it lacks), `Content.read_ms` / `load_ms` (how long the last reading of
   `content/` and the last loading of a set took: the line «Loading» in «Data for the test»).
 - `Content.all_bundles()`, `available()`, `bundles_of(mod)` (from the scan of `content/`, not from disk: a new
-  folder is seen by `refresh`), `mod_of(b)`, `deps(b)`, `closure(b)`, `resolve(set)` (Kahn's order: of the
-  ready ones the one standing earlier in the scan goes first). `Content.generation` grows with each loading;
+  folder is seen by `refresh`), `mod_of(b)`, `deps(b)`, `closure(b)`, `resolve(set, owned)` (Kahn's order: of the
+  ready ones the one standing earlier in the scan goes first; a bundle of `owned`, a saved world's own, is not dropped for
+  what its recipes lack; the load itself takes the whole set so). `Content.generation` grows with each loading;
   `Mods.activate` rebuilds the registries if they were built from another loading (after a direct
   `Content.refresh`).
 - `Mods.activate(bundles)` — make a world's set the current one and rebuild the registries; `Mods.rescan()` —

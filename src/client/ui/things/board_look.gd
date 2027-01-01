@@ -3,13 +3,15 @@ extends Control
 ## drawn by tools/art/board/board_pieces.py), the last move, and the moving of a piece: a tap on one of the player's own
 ## lights the squares it may go to, a tap there, or letting go of it there, makes the move (`made`). In draughts a taking
 ## of several is gone over square by square, or at once to its end where only one way leads there; those that must take
-## are framed. A pawn on its last row asks what it becomes on the board itself. The rules are the shared ones
+## are framed. Pieces go to their squares before one's eyes, and one may be dragged (BoardMoves). A pawn on its last row
+## asks what it becomes on the board itself. The rules are the shared ones
 ## (ChessRules, DraughtsRules); the server asks them again.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Chess := preload("res://src/shared/game/people/chess_rules.gd")
 const Party := preload("res://src/shared/game/people/board_party.gd")
 
+const Moves := preload("res://src/client/ui/things/board_moves.gd")
 const PIECES := preload("res://assets/ui/board_pieces.png")
 ## A piece in the picture and how much larger it is drawn; the signs of the moves' line under the pieces.
 const PIECE := Vector2(17, 21)
@@ -49,10 +51,21 @@ var _path: Array[int] = []
 ## The promotions to pick one of.
 var _becomes: Array[String] = []
 var _pressed_at := -1
+## The move that led to the position shown, and how many of its squares the player's piece has gone over already.
+var _by := ""
+var _gone_over := 0
+## Where the finger let go of the piece just moved, Vector2.INF when it was not dragged.
+var _let_go := Vector2.INF
+var moves: Moves
+## The board was shown before: a game found lost has its king lying already.
+var _seen := false
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	moves = Moves.new(self)
+	moves.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(moves)
 	set_side(MOST)
 
 
@@ -64,14 +77,53 @@ func set_side(to: int) -> void:
 
 ## Shows position `s` of game `of`, reached by move `last` ("" none); `may` the player moves in it.
 func show_position(of: String, s: Dictionary, last: String, may: bool, seen_from_dark: bool) -> void:
+	_go_to(of, s, last, seen_from_dark)
 	game = of
 	_s = s
+	_by = last
 	_last = squares_of(last)
 	turned = seen_from_dark
 	_legal.assign(Party.rules(of).legal(s) if may else [])
 	_path.clear()
 	_becomes.clear()
 	queue_redraw()
+
+
+## Sets the pieces going from the position shown to `s`, one move on by `last` or one back; anything else is shown at once.
+func _go_to(of: String, s: Dictionary, last: String, seen_from_dark: bool) -> void:
+	var was := _s
+	if not was.is_empty() and was.b == s.b and game == of and turned == seen_from_dark:
+		return
+	moves.fall(-1)
+	moves.hold(-1)
+	moves.finish()
+	if was.is_empty() or game != of or turned != seen_from_dark or not (is_inside_tree() or moves.always):
+		return
+	var r = Party.rules(of)
+	if last != "" and r.after(was, last).b == s.b:
+		moves.go(was, s, last, false, _gone_over, _let_go)
+	elif _by != "" and r.after(s, _by).b == was.b:
+		moves.go(was, s, _by, true)
+	_gone_over = 0
+	_let_go = Vector2.INF
+
+
+## The king of side `side` falls, the game lost (-1: none has); chess alone.
+func fall(side_: int) -> void:
+	moves.fall(_s.b.find(Chess.KING + side_ * Chess.DARK) if side_ >= 0 and game == "chess" and not _s.is_empty() else -1, not moves.is_processing() and not _seen)
+	_seen = true
+
+
+## The piece on square `s` now, where the one being moved stands for the moment.
+func piece_on(s: int) -> int:
+	if _path.size() > 1:
+		return _s.b[_path[0]] if s == _path[-1] else (0 if s == _path[0] else _s.b[s])
+	return _s.b[s]
+
+
+## The corner of the picture of a piece that stands on square `s`.
+func stands_at(s: int) -> Vector2:
+	return _corner(s) + Vector2(floorf((side - PIECE.x * TIMES) / 2.0), side - 4 - PIECE.y * TIMES)
 
 
 ## The squares move `move` goes over.
@@ -143,10 +195,13 @@ func touch(s: int) -> bool:
 	if next.size() > 1 and next[0].length() % 2 == 1:
 		_becomes.assign(next)
 	elif next.size() == 1:
+		_gone_over = _path.size() - 1
 		_path.clear()
 		made.emit(next[0])
+		_gone_over = 0
 	else:
 		_path.append(s)
+		moves.step(_path[-2], s, _let_go)
 	return true
 
 
@@ -175,6 +230,12 @@ func _corner(s: int) -> Vector2:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and _pressed_at >= 0 and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		# A piece picked follows the finger once it leaves its square.
+		if not _path.is_empty() and _path[-1] == _pressed_at and (moves.holds() or _square_at(event.position) != _pressed_at):
+			moves.hold(_pressed_at, event.position)
+			accept_event()
+		return
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var s := _square_at(event.position)
@@ -184,7 +245,12 @@ func _gui_input(event: InputEvent) -> void:
 	else:
 		# Dragged: let go of over a square it may go to.
 		if s != _pressed_at and _becomes.is_empty() and _targets().has(s):
+			_let_go = moves.held_at() if moves.holds() else Vector2.INF
+			moves.hold(-1)
 			touch(s)
+			_let_go = Vector2.INF
+		elif moves.holds():
+			moves.drop(_pressed_at)
 		_pressed_at = -1
 	accept_event()
 
@@ -199,16 +265,13 @@ func _draw() -> void:
 		return
 	for s in 64:
 		_draw_square(s)
-	var on: PackedByteArray = _s.b
 	var targets := _targets()
 	# From the far row to the near one: a tall piece stands over the square behind it.
 	for k in 64:
 		var s := 63 - k if turned else k
-		var p := on[s]
-		if _path.size() > 1:
-			p = on[_path[0]] if s == _path[-1] else (0 if s == _path[0] else p)
-		if p != 0:
-			piece(self, game, p, _corner(s) + Vector2(floorf((side - PIECE.x * TIMES) / 2.0), side - 4 - PIECE.y * TIMES), true)
+		var p := piece_on(s)
+		if p != 0 and not moves.hides(s):
+			piece(self, game, p, stands_at(s), true)
 		if targets.has(s):
 			var at := _corner(s)
 			if p == 0:
@@ -271,7 +334,7 @@ func _draw_picks() -> void:
 
 
 ## Draws piece `p` of game `of` on `c` with its corner at `at`, `times` as large as its picture; with the shade under it.
-static func piece(c: CanvasItem, of: String, p: int, at: Vector2, shade: bool, times := TIMES) -> void:
+static func piece(c: CanvasItem, of: String, p: int, at: Vector2, shade: bool, times := TIMES, tint := Color.WHITE) -> void:
 	if shade:
 		c.draw_rect(Rect2(at + Vector2(3, PIECE.y - 2) * times, Vector2(13, 2) * times), Color(0, 0, 0, 0.22))
-	c.draw_texture_rect_region(PIECES, Rect2(at, PIECE * times), region_of(of, p))
+	c.draw_texture_rect_region(PIECES, Rect2(at, PIECE * times), region_of(of, p), tint)

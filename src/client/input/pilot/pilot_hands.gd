@@ -1,19 +1,22 @@
 extends "res://src/client/input/pilot/pilot_look.gd"
-## The third part of the autopilot: the work itself. A job (PilotBase._job) is brought to its end a frame at a time (_run):
+## The fourth part of the autopilot: the work itself. A job (PilotBase._job) is brought to its end a frame at a time (_run):
 ## the body comes up to the thing, takes the tool for it and works as long as something comes of it.
 
 
 ## How near its middle the hands work a thing, cells: a trunk, a bush, a plant, the ground, a thing set down; a beast, world
-## units (less than a fist reaches, Tools.blow_reach).
-const BY_TRUNK := 2.4
+## units (less than a fist reaches, Tools.blow_reach). (The walk comes a little nearer than asked, TapWalk.NEAR: to the cells two off a
+## trunk, whose own stand too close to a thick one.)
+const BY_TRUNK := 3.0
 const BY_BUSH := 2.6
 const BY_PLANT := 2.4
 const BY_GROUND := 3.0
 const BY_THING := 4.0
-const BY_DROP := 1.1
+const BY_DROP := 2.2
 const BY_BEAST := 1.0
 ## Blows that change nothing before a thing is left alone.
 const VAIN := 4
+## Places in a row that do not take a thing before it is kept in the bag for a while.
+const NO_PUTS := 5
 ## The longest a beast is run after, seconds; a thing made is waited for so long.
 const HUNT_MOST := 26.0
 const MAKE_MOST := 150.0
@@ -27,6 +30,7 @@ const RIM := 5
 ## Blows in a row that came to nothing, and the count of works before the last (Controls.works).
 var _vain := 0
 var _works_were := 0
+var _no_put := 0
 ## Till when what lies about here is picked up (Time.get_ticks_msec).
 var _litter_until := 0
 ## The runs of work a request asked for: the reply, null till it comes.
@@ -47,6 +51,8 @@ func _take_up(job: Dictionary) -> void:
 		"cook": "[pilot_waits_for]", "fire": "[pilot_fire]", "leg": "[pilot_explores]", "stroll": "[pilot_strolls]", "station": "[pilot_goes]",
 		"stow": "[pilot_stows]", "climb": "[pilot_climbs]", "drink": "[pilot_drinks]", "home": "[pilot_home]", "build": "[pilot_builds]", "sack": "[pilot_sack]"}
 	_tell(say.get(job.what, ""), job.get("item", ""))
+	if job.what != "craft":
+		_shuts_bag(job.what != "stow")
 	if job.what != "leg":
 		_legs = 0
 	Journal.info("game", "autopilot: %s %s at %s" % [job.what, job.get("item", ""), job.get("cell", "")], true)
@@ -240,6 +246,55 @@ func _climb_up() -> void:
 	_climbed_until = Time.get_ticks_msec() + 30000
 
 
+## Where the way out of a pit goes on from cell `at`: [the side cell to stand in next (rank 0) or the one to cut, its rank],
+## y -1 for none. A step a cell high not tried yet comes first, then a wall, then a step the body did not get up (the slopes
+## round it made it too steep): dug away, the pit is wider by it. Of a wall higher than the hands reach a niche is cut, and
+## from there its roof. `tried`: cell -> blows given to it, [cell] -> a walk to it has been begun.
+func _way_up(at: Vector3i, tried: Dictionary) -> Array:
+	var w = game.world
+	var best := [Vector3i(0, -1, 0), 100]
+	var roof: int = w.surface_y(at.x, at.z) - 1
+	if roof > at.y + 1:
+		var over := at + Vector3i(0, 2, 0)
+		return [over, 1] if _cuts(over, tried) else best
+	for s in WorkSearch.SIDES:
+		var col := Vector2i(at.x + s.x, at.z + s.z)
+		if s.y != 0 or _trees().has(col) or not Mat.is_solid(w.get_cell(col.x, at.y, col.y)):
+			continue
+		var step := Vector3i(col.x, at.y + 1, col.y)
+		var c := Vector3i(col.x, w.surface_y(col.x, col.y) - 1, col.y)
+		var rank: int = c.y - at.y + 1
+		if c.y - at.y >= HANDS_REACH:
+			c.y = at.y + 2 if Mat.is_solid(w.get_cell(col.x, at.y + 2, col.y)) else at.y + 1 if Mat.is_solid(w.get_cell(col.x, at.y + 1, col.y)) else at.y
+		if c.y == at.y:
+			rank = 50 if tried.has([step]) else 0
+			c = step if rank == 0 else c
+		if rank < best[1] and (rank == 0 or _cuts(c, tried)):
+			best = [c, rank]
+	return best
+
+
+## Whether the hands cut ground cell `c`, not struck in vain too often.
+func _cuts(c: Vector3i, tried: Dictionary) -> bool:
+	return tried.get(c, 0) < CUTS and game.world.is_natural(c.x, c.y, c.z) and _digger(game.world.get_cell(c.x, c.y, c.z)) != "-"
+
+
+## The cell of a wide pit's floor nearest `at` with a side to go up or to cut; one at random near by with none.
+func _wall_foot(at: Vector3i, tried: Dictionary) -> Vector3i:
+	for ring in range(1, PIT_WIDE + 1):
+		for i in 8 * ring:
+			var col := Vector2i(at.x, at.z) + WorkField.ring_col(ring, i)
+			var c := Vector3i(col.x, game.world.surface_y(col.x, col.y), col.y)
+			if absi(c.y - at.y) <= 1 and not tried.has([c]) and _way_up(c, tried)[0].y >= 0:
+				return c
+	return at + Vector3i(_rng.randi_range(-2, 2), 0, _rng.randi_range(-2, 2))
+
+
+## How many cells off a wall to cut is looked for on a wide pit's floor.
+const PIT_WIDE := 5
+## How many cells over the feet a wall is cut out of a pit, and how many blows are given to one cell of it at the most.
+const HANDS_REACH := 3
+const CUTS := 40
 ## The level the last way out was begun from, and till when it counts as the last (Time.get_ticks_msec).
 var _climbed_from := 0
 var _climbed_until := 0
@@ -258,25 +313,22 @@ func _run_climb() -> void:
 		return
 	if game.controls.cooldown > 0.0 or _walk().walking():
 		return
-	var best := Vector3i(0, -1, 0)
-	for s in WorkSearch.SIDES:
-		var col := _col() + Vector2i(s.x, s.z)
-		var y: int = w.surface_y(col.x, col.y)
-		if s.y == 0 and y > at.y and (best.y < 0 or y < best.y) and (y > at.y + 1 or not _left_alone(Vector3i(col.x, y, col.y))):
-			best = Vector3i(col.x, y, col.y)
+	var tried: Dictionary = _job.get_or_add("tried", {})
+	var found := _way_up(at, tried)
+	var best: Vector3i = found[0]
 	if best.y < 0:
-		# On to the wall of a wide pit.
-		var to := _col() + Vector2i(_rng.randi_range(-2, 2), _rng.randi_range(-2, 2))
-		_walk().start(_top_of(Vector3i(to.x, at.y - 1, to.y)) + HANDS_UP, 0.5 * CELL, Vector3i(to.x, at.y, to.y), Callable(), true, false, false)
-	elif best.y == at.y + 1:
-		_leave_alone(best, 5000)
+		# Across a wide pit to the foot of a wall the hands reach.
+		var foot := _wall_foot(at, tried)
+		tried[[foot]] = 1
+		_walk().start(_top_of(foot + Vector3i.DOWN) + HANDS_UP, 0.5 * CELL, foot, Callable(), true, false, false)
+	elif found[1] == 0:
+		tried[[best]] = 1
 		_walk().start(_top_of(best + Vector3i.DOWN) + HANDS_UP, 0.5 * CELL, best, Callable(), true, false, false)
 	elif _able("dig"):
-		var c := best + Vector3i.DOWN
-		var with := _digger(w.get_cell(c.x, c.y, c.z))
-		_face(_top_of(c))
-		_hold(with if with != "-" else "")
-		game.controls.dig_at(c, Vector3i.UP)
+		tried[best] = int(tried.get(best, 0)) + 1
+		_face(_top_of(best))
+		_hold(_digger(w.get_cell(best.x, best.y, best.z)))
+		game.controls.dig_at(best, Vector3i.DOWN if best.x == at.x and best.z == at.z else Vector3i.UP)
 
 
 ## Dry ground `far` cells off to stand on, Vector3.INF for none.
@@ -329,9 +381,15 @@ func _run_put(delta: float) -> void:
 	elif _reply is bool and _reply:
 		if not _camp.is_finite():
 			_camp = _job.at
+		_no_put = 0
 		_glad()
 		_done(0.8)
 	else:
+		_no_put += 1
+		if _no_put >= NO_PUTS:
+			# No place here takes it: it is asked again later.
+			_no_put = 0
+			_leave_alone("put " + _job.item, 120000)
 		_give_up("it cannot be set down there")
 
 
@@ -346,9 +404,18 @@ func _queue() -> Array:
 
 func _run_craft() -> void:
 	_stop_walk()
+	if not _job.has("shown"):
+		# The recipe looked at first, then its button pressed.
+		_job.shown = true
+		_opens_craft(_job.recipe)
+		return
+	_opens_bag_on()
 	var queue: Array = _queue()
 	if not _asked:
 		_asked = true
+		_think("[pilot_th_all]", [_job.item])
+		if _bag_mine:
+			_bag_window().craft.show_pressed()
 		game.net.request(Protocol.CRAFT, [_job.recipe, _job.runs]).then(func(v: Variant) -> void: _reply = v)
 		_wait = 0.3
 	elif _reply is int and _reply <= 0 or _spent > MAKE_MOST:
@@ -360,6 +427,7 @@ func _run_craft() -> void:
 		if _job.get("alone", false):
 			_take_up({"what": "cook", "cell": _job.station, "at": _job.at, "item": _job.item})
 			return
+		_think("[pilot_th_done]", [_job.item])
 		if _job.get("proud", false):
 			_glad()
 		_done(0.5)
@@ -422,6 +490,13 @@ func _run_fire(delta: float) -> void:
 
 func _run_stow(delta: float) -> void:
 	if not _go(_job.at, BY_THING * CELL, _job.cell, delta):
+		return
+	if not _job.has("shown"):
+		# The chest looked into under the bag, and what goes into it seen going.
+		_job.shown = true
+		var e: Dictionary = game.placed.at(_job.cell)
+		if _opens_bag("bag") and not e.is_empty() and e.get("items") != null:
+			_bag_window().show_chest(e)
 		return
 	if not _asked:
 		_asked = true

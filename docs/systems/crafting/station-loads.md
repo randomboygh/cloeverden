@@ -18,7 +18,8 @@ made at one goes into the craft queue (`Workshop.works_alone`), a group does not
   (`Inventory.last_made`), then the plainest. A thing that only goes in beside another (tin for bronze, fat for leather)
   starts that recipe (`beside`); what the fire burns and nothing can be made of now goes on the fire (`is_fuel`,
   `Placed.feed_from`: charcoal is a black dye only with the water for it at hand); anything else is refused in words
-  (`why_nothing`, `why_short`).
+  (`why_nothing`, `why_short`; what goes in beside many things, as water does, is told to be laid in after them, not what
+  one of the recipes lacks).
 - *Laying in.* `lay` (a slot of the bag or of a chest), `lay_all` (all that something comes of, never what only burns),
   `fill` (a recipe so many times: the craft tab, `Workshop.leave`). The materials are taken at once: the main one lies in
   the slot, the rest (charcoal, a dye, honey) comes from the bag and the chests near and is kept with the work, but for
@@ -64,8 +65,9 @@ the bag takes nothing in, but gives back what is in it.
 recipes, when the player's skills open none of them and it is empty). The strip over the slots tells the hours its fire
 burns on, with the button that feeds or lights it, and has the hammer that leads to its recipes. A slot at work shows the
 raw thing, the small picture of what it becomes in the corner and a strip of how far it is (`HotbarSlot.into`). What
-nothing comes of here is dim in the bag. The main button lays the chosen thing in; for a slot at work it takes it back,
-and joined pictures beside it make another thing. The craft tab of such a recipe shows game hours, «×N» of a full slot in
+nothing comes of here is dim in the bag. The main button lays the chosen thing in, or
+feeds or lights the fire with what only burns there («add fuel», «light the fire»: `StationLoads.is_fuel`); for a slot at
+work it takes it back unfinished, for what is done it takes it out (each with its own picture), and joined pictures beside it make another thing. The craft tab of such a recipe shows game hours, «×N» of a full slot in
 the place of «×5», and a line for each station near it is laid into (`StationWork`): its slots, the hours its fire burns
 on and a button that takes what is ready.
 

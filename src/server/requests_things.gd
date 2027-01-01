@@ -158,6 +158,18 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.HOME_CHORES:
 			if args.is_empty():
 				return HomeChores.list(session, who)
+		Protocol.ERRAND_ASK:
+			if _fit(args, [TYPE_ARRAY]):
+				return session.errands.ask(who, args[0])
+		Protocol.ERRAND_SAY:
+			if _fit(args, [TYPE_STRING]):
+				return session.errands.say(who, Protocol.clean_text(args[0], session.errands.WORDS))
+		Protocol.ERRAND_TICK:
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				return session.errands.tick(who, args[0], args[1])
+		Protocol.ERRAND_DROP:
+			if _fit(args, [TYPE_INT]):
+				return session.errands.drop(who, args[0])
 		Protocol.NAME_PLACE:
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR2I, TYPE_STRING]):
 				return session.place_names.name_it(who, args[0], args[1], args[2], session.clock.now())
@@ -217,6 +229,11 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= Placed.Carvings.MOST_TEXT:
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.carve(who, e, args[1], workshop.knowledge.creature_ids())
+		Protocol.HEDGE_TRIM:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING, TYPE_INT, TYPE_BOOL]) and (args[1] == "" or args[1] in Placed.Hedges.FORMS) \
+					and args[2] >= 0 and args[2] < Placed.Hedges.HEIGHTS.size():
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.Hedges.trim(placed, who, e, args[1], args[2], args[3], session.clock)
 		Protocol.BOOK_WRITE:
 			if _fit(args, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY, TYPE_STRING]) and args[1].length() <= BOOK_TITLE_MAX \
 					and args[2].length() <= BOOK_BODY_MAX and args[3].length() <= PAINT_MAX and _slot(who.inventory, args[0]) \

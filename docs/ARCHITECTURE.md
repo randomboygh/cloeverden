@@ -280,7 +280,7 @@ detail: [systems/saving.md](systems/saving.md).
    `_process`.
 2. A rule goes into `src/shared/game/`; its view and input — into `src/client/`; the link is the rule's
    signals.
-3. New numbers of content are a schema field in `src/shared/content/content_schema.gd` and the mod's YAML,
+3. New numbers of content are a schema field in `src/shared/content/schema/<kind>_schema.gd` and the mod's YAML,
    not a constant.
 4. A new station or class of tool is only data: `items.prop` and `items.tool` are open classes, what a thing
    does is said by its flags (decision 152, [specifications/BUNDLE_SYSTEM.md](specifications/BUNDLE_SYSTEM.md));

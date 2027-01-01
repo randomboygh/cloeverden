@@ -14,6 +14,7 @@ const HuntArt := preload("res://tools/art/voxels/voxel_hunt_art.gd")
 const YardArt := preload("res://tools/art/voxels/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxels/voxel_wool_art.gd")
 const MilkArt := preload("res://tools/art/voxels/voxel_milk_art.gd")
+const PieArt := preload("res://tools/art/voxels/voxel_pie_art.gd")
 const HorseArt := preload("res://tools/art/voxels/voxel_horse_art.gd")
 const CartArt := preload("res://tools/art/voxels/voxel_cart_art.gd")
 const FlockArt := preload("res://tools/art/voxels/voxel_flock_art.gd")
@@ -32,6 +33,7 @@ const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const GrapeArt := preload("res://tools/art/voxels/voxel_grape_art.gd")
+const HedgeArt := preload("res://tools/art/voxels/voxel_hedge_art.gd")
 const TubArt := preload("res://tools/art/voxels/voxel_tub_art.gd")
 const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
@@ -107,6 +109,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return PoleArt.prop()
 	if kind.begins_with("game_") or kind == "card_table":
 		return BoardArt.prop(kind)
+	if kind.ends_with("_hedge"):
+		return HedgeArt.piece(kind)
 	if kind.begins_with("grape_"):
 		return GrapeArt.prop(model if model != "" else kind)
 	if kind.begins_with("fruit_tub"):
@@ -310,6 +314,8 @@ static func drop(model: String) -> VoxelModel:
 	var pole = PoleArt.drop(model)
 	if pole != null:
 		return pole
+	if model.ends_with("_hedge"):
+		return HedgeArt.piece(model)
 	var grapes = GrapeArt.drop(model)
 	if grapes != null:
 		return grapes
@@ -331,6 +337,9 @@ static func drop(model: String) -> VoxelModel:
 	var dairy = MilkArt.drop(model)
 	if dairy != null:
 		return dairy
+	var pie = PieArt.thing(model)
+	if pie != null:
+		return pie
 	var tack = HorseArt.drop(model)
 	if tack != null:
 		return tack

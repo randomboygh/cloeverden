@@ -80,6 +80,8 @@ const VALUE_WIDTH := WIDTH - NAME_WIDTH - 2 * ARROW - 3 * 2
 ## Lines of the server's log kept in its well (scrolled to the newest), the well's
 ## height in lines, and seconds between two looks at the server.
 const LOG_SHOWN := 20
+## Letters of a command typed: the longest is the message of the day (Motd.MOST), its new lines written out.
+const COMMAND_MOST := 1024
 const LOG_TALL := 12
 const REFRESH := 0.5
 ## Where players may fight players (Config.pvp), and their words.
@@ -939,7 +941,7 @@ func _field(page: VBoxContainer, rows: ChoiceRows, caption: String, text: String
 	var l := rows.name_label(caption)
 	l.custom_minimum_size.y = ROW_H
 	row.add_child(l)
-	var f := Kit.field("", WIDTH - rows.name_width - 4, 0, ROW_H)
+	var f := Kit.field("", WIDTH - rows.name_width - 4, maxi(Kit.FIELD_MOST, text.length()), ROW_H)
 	f.text = text
 	f.text_submitted.connect(func(_t: String) -> void: f.release_focus())
 	row.add_child(f)
@@ -1167,7 +1169,7 @@ func _build_running() -> void:
 	_log.custom_minimum_size = Vector2(WIDTH - 2 * UiStyle.WELL_PAD - UiStyle.SCROLL_BAR - 2, 0)
 	_log_scroll.add_child(_log)
 	# The host's commands, as in the terminal; what they answer goes into the log.
-	var command := Kit.field("[command_help_the_list]", 0.0, 0, ROW_H)
+	var command := Kit.field("[command_help_the_list]", 0.0, COMMAND_MOST, ROW_H)
 	command.text_submitted.connect(func(line: String) -> void:
 		if line.strip_edges() == "":
 			return

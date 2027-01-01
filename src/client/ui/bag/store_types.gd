@@ -48,25 +48,13 @@ static func parted(stores: Array) -> Array:
 
 
 ## The slots of storage `e` with something it has made, caught or been laid, ready to be taken: not what is still worked
-## on, nor what is put there for it (_put_there), nor a feeder's grain.
+## on, nor what is put there for it (Crafting.put_there), nor a feeder's grain.
 static func ready(e: Dictionary) -> Array:
 	var out := []
 	if not of(e) in GIVING or Items.get_item(e.item).get("feeder"):
 		return out
 	for i in e.items.slots.size():
 		var s = e.items.slots[i]
-		if s != null and not e.items.works.has(i) and not _put_there(e.item, s[0]):
+		if s != null and not e.items.works.has(i) and not Crafting.put_there(e.item, s[0]):
 			out.append(i)
 	return out
-
-
-## Whether thing `id` in store `store` is one put there for it (Crafting.put_ins): what ferments, bait, fresh or gone off,
-## the bees of a hive. What came of such a one is not, though it goes on there into another (cider into vinegar).
-static func _put_there(store: String, id: String) -> bool:
-	var put := false
-	for r: Dictionary in Crafting.PUTS if Crafting.PUT_STORES.has(store) else []:
-		if r.at == store:
-			if r.shows == id and r.makes != id:
-				return false
-			put = put or r.makes == id or Items.rots_to(r.makes) == id
-	return put

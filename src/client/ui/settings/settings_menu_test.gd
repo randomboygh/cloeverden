@@ -38,7 +38,7 @@ func _world_rows() -> Array:
 		_section("clock", "[time]"),
 		["[season]", clock.SEASONS,
 			func() -> int: return clock.season,
-			func(i: int) -> void: s.set_season(i), "", func() -> bool: return _may() and not s.values.real_season],
+			func(i: int) -> void: s.set_season(i), "", func() -> bool: return _may_now() and not s.values.real_season],
 		["[time_of_day]", HOURS,
 			func() -> int:
 				var h: float = clock.time_of_day * 24.0
@@ -47,10 +47,10 @@ func _world_rows() -> Array:
 					if h >= HOUR_OF[i] - 0.5:
 						best = i
 				return best,
-			func(i: int) -> void: s.set_hour(HOUR_OF[i]), "", _may_time],
+			func(i: int) -> void: s.set_hour(HOUR_OF[i]), "", _may_hour],
 		["[hour]", range(24).map(func(h: int) -> String: return "%02d:00" % h),
 			func() -> int: return int(clock.time_of_day * 24.0) % 24,
-			func(i: int) -> void: s.set_hour(i), "", _may_time],
+			func(i: int) -> void: s.set_hour(i), "", _may_hour],
 		["[flow_of_time]", Settings.TIME_BOOSTS.map(func(v: float) -> String: return "[stopped]" if v == 0.0 else ("[normal_ui]" if v == 1.0 else "×%d" % int(v))),
 			func() -> int: return Settings.TIME_BOOSTS.find(s.time_boost),
 			func(i: int) -> void: s.set_time_boost(Settings.TIME_BOOSTS[i]), "", _may_time],
@@ -60,15 +60,15 @@ func _world_rows() -> Array:
 					if is_equal_approx(clock.moon_pin, MOONS[i][1]):
 						return i + 1
 				return 0,
-			func(i: int) -> void: s.set_moon(-1.0 if i == 0 else MOONS[i - 1][1]), "", _may],
+			func(i: int) -> void: s.set_moon(-1.0 if i == 0 else MOONS[i - 1][1]), "", _may_now],
 		["[phenomenon]", ["[by_calendar]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
 			func() -> int: return _phenomenon_held(clock.calendar),
-			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may],
-		{"action": "[call_a_whale]", "do": func() -> void: s.send_cheats({"whale": true}), "works": s.may_cheat()},
+			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may_now],
+		{"action": "[call_a_whale]", "do": func() -> void: s.send_cheats({"whale": true}), "works": _may_now()},
 		_section("rain", "[weather]"),
 		["[weather]", ["[by_itself]"] + clock.WEATHERS.map(func(w: Dictionary) -> String: return w.name.to_lower()),
 			func() -> int: return 0 if clock.weather_auto else clock.weather + 1,
-			func(i: int) -> void: s.set_weather(i - 1), "", func() -> bool: return _may() and not s.values.real_weather],
+			func(i: int) -> void: s.set_weather(i - 1), "", func() -> bool: return _may_now() and not s.values.real_weather],
 		["[temperature]", ["[by_itself]"] + Settings.AIR_TEMPS.slice(1).map(func(t: float) -> String: return "%d°" % int(t)),
 			func() -> int: return s.air_temp,
 			func(i: int) -> void: s.set_air_temp(i), "", _may],
@@ -83,7 +83,7 @@ func _world_rows() -> Array:
 			func() -> int: return s.decay_days,
 			func(i: int) -> void: s.set_decay_days(i), "", _may],
 		{"action": "[clear_territory]", "do": func() -> void: s.clear_land(), "confirm": true,
-			"works": s.may_cheat()},
+			"works": _may_now()},
 	] + (_moving_rows() if s.testing_unlocked else [])
 
 
@@ -111,7 +111,7 @@ func _moving_rows() -> Array:
 			func(i: int) -> void: Moving.radius = Relocation.RADII[i], "", may],
 		["[keep_a_copy_here]", ["[off]", "[on]"], func() -> int: return int(Moving.keep_copy),
 			func(i: int) -> void: Moving.keep_copy = i == 1, "", may],
-		{"action": "[move_house]", "confirm": true, "works": game.settings.may_cheat(), "do": func() -> void:
+		{"action": "[move_house]", "confirm": true, "works": _may_now(), "do": func() -> void:
 			var why: String = game.moving.start()
 			if why != "":
 				game.hud.toast(why)},
@@ -191,10 +191,10 @@ func _player_rows() -> Array:
 	] + _pilot_rows() + _duel_rows() + _card_rows() + [
 		_section("go", "[actions]"),
 		# Given by requests, as the other actions.
-		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
-		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": s.may_cheat()},
-		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": s.may_cheat()},
-		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": s.may_cheat()},
+		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": _may_now()},
+		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": _may_now()},
+		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": _may_now()},
+		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": _may_now()},
 	]
 
 
@@ -205,7 +205,7 @@ func _pilot_rows() -> Array:
 		_section("walk_to", "[autopilot]"),
 		["[autopilot_plays]", ["[off]", "[on]"],
 			func() -> int: return int(pilot != null and pilot.on),
-			func(i: int) -> void: game.settings.set_autopilot(i == 1), "", _may],
+			func(i: int) -> void: game.settings.set_autopilot(i == 1), "", _may_now],
 	]
 
 
@@ -232,7 +232,7 @@ func _duel_rows() -> Array:
 			func(i: int) -> void:
 				s.set_value("duel_bot", i)
 				_refill.call_deferred(), "", _may],
-		{"action": "[call_to_a_duel]", "do": func() -> void: s.call_duel_bot(), "works": s.may_cheat()},
+		{"action": "[call_to_a_duel]", "do": func() -> void: s.call_duel_bot(), "works": _may_now()},
 		{"note": Lang.f("[duel_bot_score]", [s.values.duel_bot_won[level], s.values.duel_bot_fought[level]]), "main": true},
 	]
 
@@ -406,7 +406,7 @@ func _add_coords() -> void:
 		fields.append(f)
 	var b := Kit.button("[go]", Callable(), 0, ARROW)
 	b.tooltip_text = "[teleport_to_coordinates]"
-	b.disabled = not game.settings.may_cheat()
+	b.disabled = not _may_now()
 	b.modulate.a = 0.4 if b.disabled else 1.0
 	b.pressed.connect(func() -> void:
 		var cell: Variant = parse_coords(fields[0].text, fields[1].text)
@@ -454,10 +454,10 @@ static func parse_coords(x: String, y: String) -> Variant:
 	var most := 1000000
 	if found.size() < 2:
 		return null
-	var cell := Vector2i(found[0], found[1])
-	if absi(cell.x) > most or absi(cell.y) > most:
+	# Before they are a cell, which keeps only the lower half of a long number.
+	if found[0] < -most or found[0] > most or found[1] < -most or found[1] > most:
 		return null
-	return cell
+	return Vector2i(found[0], found[1])
 
 
 ## A place as a row: a swatch of `color`, `name` and the column `cell`, and a button
@@ -480,7 +480,7 @@ func _add_place(color: Color, name: String, cell: Vector2i, tip: String) -> void
 	var b := Kit.button("[go]", Callable(), 0, ARROW)
 	b.tooltip_text = tip
 	# On a server a place is gone to as a cheat (Settings.may_cheat, travel_to_column).
-	b.disabled = not game.settings.may_cheat()
+	b.disabled = not _may_now()
 	b.modulate.a = 0.4 if b.disabled else 1.0
 	b.pressed.connect(func() -> void:
 		game.character.travel_to_column(cell)

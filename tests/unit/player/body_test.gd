@@ -30,6 +30,7 @@ func run() -> void:
 	_test_corner_slide()
 	_test_long_step()
 	_test_seat()
+	_test_off_bed()
 	_test_wide_trunk()
 	_test_round_trunk()
 	_test_piece_holds()
@@ -880,6 +881,66 @@ func _test_seat() -> void:
 	p = player.position / WorldData.CELL
 	_check(p.x > 6.5 and is_equal_approx(p.y, 1.0), "and walks off it down onto the floor: %s" % p)
 	player.free()
+
+
+## A bed or a seat in a room two cells high: the one put on it has their head in the ceiling. They stay while nothing pushes
+## them, and pushed get off it onto the floor the way they are pushed, or another way where a wall is; never through a
+## door beside it. Held there by the ceiling no stick and no jump moved them (the user's report, 2026-12-31).
+func _test_off_bed() -> void:
+	for id: String in ["tools:grass_mat", "tools:wooden_bed", "tools:iron_bed", "tools:canopy_bed", "tools:tent", "tools:stool"]:
+		var w := WorldData.new(8, Vector2i(24, 24))
+		for z in 24:
+			for x in 24:
+				w.set_cell(x, 0, z, Mat.STONE)
+				w.set_cell(x, 3, z, Mat.STONE)
+		var placed := Placed.new()
+		placed.world = w
+		placed.read_footprints()
+		var bed := placed.put(id, Vector3i(10, 1, 10))
+		var body := Body.new()
+		body.world = w
+		var spot := placed.lying_spot(bed) / WorldData.CELL
+		_check(spot.y < 2.0 and body.blocked(spot * WorldData.CELL), "%s: no room to stand on it: %s" % [id, spot])
+		_check(_push(body, spot, Vector2.ZERO, 0.5) == spot, "%s: the one lying there stays" % id)
+		for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(0.0, 0.3)]:
+			var p := _push(body, spot, way, 1.0)
+			_check(is_equal_approx(p.y, 1.0) and Vector2(p.x - spot.x, p.z - spot.z).normalized().dot(way.normalized()) > 0.99
+				and not body.blocked(p * WorldData.CELL), "%s: pushed %s one gets off it that way: %s" % [id, way, p])
+		# A wall all along the east side with a shut door in it, and the stick to the door.
+		var n := Placed.size_of(id)
+		for z in 24:
+			for y in [1, 2]:
+				if z != 10:
+					w.set_cell(10 + n, y, z, Mat.STONE)
+		placed.put("tools:door", Vector3i(10 + n, 1, 10), {"turn": 1})
+		var q := _push(body, spot, Vector2(1, 0), 1.0)
+		_check(is_equal_approx(q.y, 1.0) and q.x < 10.0 + n and not body.blocked(q * WorldData.CELL),
+			"%s: by a wall one gets off it on another side, not through the door: %s" % [id, q])
+	# A walk by a tap from the bed, to either side of it.
+	var g := WalkGame.new()
+	g.world = WorldData.new(8, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			g.world.set_cell(x, 0, z, Mat.STONE)
+			g.world.set_cell(x, 3, z, Mat.STONE)
+	var beds := Placed.new()
+	beds.world = g.world
+	beds.read_footprints()
+	var from := beds.lying_spot(beds.put("tools:wooden_bed", Vector3i(10, 1, 10)))
+	var walker := Body.new()
+	walker.world = g.world
+	for to: float in [5.5, 16.5]:
+		var walk := StepWalk.new(g)
+		var done := []
+		g.player.position = from
+		walk.start(Vector3(to, 1.0, 11.5) * WorldData.CELL, 0.6, Vector3i(int(to), 0, 11), func() -> void: done.append("there"), true)
+		for i in 1200:
+			if not walk.walking():
+				break
+			walker.move_input = walk.move(1.0 / 60.0)
+			g.player.position = walker.step(g.player.position, 1.0 / 60.0, false)
+		_check(done == ["there"], "a walk by a tap gets off the bed too: %s" % (g.player.position / WorldData.CELL))
+	g.player.free()
 
 
 ## A long step (the server catching up with a game that was away) does not fall through

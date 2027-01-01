@@ -57,6 +57,11 @@ func _ready() -> void:
 	_side.move_child(wrap, _note.get_index())
 
 
+## A cover stands on no wall.
+func has_room() -> bool:
+	return false
+
+
 ## The writer always draws on their own book.
 func may_paint() -> bool:
 	return true

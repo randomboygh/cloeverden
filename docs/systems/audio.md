@@ -196,7 +196,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`, `flute`, `kalimba`, `lyre`, `bells`; overlapping notes, or notes of
   another loudness, in more voices, `main2` …), K:C, then each voice's bars after `[V:id]`, so the text still reads
   with its line ends lost (a phone's paste field drops them); a sign where the bar does not give it yet, `!p!`, `!f!`
-  where the loudness changes. `MelodyAbc.read` takes the first tune of any ABC text (a message round it, lines run
+  where the loudness changes. `MelodyAbc.read` takes the first tune of any ABC text, `TEXT_MOST` 65536 letters of it at most (a message round it, lines run
   together) and plays all of it (user 2026-12-15, the test piece `tests/unit/sound/carol_of_the_bells.abc`): fields, inline
   fields, voices (named as a track → that track, a percussion one → the drum, others → the tune, a note two voices
   play in unison kept once), the key's and the bar's accidentals (kept as the sharps and flats written), lengths,

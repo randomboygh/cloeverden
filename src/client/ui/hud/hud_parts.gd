@@ -20,6 +20,7 @@ const Deposits := preload("res://src/client/game/deposits.gd")
 const MapShare := preload("res://src/client/ui/map/map_share.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
 const VitalsPanel := preload("res://src/client/ui/hud/vitals_panel.gd")
+const PinnedErrands := preload("res://src/client/ui/hud/pinned_errands.gd")
 const PinnedRecipe := preload("res://src/client/ui/hud/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/hud/walk_panel.gd")
 const PilotPanel := preload("res://src/client/ui/hud/pilot_panel.gd")
@@ -41,6 +42,7 @@ const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const OutfitList := preload("res://src/client/ui/bag/outfit_list.gd")
 const SignWindow := preload("res://src/client/ui/things/sign_window.gd")
 const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
+const HedgeWindow := preload("res://src/client/ui/things/hedge_window.gd")
 const StatueWindow := preload("res://src/client/ui/things/statue_window.gd")
 const BookWindow := preload("res://src/client/ui/things/book_window.gd")
 const BookshelfWindow := preload("res://src/client/ui/things/bookshelf_window.gd")
@@ -140,6 +142,8 @@ var perf: PanelContainer
 var vitals: VitalsPanel
 ## The recipe pinned in the craft tab, under the state (PinnedRecipe).
 var pinned: PinnedRecipe
+## The team's errands this player pinned, under it (PinnedErrands).
+var pinned_errands: PinnedErrands
 ## The walk to a marker far off, under the state (WalkPanel, MarkerWalk).
 var walk_panel: WalkPanel
 var work_panel: WorkPanel
@@ -430,12 +434,13 @@ func _draw_bag_meter() -> void:
 	var inner := Rect2(Vector2(5, 4), c.size - Vector2(10, 8))
 	c.draw_rect(inner, UiStyle.WELL)
 	# From the left end, a pixel apart (_fit_bag_meter makes the tab as wide as they are).
-	for i in n:
+	# Of a tab wider than the screen (a bag of every thing) only the divisions on it: it is kept at the right.
+	for i in range(maxi(0, floori((-c.position.x - inner.position.x) / (BAG_DIVISION + 1.0))), n):
 		var x0 := inner.position.x + i * (BAG_DIVISION + 1.0)
 		var fill: Color = bar_shade(float(i + 1) / n) if i < taken else FREE_DIVISION
 		c.draw_rect(Rect2(x0, inner.position.y, BAG_DIVISION, inner.size.y), fill)
-	UiStyle.draw_weight(c, inner.grow_individual(-3, 0, -3, 0), inv.weight(), inv.weight_limit)
-	c.tooltip_text = Lang.f("[bag_of_slots_taken_of]", [taken, inv.slots.size(), inv.weight(), inv.weight_limit])
+	UiStyle.draw_weight(c, inner.grow_individual(-3, 0, -3, 0), inv.carried(), inv.weight_limit)
+	c.tooltip_text = Lang.f("[bag_of_slots_taken_of]", [taken, inv.slots.size(), inv.carried(), inv.weight_limit])
 
 
 ## The fill of a division of the bag's bar at share `k` of the slots (0..1): the skills'
