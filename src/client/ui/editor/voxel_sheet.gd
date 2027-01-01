@@ -24,6 +24,8 @@ var levels := 1
 var centred := true
 ## Pictures of the sheet before each change, the last on top.
 var history: Array[Image] = []
+## Those taken back, to do again.
+var future: Array[Image] = []
 
 
 ## The sheet of PNG picture `from` (null or a picture that is no row of square slices:
@@ -76,7 +78,13 @@ static func exact(c: Color) -> Color:
 
 ## Keeps the sheet as it is, to take back the change that follows.
 func remember() -> void:
-	history.append(img.duplicate())
+	keep(img.duplicate())
+
+
+## Keeps `was`, the sheet before a change already made.
+func keep(was: Image) -> void:
+	future.clear()
+	history.append(was)
 	if history.size() > MOST_UNDO:
 		history.pop_front()
 
@@ -185,9 +193,33 @@ func shift(by: Vector3i) -> bool:
 func undo() -> bool:
 	if history.is_empty():
 		return false
-	img = history.pop_back()
+	future.append(img)
+	_take(history.pop_back())
+	return true
+
+
+## Does the last change taken back again. Whether there was one.
+func redo() -> bool:
+	if future.is_empty():
+		return false
+	history.append(img)
+	_take(future.pop_back())
+	return true
+
+
+func _take(from: Image) -> void:
+	img = from
 	side = img.get_height()
 	levels = img.get_width() / side
+
+
+## Clears level `y`. Whether there was anything on it.
+func clear_level(y: int) -> bool:
+	var on := Rect2i(y * side, 0, side, side)
+	if img.get_region(on).is_invisible():
+		return false
+	remember()
+	img.fill_rect(on, Color(0, 0, 0, 0))
 	return true
 
 

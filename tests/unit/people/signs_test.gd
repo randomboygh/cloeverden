@@ -31,6 +31,7 @@ const StatueWindow := preload("res://src/client/ui/things/statue_window.gd")
 const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
+const RoomView := preload("res://src/client/ui/things/room_view.gd")
 const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
@@ -67,6 +68,7 @@ func run() -> void:
 	_test_picture_frame()
 	_test_picture_grid()
 	_test_paint_window()
+	_test_room_view()
 	_test_made_painted()
 	_test_rugs()
 	_test_rug_on_wall()
@@ -672,6 +674,55 @@ class Game:
 	var net := Net.new()
 
 
+## A canvas in its place: every point of its picture is a pixel of the room, by day in its own colour where it lies, by
+## evening darker; a banner's cloth waves before its house.
+func _test_room_view() -> void:
+	var room := RoomView.new()
+	for item: String in Items.IDS:
+		if not Picture.is_canvas(item) or Picture.is_mosaic(item) or Items.get_item(item).get("prop", "none") == "none":
+			continue
+		var size := Picture.size_of(item)
+		var bytes := PackedByteArray()
+		bytes.resize(size.x * size.y)
+		bytes.fill(2)
+		var text := Picture.write(Picture.palette(), bytes, 0, item)
+		room.evening = false
+		room._item = ""
+		room.show_canvas(item, text)
+		var img := room.picture
+		var c := Picture.shade_colour(Picture.palette()[0], 1)
+		if not Picture.lies(item):
+			c = Color(c * RoomView.FRONT, 1.0)
+		var found := _pixels_of(img, c)
+		if Items.get_item(item).get("banner", false):
+			_check(found > size.x * size.y / 3, "%s waves before its house: %d points" % [item, found])
+		else:
+			# The frame's upper rail stands out a voxel and hides the row under it, as in the world.
+			# The sun from the window lies over a part of a rug.
+			_check(found >= size.x * (size.y - 1) * (0.75 if Picture.lies(item) else 1.0), "%s is whole in its room: %d of %d points" % [item, found, size.x * size.y])
+		_check(img.get_width() == RoomView.WIDE and img.get_height() * 1.0 <= RoomView.least_for(RoomView.WIDE, item) + 8, "%s: the room's size" % item)
+	room.fill(Vector2i(RoomView.WIDE * 3, 390))
+	_check(room.picture.get_height() == 130, "the room takes all the height given: %d" % room.picture.get_height())
+	var day := room.picture.get_pixel(3, 3).get_luminance()
+	room.set_evening(true)
+	_check(room.picture.get_pixel(3, 3).get_luminance() < day, "it is darker in the evening")
+	for i in RoomView.WALLS.size():
+		room.set_walls(i)
+		_check(room.walls == i and room.pictures()[i] != null, "walls %d" % i)
+	room.free()
+
+
+## How many pixels of `img` are of colour `c`.
+func _pixels_of(img: Image, c: Color) -> int:
+	var n := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var p := img.get_pixel(x, y)
+			if absf(p.r - c.r) + absf(p.g - c.g) + absf(p.b - c.b) < 0.02:
+				n += 1
+	return n
+
+
 func _test_paint_window() -> void:
 	# Before the first frame, out of the tree: the window is made by hand.
 	var game := Game.new()
@@ -698,6 +749,13 @@ func _test_paint_window() -> void:
 	_check(is_instance_valid(w) and not w.is_queued_for_deletion(), "the cross over changes asks a second tap first")
 	w.set_frame(2)
 	_check(w.picture_text().ends_with(";2") and w.grid.frame == Picture.frames_of(e.item)[2], "a frame chosen goes with the picture")
+	w.show_room(true)
+	_check(w.room.visible and not w.grid.visible and not w.tools.visible and w.room._text == w.picture_text(), "the house shows the picture in its room")
+	w.set_frame(1)
+	_check(w.room._text.ends_with(";1"), "a frame chosen there is seen at once")
+	w.set_frame(2)
+	w.show_room(false)
+	_check(not w.room.visible and w.grid.visible and w.tools.visible, "the house again: the grid")
 	w.save()
 	var sent: String = w._sent
 	_check(game.net.asked.size() == 1 and game.net.asked[0][0] == Protocol.PAINT and game.net.asked[0][1] == [e.cell, sent],

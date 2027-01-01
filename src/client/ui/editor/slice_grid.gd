@@ -5,8 +5,10 @@ extends Control
 ## voxels, a placed thing's squares are 8). A press and a drag use the tool chosen.
 
 const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
+const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
 
-enum Tool { PAINT, ERASE, FILL, TAKE }
+## The painter's tools (PictureGrid), its brush and shapes: every editor draws alike (PaintTools).
+const Tool := PictureGrid.Tool
 
 ## A level's voxels were changed (a stroke's first change was remembered for «Undo»).
 signal painted
@@ -22,11 +24,14 @@ const CHECK_B := Color(0.21, 0.21, 0.23)
 var sheet: VoxelSheet
 ## The level shown.
 var level := 0
-var tool := Tool.PAINT
+var tool: int = Tool.PAINT
+var brush := 1
+var solid := false
 ## The colour painted and whether it makes leaves.
 var color := Color(0.55, 0.4, 0.24)
 var leafy := false
 var _stroke := false
+var _from := Vector2i(-1, -1)
 var _last := Vector2i(-1, -1)
 ## The sheet as it was when the stroke began, and whether the stroke changed it yet.
 var _before: Image
@@ -89,7 +94,6 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		if event.pressed:
 			_stroke = true
-			_last = Vector2i(-1, -1)
 			use(voxel_at(event.position), true)
 		else:
 			_stroke = false
@@ -99,34 +103,88 @@ func _gui_input(event: InputEvent) -> void:
 
 
 ## Uses the tool on voxel `v` of the level shown; `first`: a stroke's first touch. A
-## stroke is remembered once for «Undo», before its first change.
+## stroke is remembered once for «Undo», before its first change; a line, a rectangle or an oval is drawn anew from
+## its first touch to `v`.
 func use(v: Vector2i, first: bool) -> void:
 	if first:
 		_before = sheet.img.duplicate()
 		_changed = false
+		_last = Vector2i(-1, -1)
+		_from = v
 	if v.x < 0 or v == _last:
 		return
-	_last = v
 	var done := false
 	match tool:
 		Tool.TAKE:
+			_last = v
 			var c := sheet.at(v.x, level, v.y)
 			if c.a > 0.0:
 				taken.emit(Color(c, 1.0), sheet.leaf(v.x, level, v.y))
 			return
 		Tool.FILL:
 			done = first and sheet.fill(v.x, level, v.y, _ink())
+		Tool.LINE, Tool.RECT, Tool.OVAL:
+			if _from.x < 0:
+				_from = v
+			sheet.img = _before.duplicate()
+			_shape(v)
+			done = true
 		_:
-			done = sheet.put(v.x, level, v.y, _ink())
+			for q in PictureGrid.line_points(_last if _last.x >= 0 else v, v):
+				done = _dab(q) or done
+	_last = v
 	if not done:
 		return
-	if not _changed and _before != null:
+	if not _changed:
 		_changed = true
-		sheet.history.append(_before)
-		if sheet.history.size() > VoxelSheet.MOST_UNDO:
-			sheet.history.pop_front()
+		sheet.keep(_before)
 	queue_redraw()
 	painted.emit()
+
+
+## The shape from the stroke's first touch to voxel `v`.
+func _shape(v: Vector2i) -> void:
+	if tool == Tool.LINE:
+		for q in PictureGrid.line_points(_from, v):
+			_dab(q)
+		return
+	if tool == Tool.OVAL:
+		for q in PictureGrid.oval_points(_from, v, solid):
+			_dab(q, not solid)
+		return
+	var lo := _from.min(v)
+	var hi := _from.max(v)
+	for z in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			if solid or x == lo.x or x == hi.x or z == lo.y or z == hi.y:
+				_dab(Vector2i(x, z), not solid)
+
+
+## Paints voxel `v` with the brush (one voxel when not `wide`). Whether anything changed.
+func _dab(v: Vector2i, wide := true) -> bool:
+	var n := brush if wide else 1
+	var lo := v - Vector2i.ONE * ((n - 1) / 2)
+	var done := false
+	for z in range(lo.y, lo.y + n):
+		for x in range(lo.x, lo.x + n):
+			done = sheet.put(x, level, z, _ink()) or done
+	return done
+
+
+## Takes the last change back, or does it again; the level shown stays within the model.
+func undo() -> void:
+	_step(sheet.undo())
+
+
+func redo() -> void:
+	_step(sheet.redo())
+
+
+func _step(done: bool) -> void:
+	if done:
+		level = clampi(level, 0, sheet.levels - 1)
+		queue_redraw()
+		painted.emit()
 
 
 func _ink() -> Color:
