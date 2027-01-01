@@ -19,6 +19,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Knowledge := preload("res://src/shared/game/player/knowledge.gd")
+const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -3718,6 +3719,9 @@ func _editors_page(main: Node) -> void:
 	var desk: Control = _over_menu(mm)
 	await _sweep("the painter of the main menu")
 	_check(not list.visible and desk.grid.ink > 0 and desk._has(Picture.palette()[-1]) and not desk.changed(), "the painter has every dye with no bag")
+	desk.show_room(true)
+	await _sweep("the painter's room")
+	desk.show_room(false)
 	desk.put_picture(_dotted(2))
 	desk.back()
 	await _frames(1)
@@ -3793,6 +3797,14 @@ func _editors_page(main: Node) -> void:
 	await _frames(2)
 	_check(not models.records().is_empty() and models.records().all(func(r: Array) -> bool: return str(Items.get_item(r[1]).get("model", "")) != ""),
 		"the models' editor lists the things with a model")
+	var voxels: Control = load("res://src/client/ui/editor/voxel_editor.gd").new(VoxelSheet.of(Content.picture("res://content/animals/fish/models/pike.png")), "Pike")
+	models.get_parent().add_child(voxels)
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		root.size = px
+		await _frames(4)
+		await _sweep("the model editor at %s" % px)
+		_check(voxels.grid.size.x >= voxels.GRID_LEAST and voxels.preview.size.x > voxels.PREVIEW_LEAST, "the model and its level are both large at %s" % px)
+	voxels.close()
 	models.back()
 	await _frames(1)
 	mm.get_parent().queue_free()
@@ -6552,6 +6564,26 @@ func _own_dish(main: Node) -> void:
 		var dish = main.placed.at(fire.cell).items.slots[0]
 		_check(dish != null and Dishes.is_dish(dish[0]) and dish[1] >= 2 and Inventory.text_of(dish) == Dishes.text_of([meat, root_]), "two bowls of it stand ready, or one more by the skill: %s" % [dish])
 		bag._fold(false, pot.KEY)
+		bag.tap_slot(at.call(meat))
+		await _frames(2)
+		bag.tap_slot(0, bag.chests.find(bag.chest_entry))
+		await _frames(2)
+		_check(bag._use.tooltip_text == "[take_out_ready]" and not bag._use.disabled, "what is ready is taken out: %s" % bag._use.tooltip_text)
+		inv.add("resources:log", 2)
+		await _frames(2)
+		for lit: bool in [false, true]:
+			fire.lit = lit
+			fire.fuel = 0.0
+			main.placed.at(fire.cell).lit = lit
+			main.placed.at(fire.cell).fuel = 0.0
+			bag.let_go()
+			bag.tap_slot(at.call("resources:log"))
+			await _frames(2)
+			_check(bag._use.tooltip_text == ("[add_fuel]" if lit else "[light_the_fire]") and not bag._use.disabled,
+				"a log feeds the fire or lights it: %s" % bag._use.tooltip_text)
+		inv.remove("resources:log", 2)
+		await _frames(2)
+		bag.let_go()
 		bag.tap_slot(at.call(meat))
 		await _frames(2)
 		_check(not pot.open() and bag._use.tooltip_text == "[lay_into_the_station]", "folded, the pot leaves the meat to the fire: %s" % bag._use.tooltip_text)

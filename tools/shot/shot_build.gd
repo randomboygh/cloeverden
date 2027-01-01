@@ -969,7 +969,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# point to point ([[x, y], [x, y]]) and «Сохранить» pressed (it turns green a frame later).
 		var acts: Dictionary = shot.get("paint_acts", {})
 		var pw = main.hud.sign_window
-		if not acts.is_empty() and pw != null and pw.has_method("set_brush"):
+		if not acts.is_empty() and pw != null and pw.get("tools") != null:
 			if acts.has("frame"):
 				pw.set_frame(acts.frame)
 			if acts.has("dye"):
@@ -977,15 +977,20 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			if acts.has("tool"):
 				pw.set_tool(acts.tool)
 			if acts.has("brush"):
-				pw.set_brush(acts.brush)
+				pw.tools.set_brush(acts.brush)
 			if acts.get("solid", false):
-				pw.toggle_solid()
+				pw.tools.toggle_solid()
 			for st: Array in acts.get("strokes", []):
 				pw.grid.press(Vector2i(st[0][0], st[0][1]))
 				pw.grid.drag(Vector2i(st[1][0], st[1][1]))
 				pw.grid.lift(Vector2i(st[1][0], st[1][1]))
 			if acts.get("save", false):
 				pw.save()
+			# `room`: the canvas in its place, `evening` there, its `walls` (RoomView.WALLS).
+			if acts.get("room", false):
+				pw.room.evening = acts.get("evening", false)
+				pw.room.walls = acts.get("walls", 0)
+				pw.show_room(true)
 			for i in 6:
 				await process_frame
 	if shot.get("test", false) or shot.get("menu", false) or shot.get("bag", false) or shot.get("chest", false) \

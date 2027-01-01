@@ -1011,6 +1011,8 @@ const SHOTS := {
 	"paintings-window-oval": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_ochre", 1]], "paint_window": "tools:canvas_large", "paint_acts": {"dye": "plants:dye_red", "tool": 6, "brush": 2, "strokes": [[[3, 3], [12, 10]]]}},
 	# A pink rectangle saved in a gold frame: «Сохранить» green once the canvas holds it.
 	"paintings-window-saved": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_ochre", 1]], "paint_window": "tools:canvas_small", "paint_acts": {"frame": 5, "dye": "plants:dye_pink", "tool": 5, "solid": true, "strokes": [[[2, 2], [6, 5]]], "save": true}},
+	# The picture in its room, in the evening.
+	"paintings-window-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3]], "paint_window": "tools:canvas_large", "paint_acts": {"room": true, "evening": true, "walls": 1}},
 	"rugs": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "rug_room": true, "settings": {"pixel_scale": 4}},
 	"rugs-west": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "rug_room": true, "turn": 2, "settings": {"pixel_scale": 4}},
 	"rugs-window": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "rug_room": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_ochre", 2], ["plants:dye_black", 1]], "paint_window": "tools:rug_wide"},

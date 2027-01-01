@@ -65,6 +65,7 @@ const MARKS := {
 	"book/messages": ["new", "2026-12-26"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
+	"paint/room": ["new", "2027-01-01"],
 	"code": ["new", "2026-12-23"],
 	"bag/lock": ["changed", "2026-12-22"],
 	"bag/manual": ["changed", "2026-12-22"],

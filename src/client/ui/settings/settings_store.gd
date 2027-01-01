@@ -95,6 +95,13 @@ func load() -> void:
 	if not cfg.has_section_key("game", "fps_steps_default"):
 		var old_limit := int(cfg.get_value("game", "fps_limit", 0))
 		values.fps_limit = maxi(0, FPS_LIMITS.find([0, 30, 60][old_limit] if old_limit in [0, 1, 2] else 0))
+	# Before the maps left out what matters little nothing was hidden but by the player: theirs stays, the rest is added.
+	if not cfg.has_section_key("game", "map_hidden_default"):
+		var off := Array(str(values.map_hidden).split(",", false))
+		for kind: String in str(DEFAULTS.map_hidden).split(","):
+			if not off.has(kind):
+				off.append(kind)
+		values.map_hidden = ",".join(off)
 	# Before «Качество теней» of five steps (2026-12-11) the shadows were three switches.
 	if not cfg.has_section_key("game", "shadow_quality") and cfg.has_section_key("game", "shadows"):
 		values.shadow_quality = old_shadow_quality(cfg.get_value("game", "shadows", true) == true,

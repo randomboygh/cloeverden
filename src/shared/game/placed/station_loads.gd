@@ -72,18 +72,27 @@ static func fits(shop, e: Dictionary, id: String) -> bool:
 	return Crafting.using_at(e.item, id).any(func(r: Dictionary) -> bool: return is_open(shop, r))
 
 
-## Why nothing comes of item `id` in station `e`, for the player: the skill the first recipe of it asks for, or that
-## nothing is made of it there.
+## Why nothing comes of item `id` in station `e`, for the player: that it only goes in beside another thing, the skill the
+## first recipe of it asks for, or that nothing is made of it there. What goes in beside one thing alone (tin beside copper)
+## is told what it lacks; of what goes in beside many, as water does, none is meant, whatever the skills open of them yet.
 static func why_nothing(shop, e: Dictionary, id: String) -> String:
-	for r: Dictionary in Crafting.using_at(e.item, id):
+	var using := Crafting.using_at(e.item, id)
+	var beside_of := {}
+	var first := {}
+	for r: Dictionary in using:
+		if Crafting.possible(r) and not Crafting.is_main(r, id):
+			beside_of[Crafting.main_need(r)] = true
+			if first.is_empty() and is_open(shop, r):
+				first = r
+	if not first.is_empty():
+		return why_short(shop, first) if beside_of.size() == 1 else Lang.line("[goes_in_beside_another]", [Items.title(id)])
+	for r: Dictionary in using:
 		if not Crafting.possible(r):
 			continue
 		if not Crafting.level_reached(r, shop.knowledge.skills):
 			return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
 		if not Crafting.in_season(r, shop.season()):
 			return Lang.line("[not_in_this_season]", [])
-		if not Crafting.is_main(r, id):
-			return why_short(shop, r)
 	return Lang.line("[nothing_comes_of_it]", [Items.title(id)])
 
 
