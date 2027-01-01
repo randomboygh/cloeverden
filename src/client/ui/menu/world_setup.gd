@@ -246,6 +246,7 @@ func _mod_rows(s) -> void:
 		for mod: String in Mods.available():
 			if mod != "core":
 				_whole_mod_row(s, mod, on, Mods.bundles(mod).size() > 1, goes.named(Mods.mod_title(mod), Mods.bundles(mod)))
+		goes.pale(_choices.rows)
 		return
 	var mod := _page.trim_prefix("mod:")
 	# First the mod as a whole, as on the mods page: it switches all its bundles.
@@ -259,6 +260,7 @@ func _mod_rows(s) -> void:
 			func() -> int: return 1 if b in on else 0,
 			func(i: int) -> void: s.set_world_mod(b, i == 1), {"direct": true})
 		_why_line(Mods.why(bundle, state.dropped))
+	goes.pale(_choices.rows)
 
 
 ## The row of mod `mod` as a whole: on when all its bundles are (of those switched on,

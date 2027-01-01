@@ -224,6 +224,11 @@ func _test_mods_closure() -> void:
 	_check(ModGoes.new(Mods.all(), {}).named("F", ["resources/fiber"]) == "F (+%d)" % (leaving["resources/fiber"].size() - 1)
 		and out.named("F", ["resources/fiber"]) == "F (+%d)" % dropped.size() and out.named("R", Mods.bundles("resources")) == "R"
 		and out.named("M", ["music"]) == "M", "the number stands after the name, on or off, but not of a mod partly on or of what none needs")
+	var name := Label.new()
+	name.text = "Fibre (+2)"
+	ModGoes.pale([{"name": name}])
+	_check(name.visible_characters == 5 and name.get_child(0).text == "(+2)", "the number is a paler label of its own in the name's room")
+	name.free()
 
 
 ## Whether mod `mod` has as many bundles as folders with a bundle.yaml.

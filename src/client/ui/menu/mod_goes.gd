@@ -5,6 +5,7 @@ extends RefCounted
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 var _leaving := {}
 var _dropped := {}
@@ -32,6 +33,27 @@ func named(title: String, these: Array) -> String:
 	for b: String in these:
 		goes.erase(b)
 	return Lang.t(title) if goes.is_empty() else "%s (+%d)" % [Lang.t(title), goes.size()]
+
+
+## The numbers of `named` in the names of `rows` (ChoiceRows.rows) are paler than the names: a label has one colour, so it
+## keeps the number's room and a label of its own stands there, on whichever line the number came to.
+static func pale(rows: Array) -> void:
+	for r: Dictionary in rows:
+		var name: Label = r.name
+		var at := name.text.rfind(" (+")
+		if at < 0:
+			continue
+		name.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		name.visible_characters = at
+		var number := UiStyle.label(name.text.substr(at + 1), UiStyle.MUTED)
+		number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name.add_child(number)
+		name.draw.connect(_put.bind(name, number, at + 1))
+
+
+## Puts `number` where letter `at` of `name` stands.
+static func _put(name: Label, number: Label, at: int) -> void:
+	number.position = name.get_character_bounds(at).position
 
 
 ## The bundles of the set `on` that go out with each one of it, those it holds up in turn too: bundle -> {bundle: true},
