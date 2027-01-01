@@ -96,6 +96,10 @@ const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/character/code_reminder.gd")
 const HandWorld := preload("res://src/client/ui/menu/hand_world.gd")
 const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
+const CopiesWindow := preload("res://src/client/ui/menu/copies_window.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
+const TakeSaves := preload("res://src/client/ui/menu/take_saves.gd")
+const LoadFile := preload("res://src/client/ui/menu/load_file.gd")
 const TakeWorld := preload("res://src/client/ui/menu/take_world.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const SystemFileDialog := preload("res://src/client/ui/settings/system_file_dialog.gd")
@@ -2933,16 +2937,34 @@ func _saves_asked(main: Node) -> void:
 	menu.show_section("other")
 	await _frames(2)
 	var was: bool = main.save.active
-	menu._take_saves("")
+	LoadFile.picked("", main, menu, func(_w: Dictionary) -> void: pass, true)
 	await _sweep("the worlds of a file that are here already")
 	var asks: Array = menu.get_parent().get_children().filter(func(c: Node) -> bool: return c is FileWorlds)
 	_check(asks.size() == 1 and not menu.visible and not main.save.active, "it is asked, the game not saved meanwhile")
 	if asks.size() == 1:
 		asks[0].close()
 	await _frames(2)
-	_check(menu.visible and main.save.active == was and not main.settings.frozen and menu._saves_job == null
+	_check(menu.visible and main.save.active == was and not main.settings.frozen and not LoadFile.busy
 		and not FileAccess.file_exists(SavesFile.COPY), "the cross goes back, the file let go")
 	_check(WorldStore.read_world(here).meta.get("saved") == "2026-12-09T10:00:00", "the world here is as it was")
+	# Taken, with the scene held where it is: a copy of the one here stays with its place.
+	packing = SavesFile.new()
+	packing.pack(SavesFile.COPY, top, "")
+	while not packing.step(1000):
+		pass
+	main.restarting = true
+	LoadFile.picked("", main, menu, func(_w: Dictionary) -> void: pass, true)
+	await _frames(2)
+	menu.get_parent().get_children().filter(func(c: Node) -> bool: return c is FileWorlds)[0].chosen.emit(FileWorlds.TAKE)
+	var till := Time.get_ticks_msec() + 20000
+	while LoadFile.busy and Time.get_ticks_msec() < till:
+		await process_frame
+	var copies := WorldBackups.listed(here)
+	_check(WorldStore.read_world(here).meta.get("saved") == "2026-12-10T10:00:00" and copies.size() == 1 and copies[0].why == WorldBackups.FILE
+		and not LoadFile.busy, "the file's world is here, the one before it kept as a copy: %s" % [copies])
+	main.restarting = false
+	main.settings.frozen = false
+	main.save.active = was
 	menu.close()
 	WorldStore.erase_dir(here)
 	WorldStore.erase_dir(top)
@@ -10327,6 +10349,8 @@ func _world_given(main: Node) -> void:
 	var key := WorldData.chunk_key(over.x, over.z)
 	_check(not land.is_empty() and DirAccess.get_files_at(dir + "/chunks") == land and main.save.store.read_chunk(key).cells.has(Mat.STONE)
 		and main.save.store.has_chunk(key), "every chunk of it came: %d" % land.size())
+	main = await _gone_back(main, dir, "file")
+	list = main.menu.setup_screen
 	var before := FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD)
 	list.from_file()
 	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
@@ -10344,6 +10368,28 @@ func _world_given(main: Node) -> void:
 	list.from_file()
 	SystemFileDialog._closed(true, PackedStringArray([ProjectSettings.globalize_path(dir + "/" + WorldStore.WORLD)]), 0)
 	_check(list.visible and list._told.text == "[this_is_not_a_zip]", "what is no world's file is told so: %s" % list._told.text)
+	var other := ROOT.get_base_dir().path_join("other.zip")
+	for holds: Array in [["readme.txt", ""], [SavesFile.MANIFEST, JSON.stringify({"kind": SavesFile.KIND})]]:
+		var zip := ZIPPacker.new()
+		zip.open(other)
+		zip.start_file(holds[0])
+		zip.write_file(holds[1].to_utf8_buffer())
+		zip.close_file()
+		zip.close()
+		list.from_file()
+		SystemFileDialog._closed(true, PackedStringArray([other]), 0)
+		await _frames(2)
+		if holds[0] == "readme.txt":
+			_check(list._told.text == "[nothing_of_the_game_in_it]", "a zip of something else too: %s" % list._told.text)
+			continue
+		window = _over_worlds(main)
+		_check(window is TakeSaves and not list.visible, "a file of all saves is taken by the same button, asked first")
+		await _sweep("a file of all saves")
+		await _has_room(main, window, "a file of all saves")
+		window.back()
+		await _frames(2)
+		_check(list.visible and not FileAccess.file_exists(SavesFile.COPY), "and left alone by the cross")
+	DirAccess.remove_absolute(other)
 	await _played_elsewhere(main, dir, file)
 
 	# Another world, with two characters of theirs in it.
@@ -10370,6 +10416,30 @@ func _world_given(main: Node) -> void:
 	await _leave(main)
 	DirAccess.remove_absolute(file)
 	SavesFile.everywhere = false
+
+
+## «Копии…» of the world in play, in folder `dir`, whose newest copy was made for `why`: going back to it asks first, keeps the
+## world of now as a copy too, and the game starts again with the list. The scene after.
+func _gone_back(main: Node, dir: String, why: String) -> Node:
+	var copies := WorldBackups.listed(dir)
+	var list = main.menu.setup_screen
+	_check(not copies.is_empty() and copies[0].why == why and copies[0].game and list._copies.text.contains(str(copies.size())),
+		"a copy of the world that gave its place is there: %s" % [copies])
+	list._copies.pressed.emit()
+	await _frames(3)
+	var window := _over_worlds(main)
+	_check(window is CopiesWindow and not list.visible and window._rows.get_child_count() == copies.size(), "«Копии…» lists them")
+	await _sweep("the copies of a world")
+	await _has_room(main, window, "the copies of a world")
+	var back: Button = window._rows.get_child(0).get_child(1)
+	back.pressed.emit()
+	_check(not window._busy and back.text == "[go_back_for_sure]", "going back asks first")
+	back.pressed.emit()
+	main = await _main_after(main, 600)
+	var now := WorldBackups.listed(dir)
+	_check(main.menu.setup_screen is WorldList and now[0].why == WorldBackups.BEFORE and WorldStore.read_world(dir).error == ""
+		and now.any(func(b: Dictionary) -> bool: return b.name == copies[0].name), "the world is as it was, the one of now kept: %s" % [now])
+	return main
 
 
 ## The world of folder `dir` while another window of the game or a server on this computer plays it (WorldHold): it is not given

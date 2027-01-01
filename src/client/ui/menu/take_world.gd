@@ -2,11 +2,13 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Мир из файла» (decision 245, backlog 2ю item 6): the world a file given by another player holds (WorldFile), shown before
 ## anything of it is written: which one, its characters side by side with the player's own first, if there is one, and, where
 ## that world or another of the same seed stands here already, the two next to each other: the one here gives its place only
-## on a second tap. «Взять мир» takes it in a few files a frame (the button says how far) and says `taken`; the cross or Escape
-## leaves it, `cancelled`. Opened from «Загрузить игру» (WorldList) and «Создать сервер» → «Мир» (HostScreen) by WorldFromFile.
+## on a second tap, a copy of it kept (WorldCopies). «Взять мир» takes it in a few files a frame (the button says how far) and says `taken`; the cross or Escape
+## leaves it, `cancelled`. Opened from «Загрузить игру» (WorldList) and «Создать сервер» → «Мир» (HostScreen) by LoadFile.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
+const WorldCopies := preload("res://src/client/common/world_copies.gd")
 const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
 const WorldPeople := preload("res://src/client/ui/menu/world_people.gd")
 const WorldList := preload("res://src/client/ui/menu/world_list.gd")
@@ -126,6 +128,15 @@ func take() -> void:
 	_take.disabled = true
 	var was: bool = game.save.active
 	game.save.active = false
+	if not file.world.here.is_empty():
+		_take.text = "[copying_the_world]"
+		if not await WorldCopies.before(file.world.dir, WorldBackups.FILE, get_tree()):
+			_busy = false
+			_take.disabled = false
+			game.save.active = was
+			_take.text = "[replace_the_one_here]"
+			_tell("[copy_could_not_be_made]")
+			return
 	file.take()
 	while not file.step(STEP_MS):
 		_take.text = Lang.line("[taking_saves_d]", [file.percent()])

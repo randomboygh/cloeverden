@@ -32,7 +32,7 @@ const WorldText := preload("res://src/shared/world/world_text.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Music := preload("res://src/shared/game/people/music.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
-const WorldBackups := preload("res://src/server/world_backups.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).

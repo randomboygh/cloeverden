@@ -71,7 +71,7 @@ const TunnelAsk := preload("res://src/client/ui/server/tunnel_ask.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
-const WORLD_FROM_FILE := "res://src/client/ui/menu/world_from_file.gd"
+const LOAD_FILE := "res://src/client/ui/menu/load_file.gd"
 
 const WIDTH := Kit.ROW
 const NAME_WIDTH := 80
@@ -403,8 +403,8 @@ func _build_worlds(page: VBoxContainer) -> void:
 	page.add_child(ways)
 	ways.add_child(_button("[new_world_dots]", open_new_world, false, false))
 	if SavesFile.can_use():
-		var from := _button("[from_a_file_dots]", world_from_file, false, false)
-		from.tooltip_text = "[from_a_file_tip]"
+		var from := _button("[load_dots]", world_from_file, false, false)
+		from.tooltip_text = "[load_tip]"
 		NewsMarks.watch(from, "worlds/from_file")
 		ways.add_child(from)
 	for b: Button in ways.get_children():
@@ -480,9 +480,9 @@ func open_new_world() -> void:
 	_cover(new_world_entry)
 
 
-## «Из файла…»: a world another player gave (WorldFromFile), taken in and chosen.
+## «Загрузить…» (LoadFile): a world another player gave is chosen once it is taken in.
 func world_from_file() -> void:
-	load(WORLD_FROM_FILE).ask(game, self, func(w: Dictionary) -> void:
+	load(LOAD_FILE).ask(game, self, func(w: Dictionary) -> void:
 		worlds = worlds.filter(func(o: Dictionary) -> bool: return o.dir != w.dir or o.dir == "")
 		worlds.push_front(w)
 		choose_world(0)

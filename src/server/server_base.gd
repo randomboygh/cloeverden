@@ -4,7 +4,7 @@ extends RefCounted
 ## every later part uses.
 
 
-const WorldBackups := preload("res://src/server/world_backups.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Seal := preload("res://src/shared/net/seal.gd")

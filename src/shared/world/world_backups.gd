@@ -1,13 +1,17 @@
 extends RefCounted
-## The copies a server keeps of its world (2п item 3, decision 227): each a folder of the world's own BACKUPS, named by when
-## it was made (UTC), with the world's files as they lie in its folder (`paths`: world.json, the changed chunks, the players'
-## records, who may come in) and NOTE beside them, which says when, why and of which day it is. The explored map is not in
-## it: that is a player's memory of the land, not the world, and stays as it is when the world goes back.
+## The copies kept of a world, a server's (2п item 3, decision 227) and one's own in single player (SaveGame, WorldCopies:
+## decision 454): each a folder of the world's own BACKUPS, named by when it was made (UTC), with the world's files as they
+## lie in its folder (`paths`: world.json, the changed chunks, the players' records, who may come in) and NOTE beside them,
+## which says when, why and of which day it is. The explored map is not in
+## it: that is a player's memory of the land, not the world, and stays as it is when the world goes back; only a copy made
+## before the whole folder gives its place (WHOLE) has it too, as it goes with the folder.
 ##
 ## ServerStore makes them (`update`, `wants`): the files are copied by a worker thread between two saves, so a copy is one
 ## save whole and no tick waits for it; no save is written meanwhile, and one that must be (a stop) cuts the copying off
 ## (`stop`). `due` says when: as the server starts, or once the newest is `every` hours old, and never of a world nobody has
-## been in since. A copy is made in a folder ending with HALF and takes its name when whole; only then the oldest past `keep` go.
+## been in since. A copy is made in a folder ending with HALF and takes its name when whole; only then the oldest past `keep` go,
+## the server's and single player's apart (`game`): neither pushes out what the other keeps. Where there are no threads (the
+## browser) a few files are copied an `update`.
 ##
 ## `restore` lays the files of a copy out in the world's folder RESTORED and has them take their places in one go
 ## (WorldStore.mend, which ends that too where the process was stopped in the middle). The world must be played by nobody
@@ -23,6 +27,13 @@ const HALF := ".tmp"
 const PLANNED := "planned"
 const ASKED := "asked"
 const BEFORE := "before"
+## Before a world of a file, or one made anew, takes the whole folder: WHOLE, with the map explored.
+const FILE := "file"
+const ANEW := "anew"
+const WHOLE := [FILE, ANEW]
+const MAP := "map"
+## Milliseconds an `update` copies where there are no threads.
+const STEP_MS := 3
 ## `every`: none are made by themselves; one at each start; else the hours between two.
 const OFF := -1.0
 const AT_START := 0.0
@@ -36,9 +47,11 @@ var dir: String
 ## As Config has them (backup_every, backup_keep).
 var every := 24.0
 var keep := 7
+## Whether the copies are single player's.
+var game := false
 ## Says a line in the server's log.
 var report := Callable()
-## The copies there are, the newest first: {"name", "at" (Unix time), "why", "day", "ran", "size"}.
+## The copies there are, the newest first: {"name", "at" (Unix time), "why", "day", "ran", "size", "game"}.
 var list: Array[Dictionary] = []
 ## Why one is to be made now, "" when none is; it stays until one is made or fails.
 var wanted := ""
@@ -53,6 +66,8 @@ var _stopped := false
 var _ok := false
 var _note := {}
 var _paths := PackedStringArray()
+## With no thread: how many of `_paths` are copied.
+var _at_file := 0
 var _gone: Array[String] = []
 
 
@@ -113,35 +128,43 @@ func copying() -> bool:
 	return _copying
 
 
+## Whether the one begun last was made.
+func made() -> bool:
+	return _ok and not _copying
+
+
 # --- Making one --------------------------------------------------------------------
 
-## Starts copying the world as it lies on the disk, why by `wanted`; `meta` its world.json. By a worker thread, or at once
-## where there is none or `thread` is off.
+## Starts copying the world as it lies on the disk, why by `wanted`; `meta` its world.json. By a worker thread, or a few files
+## an `update` where there is none, at once with `thread` off.
 func begin(meta: Dictionary, thread := true) -> void:
 	var sky: Dictionary = meta.sky if meta.get("sky") is Dictionary else {}
 	var at := _now()
 	while DirAccess.dir_exists_absolute(_at(name_of(at))) or not list.is_empty() and list.any(func(b: Dictionary) -> bool: return b.at == at):
 		at += 1
 	_note = {"name": name_of(at), "at": at, "why": wanted if wanted != "" else ASKED, "day": int(sky.get("day", 1)),
-		"ran": snappedf(float(sky.get("ran", 0.0)), 0.01), "size": 0}
-	_paths = paths(dir)
-	_gone.clear()
-	for b in list.slice(maxi(keep, 1) - 1):
-		_gone.append(b.name)
+		"ran": snappedf(float(sky.get("ran", 0.0)), 0.01), "size": 0, "game": game}
+	_paths = paths(dir, _note.why in WHOLE)
+	_at_file = 0
+	_gone = _past(maxi(keep, 1) - 1)
 	_ok = false
 	_stopped = false
 	_copying = true
 	if thread and TableLock.threads():
 		_task = WorkerThreadPool.add_task(_copy, false, "world backup")
-	else:
+	elif not thread:
 		_copy()
-		update()
+		_end()
 
 
 ## Ends the copying once it is done.
 func update() -> void:
-	if not _copying or _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
+	if not _copying or _task >= 0 and not WorkerThreadPool.is_task_completed(_task) or _task < 0 and not _copy(STEP_MS):
 		return
+	_end()
+
+
+func _end() -> void:
 	_wait()
 	if _stopped:
 		return
@@ -163,9 +186,12 @@ func give_up() -> void:
 
 ## Cuts the copying off: a save must be written. It is made anew after that (`wanted` stays).
 func stop() -> void:
-	if _copying:
-		_stopped = true
-		_wait()
+	if not _copying:
+		return
+	_stopped = true
+	if _task < 0:
+		_copy()
+	_wait()
 
 
 func _wait() -> void:
@@ -175,42 +201,78 @@ func _wait() -> void:
 	_copying = false
 
 
-## Copies the files and takes away the copies past `keep` (a worker thread's task: files and its own members alone).
-func _copy() -> void:
+## The names of the copies of this kind (`game`) past the newest `most`.
+func _past(most: int) -> Array[String]:
+	var past: Array[String] = []
+	var own := list.filter(func(b: Dictionary) -> bool: return b.game == game)
+	for b: Dictionary in own.slice(most):
+		past.append(b.name)
+	return past
+
+
+## The copies past `keep` go now.
+func trim() -> void:
+	var past := _past(maxi(keep, 1))
+	for name in past:
+		WorldStore.erase_dir(_at(name))
+	list = list.filter(func(b: Dictionary) -> bool: return not b.name in past)
+
+
+## Copies the files for at most `budget_ms` (-1: all of them) and takes away the copies past `keep`; true once done, well or
+## not (a worker thread's task: files and its own members alone).
+func _copy(budget_ms := -1) -> bool:
 	var half := _at(_note.name) + HALF
-	_clean()
-	var size := _copy_files(dir, half, _paths)
-	_note.size = size
-	_ok = size >= 0 and not _stopped and WorldStore.write_json_at(half + "/" + NOTE, _note) \
-		and DirAccess.rename_absolute(half, _at(_note.name)) == OK
-	if not _ok:
-		WorldStore.erase_dir(half)
-		return
+	var from := Time.get_ticks_msec()
+	if _at_file == 0:
+		_clean()
+		if not _make_folders(half, _paths):
+			return _fail(half)
+	while _at_file < _paths.size():
+		var size := _copy_file(dir, half, _paths[_at_file]) if not _stopped else -1
+		if size < 0:
+			return _fail(half)
+		_note.size += size
+		_at_file += 1
+		if budget_ms >= 0 and Time.get_ticks_msec() - from >= budget_ms:
+			return false
+	if _stopped or not WorldStore.write_json_at(half + "/" + NOTE, _note) or DirAccess.rename_absolute(half, _at(_note.name)) != OK:
+		return _fail(half)
+	_ok = true
 	for name in _gone:
 		WorldStore.erase_dir(_at(name))
+	return true
 
 
-## Copies files `names` of folder `from` into folder `to`; their bytes, -1 when one could not be or it was cut off.
-func _copy_files(from: String, to: String, names: PackedStringArray) -> int:
-	var size := 0
-	for part: String in ["/chunks", "/" + WorldStore.PLAYERS]:
-		if DirAccess.make_dir_recursive_absolute(to + part) != OK:
-			return -1
-	for name in names:
-		if _stopped:
-			return -1
-		var bytes := FileAccess.get_file_as_bytes(from + "/" + name)
-		if bytes.is_empty() and FileAccess.file_exists(from + "/" + name):
-			# A file with nothing in it is none to whoever reads it.
-			continue
-		var f := FileAccess.open(to + "/" + name, FileAccess.WRITE) if not bytes.is_empty() else null
-		if f == null or not f.store_buffer(bytes):
-			return -1
-		f.flush()
-		if f.get_error() != OK:
-			return -1
-		size += bytes.size()
-	return size
+func _fail(half: String) -> bool:
+	_ok = false
+	WorldStore.erase_dir(half)
+	return true
+
+
+## Copies files `names` of folder `from` into folder `to`; whether every one could be.
+func _copy_files(from: String, to: String, names: PackedStringArray) -> bool:
+	return _make_folders(to, names) and Array(names).all(func(name: String) -> bool: return _copy_file(from, to, name) >= 0)
+
+
+## The folders of a world's files `names` in folder `to`.
+static func _make_folders(to: String, names: PackedStringArray) -> bool:
+	var parts := ["chunks", WorldStore.PLAYERS]
+	if Array(names).any(func(n: String) -> bool: return n.begins_with(MAP + "/")):
+		parts.append(MAP)
+	return parts.all(func(part: String) -> bool: return DirAccess.make_dir_recursive_absolute(to + "/" + part) == OK)
+
+
+## Copies file `name` of folder `from` into folder `to`; its bytes, -1 when it could not be.
+static func _copy_file(from: String, to: String, name: String) -> int:
+	var bytes := FileAccess.get_file_as_bytes(from + "/" + name)
+	if bytes.is_empty():
+		# A file with nothing in it is none to whoever reads it.
+		return 0 if FileAccess.file_exists(from + "/" + name) else -1
+	var f := FileAccess.open(to + "/" + name, FileAccess.WRITE)
+	if f == null or not f.store_buffer(bytes):
+		return -1
+	f.flush()
+	return bytes.size() if f.get_error() == OK else -1
 
 
 ## Takes away what a copying cut off with the process left.
@@ -229,12 +291,11 @@ func restore(name: String) -> bool:
 	stop()
 	var stage := dir + "/" + WorldStore.RESTORED
 	WorldStore.erase_dir(stage)
-	var names := paths(_at(name))
+	var names := paths(_at(name), true)
 	var kept := names.find(WorldStore.ACCESS)
 	if kept >= 0 and not WorldStore.read_json_at(dir + "/" + WorldStore.ACCESS).is_empty():
 		names.remove_at(kept)
-	_stopped = false
-	if not WorldStore.WORLD in names or _copy_files(_at(name), stage, names) < 0 \
+	if not WorldStore.WORLD in names or not _copy_files(_at(name), stage, names) \
 			or not WorldStore.write_json_at(stage + "/" + WorldStore.READY, {"from": name}):
 		WorldStore.erase_dir(stage)
 		return false
@@ -265,13 +326,16 @@ static func name_of(at: int) -> String:
 	return Time.get_datetime_string_from_unix_time(at).replace("T", "_").replace(":", "-")
 
 
-## The files of the world in folder `world` that a copy holds, by their paths in it.
-static func paths(world: String) -> PackedStringArray:
+## The files of the world in folder `world` that a copy holds, by their paths in it; `map`: the map explored too.
+static func paths(world: String, map := false) -> PackedStringArray:
 	var out := PackedStringArray()
 	for name: String in [WorldStore.WORLD, WorldStore.ACCESS]:
 		if FileAccess.file_exists(world + "/" + name):
 			out.append(name)
-	for part: Array in [["chunks", ".bin"], [WorldStore.PLAYERS, ".json"]]:
+	var parts := [["chunks", ".bin"], [WorldStore.PLAYERS, ".json"]]
+	if map:
+		parts.append_array([[MAP, ".bin"], [MAP, ".json"]])
+	for part: Array in parts:
 		var at: String = world + "/" + part[0]
 		for f in DirAccess.get_files_at(at) if DirAccess.dir_exists_absolute(at) else PackedStringArray():
 			if f.ends_with(part[1]):
@@ -288,7 +352,8 @@ static func listed(world: String) -> Array[Dictionary]:
 		if name.ends_with(HALF) or not d.get("at") is float:
 			continue
 		out.append({"name": name, "at": int(d.at), "why": str(d.get("why", ASKED)), "day": _number(d.get("day")),
-			"ran": float(d.ran) if d.get("ran") is float else -1.0, "size": _number(d.get("size"))})
+			"ran": float(d.ran) if d.get("ran") is float else -1.0, "size": _number(d.get("size")),
+			"game": d.get("game") is bool and d.game})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at > b.at)
 	return out
 
@@ -310,7 +375,8 @@ func words() -> PackedStringArray:
 	for i in list.size():
 		var b := list[i]
 		out.append("  %d. %s, day %d, %s%s" % [i + 1, b.name, b.day, String.humanize_size(b.size),
-			{ASKED: ", made by hand", BEFORE: ", before the world went back"}.get(b.why, "")])
+			{ASKED: ", made by hand", BEFORE: ", before the world went back", FILE: ", before a file's took its place",
+				ANEW: ", before it was made anew"}.get(b.why, "")])
 	return out
 
 

@@ -71,7 +71,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   character the host goes in as («Who goes on?» below); «World» — «New world…» (opens
   `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in
   the list and the server makes it with its mods on start, over a save of its seed only after the setup's
-  second tap) and «From a file…» (a world another player gave, `world_from_file.gd` below) over the saved worlds, a button each
+  second tap) and «Load…» (a world another player gave or any other file, `load_file.gd` below) over the saved worlds, a button each
   (the test world always among them, the demo world only in the developer mode); «Settings» —
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
@@ -126,7 +126,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   until taken off; a world has a square trash button:
   the first touch paints it red, the second deletes, for the test world and the demo world (the first row and the last,
   `WorldList.test_worlds` and `demo_worlds`, both in the developer mode only, saved or not; without it a device with no
-  world saved is told so) — resets; under the list «Give away…» and «From a file…», below; a world given away says so
+  world saved is told so) — resets; under the list «Give away…», «Backups (3)…» and «Load…», below; a world given away says so
   in the place of when it was saved; recent servers on the «Join»
   screen have the same, `ServerList.forget`), `death_screen.gd`. `character_page.gd` («Character», stage 3 of plan/mvp.md: a character belongs
   to its world): `figure_stage.gd` (`FigureStage`, the same on the inventory's «Character»: the figure's frame,
@@ -164,11 +164,18 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   button says how far, then the system's save dialog, the browser's download or the phone's Downloads. After it: where the file
   is and what to do next in three steps, on a phone «Send…» with the system's own sharing (`Share.stored`). A world with two
   characters of the player's asks first which one goes along (`ContinueAs`).
-- «World from a file» (`take_world.gd`, `TakeWorld`; opened by `world_from_file.gd`, `WorldFromFile`, from «Load a game» and
+- «World from a file» (`take_world.gd`, `TakeWorld`; opened by `load_file.gd`, `LoadFile`, from «Load a game» and
   «Create a server» → «World»): the world a file holds before anything is written: its seed, kind and day, who plays there with
   the player's own character first, the mods that come with it and those it lacks here; «Take the world». Where the same world or
   another of its seed and settings stands here already the two stand beside each other, day, when saved and how many characters,
-  and the button takes two taps. A file that is none of a world's says what it is on the window that asked.
+  and the button takes two taps; the one that gives its place is copied first (`WorldCopies`).
+- «Load…» (`load_file.gd`, `LoadFile`; decision 454): every button that loads a file takes any of the game's, by what the zip
+  says it is: one world (the window above), all the saves of a device (`take_saves.gd`, `TakeSaves`, asks first, as the
+  settings are replaced too; «Import from a file» of the settings asks by its second tap), or mods. Anything else is said on the
+  window that asked, which gives `tell`, `_cover`, `_uncover` and `start_again`.
+- «World backups» (`copies_window.gd`, `CopiesWindow`; decision 454) of the world picked on «Load a game»: the copies kept of it,
+  a row each with its day, how long ago and why it was made, and «Go back», which takes two taps
+  ([../saving.md](../saving.md) «Copies of one's own worlds»).
 - «Who goes on?» (`continue_as.gd`, `ContinueAs`; the user's pick 2026-12-22, decision 245): asked once of a world that holds
   two characters of the player's, one played alone and one of its server ([../network/identity.md](../network/identity.md)
   «The world's own character»), before the world is loaded (`MenuPages.play` → `ContinueAs.ask`; `SaveGame.two_characters`

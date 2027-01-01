@@ -35,6 +35,7 @@ const AndroidFiles := preload("res://src/client/ui/settings/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
 const Share := preload("res://src/client/common/share.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
+const BuildCopies := preload("res://src/client/input/building/build_copies.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
@@ -52,11 +53,15 @@ const CODE := "player.code"
 const SERVERS := "servers.cfg"
 const WORKS := "works.json"
 const BIOMES := "biomes.json"
+## The copies of buildings (BuildCopies.PATH's name).
+const COPIES := "building_copies.json"
 ## What of user:// the zip holds: the worlds, the maps and the settings' files (Settings, ServerList,
-## who the player is to servers, the server's config, BookMarks, Updates, NewsMarks), the works of the editors (Works) and
-## the biomes the player was in (KnownBiomes): these two are taken in beside those of here, none of which goes. A file the
+## who the player is to servers, the server's config, BookMarks, Updates, NewsMarks, what is pinned on the screen and the
+## newcomer's hints), the works of the editors (Works), the biomes the player was in (KnownBiomes) and the copies of buildings
+## (BuildCopies): these three are taken in beside those of here, none of which goes. A file the
 ## game keeps for the player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, MAPS, "settings.cfg", SERVERS, KEY, CODE, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS, BIOMES]
+const KEPT := [WORLDS, MAPS, "settings.cfg", SERVERS, KEY, CODE, "server.cfg", "book.cfg", "versions.cfg", "news.cfg",
+	"pinned.cfg", "pinned_errands.cfg", "first_day.cfg", WORKS, BIOMES, COPIES]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"
@@ -94,6 +99,8 @@ static var everywhere := false
 ## The picker the game opened on Android: whom its file goes to (`done` of pick), when it opened,
 ## when the game last looked, and when it came back from the picker (0 before).
 static var _picked := Callable()
+## The name of the file picked last, or its address: a zip of one mod is called by it (ModZip.mod_name).
+static var picked_name := ""
 static var _opened_at := 0
 static var _looked_at := 0
 static var _back_at := 0
@@ -244,7 +251,8 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir, keep := fa
 				worlds[w] = _comes_in(w, names, sizes, here) and not (parts[1] == WORLDS \
 					and (WorldHold.taken(here) or keep and WorldStore.has_world(here)))
 				if worlds[w]:
-					WorldStore.erase_dir(here)
+					# The copies kept of the one here stay (WorldCopies): the caller made one before.
+					WorldStore.clear_dir(here)
 					if _saved(names, w):
 						out.worlds += 1
 						_came.append(parts[2])
@@ -266,7 +274,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir, keep := fa
 	return true
 
 
-## The worlds of here that those of the zip `zip` would take the place of: {"seed", "here", "there": {"day", "saved"} each}.
+## The worlds of here that those of the zip `zip` would take the place of: {"dir", "seed", "here", "there": {"day", "saved"} each}.
 ## Both may have been played since they were one world, which nothing in them tells, so the player is asked (FileWorlds)
 ## before `take` clears any.
 func replaces(zip: String, root := "user://") -> Array[Dictionary]:
@@ -283,7 +291,7 @@ func replaces(zip: String, root := "user://") -> Array[Dictionary]:
 			if not WorldStore.has_world(here) or not _saved(names, w) or not _comes_in(w, names, sizes, here) or WorldHold.taken(here):
 				continue
 			var mine: Dictionary = WorldStore.read_world(here).meta
-			found.append({"seed": int(mine.get("seed", 0)), "here": _when(mine), "there": _when(_world_in(w, names, sizes))})
+			found.append({"dir": here, "seed": int(mine.get("seed", 0)), "here": _when(mine), "there": _when(_world_in(w, names, sizes))})
 		_reader.close()
 	_reader = null
 	return found
@@ -436,6 +444,8 @@ func step(budget_ms: int) -> bool:
 				bytes = Works.joined(f[1], bytes)
 			elif f[0] == "user/" + BIOMES:
 				bytes = KnownBiomes.joined(f[1], _root.path_join(WORLDS), bytes, _came)
+			elif f[0] == "user/" + COPIES:
+				bytes = BuildCopies.joined(f[1], bytes)
 			if _write(f[1], bytes):
 				out.files += 1
 				if f[0].begins_with("content/"):
@@ -580,7 +590,8 @@ static func share() -> void:
 ## the Downloads or Recent): `left()`, when given, is called then and when that picker is left.
 static func pick(done: Callable, left := Callable(), title := "[import_saves]") -> void:
 	if OS.has_feature("web"):
-		PicturePick.pick(func(bytes: PackedByteArray, _name: String) -> void:
+		PicturePick.pick(func(bytes: PackedByteArray, name: String) -> void:
+			picked_name = name
 			done.call("" if _write(COPY, bytes) else "[the_file_could_not_be_read]"), true)
 		return
 	var android := OS.has_feature("android")
@@ -594,6 +605,7 @@ static func pick(done: Callable, left := Callable(), title := "[import_saves]") 
 		return
 	SystemFileDialog.show(Lang.t(title), "", false, PackedStringArray(FILTERS),
 		func(path: String) -> void:
+			picked_name = path
 			var ok := copy_file(path, COPY)
 			if not ok and android:
 				ok = AndroidFiles.copy_picked(path, COPY)
@@ -640,6 +652,7 @@ static func _look() -> void:
 	if uri == "":
 		Journal.info("save", "saves file picker came back with no file")
 		return
+	picked_name = uri
 	var ok := AndroidFiles.copy_uri(uri, COPY)
 	Journal.info("save", "saves file picked: %s: %s" % [uri, ok], true)
 	done.call("" if ok else "[the_file_could_not_be_read]")
