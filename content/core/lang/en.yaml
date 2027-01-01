@@ -6283,8 +6283,6 @@
 "[of_n2]": "%d of %d"
 "[needs]": "needs “%s”"
 "[and_it_needs]": "and it needs “%s”"
-"[goes_out_with_it]": "turns off %d more with it"
-"[without_it_off_too]": "%d more are off without it"
 "[seed_n2]": "Seed"
 "[random_seed]": "Random seed"
 "[mods_n2]": "Mods"
