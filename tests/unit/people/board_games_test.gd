@@ -252,7 +252,8 @@ func _test_clock() -> void:
 	games.step(t + 1000.0)
 	_check(_party(key).end == "", "the clock waits for the first moves of both")
 	_check(games.move(a.who, e.call(), 0, 0, "e2e4", t + 5.0) and games.move(b.who, e.call(), 0, 1, "e7e5", t + 9.0) and _party(key).left == [300.0, 300.0], "they cost no time")
-	_check(games.move(a.who, e.call(), 0, 2, "g1f3", t + 29.0) and _party(key).left == [280.0, 300.0], "then a move costs its seconds: %s" % [_party(key).left])
+	# Nearly: the clock counts from the start, and a difference across a power of two (512 s) is rounded.
+	_check(games.move(a.who, e.call(), 0, 2, "g1f3", t + 29.0) and is_equal_approx(_party(key).left[0], 280.0) and _party(key).left[1] == 300.0, "then a move costs its seconds: %s" % [_party(key).left])
 	games.step(t + 328.0)
 	_check(_party(key).end == "", "he has a second left")
 	_check(not games.move(b.who, e.call(), 0, 3, "b8c6", t + 330.0) and _party(key).end == "time" and _party(key).won == 0, "a move after the time is a loss")

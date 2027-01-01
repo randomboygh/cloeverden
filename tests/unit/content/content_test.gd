@@ -2,6 +2,8 @@ extends "res://tests/unit/test_case.gd"
 ## The data: yaml, the schemas, mods and patches, items, tools, recipes, the layer rule
 ## and the hot reload.
 
+const ContentLinks := preload("res://src/shared/content/content_links.gd")
+const ContentNames := preload("res://src/shared/content/content_names.gd")
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
 const Pictures := preload("res://src/shared/content/pictures.gd")
 const Music := preload("res://src/client/audio/music.gd")
@@ -17,6 +19,8 @@ func run() -> void:
 	_test_schemas()
 	_test_mods()
 	_test_old_worlds()
+	_test_past_worlds()
+	_test_bad_mod()
 	_test_records()
 	_test_renames()
 	_test_starts()
@@ -188,9 +192,9 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 73 and Mods.bundles("plants").size() == 85
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and _counted("animals") and _counted("plants")
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
-		and Mods.bundles("materials").size() == 26 and Mods.bundles("tools").size() == 129 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
+		and _counted("materials") and _counted("tools") and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
 	for i in Content.loaded.size():
 		for need in Content.deps(Content.loaded[i]):
@@ -207,8 +211,15 @@ func _test_mods_closure() -> void:
 		"a bundle's closure is it with what it cannot do without, in load order (a soft reference binds nothing, `requires` does): %s" % [ears])
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
-	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 73), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
-		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 85)", "a set is summed up by mods")
+	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of %d), Plants" % Mods.bundles("animals").size() and Lang.t(Mods.summary(["core"])) == "core only"
+		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of %d)" % Mods.bundles("plants").size(), "a set is summed up by mods")
+
+
+## Whether mod `mod` has as many bundles as folders with a bundle.yaml.
+func _counted(mod: String) -> bool:
+	var dir := "res://content/" + mod
+	var folders := Array(DirAccess.get_directories_at(dir)).filter(func(d: String) -> bool: return FileAccess.file_exists("%s/%s/bundle.yaml" % [dir, d]))
+	return folders.size() > 1 and Mods.bundles(mod).size() == folders.size()
 
 
 func _test_mods_test_mods() -> void:
@@ -231,7 +242,7 @@ func _test_mods_test_mods() -> void:
 	_write_file("res://content/_d/data/bushes.yaml", "- id: thorn\n  title: x\n  tint: \"#224422\"\n  cards: 3\n  rise: 0.3\n  spread: [0.2, 0.2, 0.2]\n  fruit: plants:nothing\n")
 	Content.refresh()
 	Mods.activate(["core", "animals/wolf", "animals/rabbit", "animals/sparrow", "_a", "_c", "_d", "_b"])
-	_check(Content.loaded == ["core", "_b", "_a", "animals/rabbit", "animals/sparrow", "animals/wolf"] or Content.loaded == ["core", "animals/rabbit", "animals/sparrow", "animals/wolf", "_b", "_a"],
+	_check(Content.loaded.filter(func(b: String) -> bool: return b != "_d") == ["core", "animals/rabbit", "animals/sparrow", "animals/wolf", "_b", "_a"],
 		"a bundle loads after what it requires and patches, one missing its requirement is left out: %s" % [Content.loaded])
 	_check(Content.loaded.find("_b") > Content.loaded.find("animals/wolf") and Content.loaded.find("_a") > Content.loaded.find("_b"), "patches load after their records")
 	var wolf: Dictionary = AiRules.SPECIES["animals:wolf"]
@@ -239,10 +250,12 @@ func _test_mods_test_mods() -> void:
 		"patches change only the fields they give, `+` adds to a list, and stack: %s" % [wolf])
 	_check(not AiRules.SPECIES.has("_c:ghost") and not AiRules.SPECIES.has("animals:cat") and Content.dropped.get("_c") == "_missing",
 		"records of bundles left out are not loaded: %s" % [Content.dropped])
-	_check(Content.dropped.get("_d") == "resources/fiber" and Crafting.get_recipe("_d:porridge").is_empty() and Trees.index("_d:fir") < 0,
-		"a bundle whose hard reference names a record of a bundle not in the set is left out with that bundle as the reason: %s" % [Content.dropped])
+	_check(Mods.resolve(Content.BUNDLES).dropped.get("_d") == "resources/fiber",
+		"a bundle whose hard reference names a record of a bundle not in a new world's set is left out with that bundle as the reason")
+	_check(not Content.dropped.has("_d") and Crafting.get_recipe("_d:porridge").is_empty() and Content.unmade.get("_d:porridge") == "resources/fiber" and Trees.index("_d:fir") >= 0,
+		"a set that loads with it all the same (a saved world's) leaves out the recipe alone: %s %s" % [Content.dropped, Content.unmade])
 	var sparrow: Dictionary = AiRules.SPECIES["animals:sparrow"]
-	_check(sparrow.likes.is_empty() and Trees.SPECIES.is_empty(), "a soft reference to a record not loaded is dropped: the sparrow lives without ears or trees")
+	_check(sparrow.likes.is_empty() and Trees.SPECIES.size() == 1, "a soft reference to a record not loaded is dropped: the sparrow lives without ears or trees")
 	var found := {}
 	for p in Content.problems:
 		for what in ["requires `_missing`", "core:nobody: patches", "rabbit.diet: `+`"]:
@@ -360,12 +373,10 @@ func _test_old_worlds() -> void:
 		and not Mods.additive("materials/copper") and not Mods.additive("plants/oak") and not Mods.additive("animals/wolf")
 		and not Mods.additive("core") and not Mods.additive("nothing"),
 		"a bundle of items, recipes, eras, starts and sounds only adds things to make; one with cells, trees or creatures does not")
-	# Bundles of things to make that came after world.json kept the bundles a world knew
-	# (the fish bundle has its fish swimming since, so it is no longer only things to make).
-	var since := ["animals/bat", "animals/beaver", "animals/camel", "animals/cave_fish", "animals/cave_spider", "animals/centipede", "animals/chicken", "animals/cow", "animals/crayfish", "animals/crocodile", "animals/dens", "animals/dog", "animals/donkey", "animals/eagle", "animals/fennec", "animals/flocks", "animals/game", "animals/gazelle", "animals/goat", "animals/grass_snake", "animals/heron", "animals/horse", "animals/house_cat", "animals/ibex", "animals/insects", "animals/lion", "animals/manure", "animals/marmot", "animals/milk", "animals/mole", "animals/monitor", "animals/moose", "animals/ostrich", "animals/pig", "animals/pika", "animals/ptarmigan", "animals/raven", "animals/roe", "animals/salamander", "animals/salting", "animals/scorpion", "animals/sheep", "animals/shellfish", "animals/smoking", "animals/snow_leopard", "animals/songbirds", "animals/stew", "animals/trophies", "animals/turtle", "animals/viper", "animals/whale", "animals/wool", "animals/yak", "animals/yard", "animals/zebra", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/cut_basalt", "materials/glass", "materials/leather", "materials/paper", "materials/steel", "materials/tar", "plants/beekeeping", "plants/cocoa", "plants/compost", "plants/dried_fruit", "plants/dyes", "plants/fermenting", "plants/hanging_basket", "plants/hedge", "plants/marinade", "plants/northern", "plants/ore_dyes", "plants/poppy_baking", "plants/quern", "plants/roasted_acorns", "plants/snowman", "plants/stew", "plants/wasp_nest", "plants/winter_decor", "resources/bottle", "resources/flotsam", "tools/anvil", "tools/aquarium", "tools/banner", "tools/bedding", "tools/bear_cloak", "tools/bell", "tools/bellows", "tools/big_chest", "tools/big_snare", "tools/bloomery", "tools/board_games", "tools/boats", "tools/boiled_water", "tools/books", "tools/boundary_post", "tools/bow", "tools/cache", "tools/camps", "tools/candle", "tools/canvas_backpack", "tools/carved_pole", "tools/carved_wood", "tools/cellar_bin", "tools/cloth_clothes", "tools/compass", "tools/composite_bow", "tools/crayfish_trap", "tools/door", "tools/drip_barrel", "tools/drying_rack", "tools/fence", "tools/fiber_clothes", "tools/figurines", "tools/fire_arrow", "tools/firefly_jar", "tools/fireplace", "tools/fish_trap", "tools/fishing_net", "tools/fishing_rod", "tools/floating_lantern", "tools/furniture", "tools/gems", "tools/glow_lamp", "tools/gold_pan", "tools/grapple", "tools/greenhouse", "tools/hatch", "tools/hide_clothes", "tools/hoe", "tools/ice_carving", "tools/ice_fishing", "tools/instruments", "tools/ivory", "tools/jewellery", "tools/kapok", "tools/kite", "tools/knife", "tools/ladder", "tools/lantern", "tools/leather_bag", "tools/leather_sling", "tools/leister", "tools/long_rope", "tools/loom", "tools/mahogany", "tools/meteorite", "tools/mirrors", "tools/mosaic", "tools/music_box", "tools/needle", "tools/notes", "tools/obsidian", "tools/oil_lamp", "tools/paintings", "tools/pit_trap", "tools/pot_dishes", "tools/potters_wheel", "tools/precious", "tools/quiver", "tools/rain_barrel", "tools/rain_catcher", "tools/rope_arrow", "tools/rubber", "tools/scarecrow", "tools/shears", "tools/shield", "tools/sickle", "tools/signs", "tools/skates", "tools/sky_lantern", "tools/sling", "tools/snare", "tools/snow_water", "tools/snowshoes", "tools/soapstone", "tools/spear", "tools/spinning_wheel", "tools/stairs", "tools/stone_statue", "tools/sulfur_light", "tools/sundial", "tools/sunken_boats", "tools/tableware", "tools/tar_torch", "tools/tarred_cloak", "tools/tent", "tools/training", "tools/trap", "tools/watering_can", "tools/waterskin", "tools/weather_vane", "tools/well", "tools/whetstone", "tools/wicker_bag", "tools/wicker_furniture", "tools/wind_chime", "tools/window", "tools/woven_rugs", "tools/zip_line"]
-	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and not b in since)
-	_check(adds == Mods.OLD_ADDITIVE and since.all(func(b: String) -> bool: return Mods.additive(b)),
-		"OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])
+	# world.json keeps the bundles a world knew since the end of October; what came later is known by it.
+	var days := _bundle_days()
+	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and days.get(b, "now") <= "2026-10-31")
+	_check(adds == Mods.OLD_ADDITIVE, "OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])
 	var without := func(out: Array) -> Array: return all.filter(func(b: String) -> bool: return not b in out)
 	var at_8 := Mods.of_world({"content": 8, "mods": without.call(["tools/torch", "tools/sword"])})
 	_check(at_8 == without.call(["tools/sword"]), "a world saved before the torch gets it; a bundle it had left out stays out: %s" % [at_8])
@@ -382,19 +393,10 @@ func _test_old_worlds() -> void:
 	_check(Mods.of_world({"content": 9, "mods": no_wolf, "known": no_wolf}) == all and Mods.of_world({"content": 9, "mods": no_wolf, "known": all}) == no_wolf,
 		"one with creatures that says it `joins` comes into a world that did not know it, and stays out of one begun without it on purpose")
 	Content.universe()["animals/wolf"].info.erase("joins")
-	# Bundles with cells, trees or creatures that came later never join an old world, so no
-	# bundle such a world has may need one: the kiln once made the roof tiles and left the
-	# old worlds without it and the 25 bundles behind it (#982). Add each new one here.
-	var land_since := ["materials/roof_tiles", "plants/herbal_tea", "plants/pumpkin", "plants/sunflower", "plants/weeds", "plants/viburnum"]
-	for b: String in land_since:
-		var old: Array = without.call([b])
-		var opened := Mods.of_world({"content": 9, "mods": old, "known": old})
-		var lost: Dictionary = Mods.resolve(opened).dropped
-		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
-			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
-	# (the cows, the dogs, the goats, the ravens, the sheep and the beasts of the dry lands, the swamps, the mountains and the caves say they `joins` and need nothing of any other mod, the dens are only things; the horses' saddle the ostrich's eggs in a pan and the cave spider's silk need "Materials" and more, the pigs' lard is salted with a thing of "Resources").
-	_check(bare == ["core", "animals/bat", "animals/beaver", "animals/camel", "animals/cave_fish", "animals/centipede", "animals/cow", "animals/crayfish", "animals/crocodile", "animals/dens", "animals/dog", "animals/eagle", "animals/fennec", "animals/gazelle", "animals/goat", "animals/grass_snake", "animals/heron", "animals/house_cat", "animals/ibex", "animals/lion", "animals/marmot", "animals/mole", "animals/monitor", "animals/pika", "animals/ptarmigan", "animals/raven", "animals/salamander", "animals/scorpion", "animals/sheep", "animals/snow_leopard", "animals/songbirds", "animals/trophies", "animals/turtle", "animals/viper", "animals/wolf", "animals/yak", "animals/zebra"], "a bundle joins only a world that has its mod: %s" % [bare])
+	_check("animals/bat" in bare and not "animals/horse" in bare and not "animals/rabbit" in bare
+		and bare.all(func(b: String) -> bool: return b in ["core", "animals/wolf"] or Mods.mod_of(b) == "animals" and Mods.additive(b))
+		and Mods.resolve(bare).dropped.is_empty(), "a bundle joins only a world that has its mod and all it needs: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
 	var fine := true
 	for content in range(1, 10):
@@ -412,6 +414,75 @@ func _test_old_worlds() -> void:
 		"a world of bundles and mods there are misses none")
 	var gone := Mods.missing({"mods": ["core", "animals/unicorn", "my_mod", "animals/unicorn", 7]})
 	_check(gone == ["animals/unicorn", "my_mod"], "a bundle and a mod not here are missing, each once: %s" % [gone])
+
+
+## The day each bundle came into the game (bundle_dates.yaml, tools/bundle_dates.py); one not there is newer than all.
+func _bundle_days() -> Dictionary:
+	var out := {}
+	var days: Dictionary = Yaml.new().parse(FileAccess.get_file_as_string("res://tests/unit/content/bundle_dates.yaml"))
+	for day: String in days:
+		for b: String in days[day]:
+			out[b] = day
+	return out
+
+
+## A world made on any day of the past keeps every bundle it was made with: a bundle with cells or trees that came
+## later never joins it, so a recipe that needs one goes alone, not with its whole bundle and the things of it in the
+## world (the hives went with the jam of pears, the stone walls with the whitewash).
+func _test_past_worlds() -> void:
+	var all := Mods.all()
+	var days := _bundle_days()
+	var lost := {}
+	var dates := {}
+	for b: String in days:
+		dates[days[b]] = true
+	for day: String in dates:
+		var had := all.filter(func(b: String) -> bool: return days.get(b, "now") <= day)
+		var opened := Mods.of_world({"content": 9, "mods": had, "known": had})
+		for b: String in Mods.resolve(opened, opened).dropped:
+			lost[b] = day
+	_check(dates.size() > 40 and lost.is_empty(), "a world of each of %d days past keeps its bundles: lost %s" % [dates.size(), lost])
+	var was := Content.BUNDLES.duplicate()
+	var hives := all.filter(func(b: String) -> bool: return days.get(b, "now") <= "2026-12-18")
+	hives = Mods.of_world({"content": 9, "mods": hives, "known": hives})
+	_check(not "plants/pear" in hives and Mods.resolve(hives).dropped.has("plants/beekeeping"), "a new world without pears has no hives")
+	var problems := Mods.activate(hives)
+	_check(problems.is_empty() and Content.dropped.is_empty() and Items.has("plants:log_hive") and not Crafting.get_recipe("plants:log_hive").is_empty()
+		and Crafting.get_recipe("plants:pear_jam").is_empty() and Content.unmade.get("plants:pear_jam") == "plants/pear"
+		and Crafting.RECIPES.all(func(r: Dictionary) -> bool: return Content.find("recipes", r.id) == r),
+		"a world of hives begun before the pears keeps them and lacks the jam alone: %s %s %s" % [problems, Content.dropped, Content.unmade])
+	Mods.activate(was)
+
+
+## A mod with mistakes in it harms nothing but itself: the rest of the content loads whole.
+func _test_bad_mod() -> void:
+	before = Content.BUNDLES.duplicate()
+	var count := Content.record_count()
+	var wolf: Dictionary = Content.find("creatures", "animals:wolf").duplicate()
+	DirAccess.make_dir_recursive_absolute("res://content/_bad/data")
+	DirAccess.make_dir_recursive_absolute("res://content/_id")
+	_write_file("res://content/_bad/mod.yaml", "id: _bad\ntitle: Bad\nversion: \"1\"\napi: 1\n")
+	_write_file("res://content/_id/mod.yaml", "id: 5\ntitle: Bad\nversion: \"1\"\napi: 1\n")
+	_write_file("res://content/_bad/data/creatures.yaml", "- id: animals:wolf\n  patch: true\n  health: lots\n  biomes: 7\n  diet+: [5]\n  sight: 99\n  wings: 2\n")
+	_write_file("res://content/_bad/data/items.yaml", "- id: gem\n  title: x\n  weight: 1\n  stack: 1\n- id: a\n  title: x\n  patch: \"yes\"\n- id: b\n  title: x\n  replaces: 1\n")
+	_write_file("res://content/_bad/data/recipes.yaml", "- id: gem\n  title: x\n  makes: gem\n  needs: {materials:corrd: 1}\n")
+	_write_file("res://content/_bad/data/weapons.yaml", "- id: gem\n  title: x\n")
+	Content.refresh()
+	var problems := Mods.activate(before + ["_bad", "_id"])
+	var now: Dictionary = Content.find("creatures", "animals:wolf")
+	_check(Content.record_count() == count + 1 and Content.dropped.is_empty() and not Content.find("items", "_bad:gem").is_empty(),
+		"a mod with mistakes adds what is right in it and takes nothing away: %d records, %d before" % [Content.record_count(), count])
+	_check(now.health == wolf.health and now.biomes == wolf.biomes and now.diet == wolf.diet and now.sight == 99,
+		"a field a patch writes wrong stays as it was, the others change: %s" % [[now.health, now.biomes, now.diet, now.sight]])
+	_check(Crafting.get_recipe("_bad:gem").is_empty() and Content.unmade.get("_bad:gem") == "", "a recipe of a thing no mod has is left out")
+	for what: String in ["id must be `_id`", "`_bad:a`.patch", "`_bad:b`.replaces", "wolf.health", "wolf.biomes", "wolf.diet", "wolf.wings", "weapons.yaml", "materials:corrd"]:
+		_check(Array(problems).filter(func(p: String) -> bool: return what in p).size() == 1, "the loader says `%s` once: %s" % [what, problems])
+	for f in DirAccess.get_files_at("res://content/_bad/data"):
+		DirAccess.remove_absolute("res://content/_bad/data/" + f)
+	for f in ["_bad/data", "_bad/mod.yaml", "_bad", "_id/mod.yaml", "_id"]:
+		DirAccess.remove_absolute("res://content/" + f)
+	Content.refresh()
+	Mods.activate(before)
 
 
 ## Every reference field names its link and the action behind it from the lists the
@@ -557,9 +628,9 @@ func _test_schemas() -> void:
 				refs += 1
 		for ref: Array in Content.refs(kind):
 			var spec: Dictionary = ref[1]
-			if not Content.RELATIONS.has(spec.get("rel", "")):
+			if not ContentLinks.RELATIONS.has(spec.get("rel", "")):
 				unnamed.append("%s.%s: no link" % [kind, ref[0]])
-			if spec.has("via") and not spec.via in Content.ACTIONS:
+			if spec.has("via") and not spec.via in ContentLinks.ACTIONS:
 				unnamed.append("%s.%s: no action `%s`" % [kind, ref[0], spec.via])
 	_check(unnamed.is_empty(), "every reference field names its link: %s" % [unnamed])
 	var listed := 0
@@ -607,14 +678,14 @@ func _test_records() -> void:
 	_check(AiRules.SPECIES["animals:rabbit"].bundle == "animals/rabbit" and AiRules.SPECIES["animals:rabbit"].title != "Другой кролик",
 		"a record of the same id without `replaces` leaves the first one: %s" % [AiRules.SPECIES["animals:rabbit"].bundle])
 	found = {}
-	for w in Content.warnings:
+	for w in ContentNames.warnings():
 		for what in ["`_e:odd_name` makes `materials:cord`: name it `cord`", "`_e:cord_from_bark`: `bark` is not among",
 				"`_e:club`: a tool is named", "the tag `Heavy Wood` is not a lowercase word", "the tag `heavy` is on nothing else"]:
 			if what in w:
 				found[what] = true
-	_check(found.size() == 5, "names against the rules are warnings (%d of 5): %s" % [found.size(), Content.warnings])
-	_check(not Array(Content.warnings).any(func(w: String) -> bool: return "`tools:pot`" in w or "`materials:crucible`" in w),
-		"a tool that never wears (a vessel: the clay pot, the crucible) is named by itself: %s" % [Content.warnings])
+	_check(found.size() == 5, "names against the rules are warnings (%d of 5): %s" % [found.size(), ContentNames.warnings()])
+	_check(not Array(ContentNames.warnings()).any(func(w: String) -> bool: return "`tools:pot`" in w or "`materials:crucible`" in w),
+		"a tool that never wears (a vessel: the clay pot, the crucible) is named by itself: %s" % [ContentNames.warnings()])
 	Mods.activate(before)
 	for f in ["data/items.yaml", "data/creatures.yaml", "data/recipes.yaml", "mod.yaml"]:
 		DirAccess.remove_absolute(mod + "/" + f)
@@ -622,8 +693,8 @@ func _test_records() -> void:
 	DirAccess.remove_absolute(mod)
 	Content.refresh()
 	Mods.rescan()
-	_check(Content.problems.is_empty() and Content.warnings.is_empty() and AiRules.SPECIES["animals:wolf"].bundle == "animals/wolf",
-		"the full set loads clean again, without warnings: %s" % [Content.warnings])
+	_check(Content.problems.is_empty() and ContentNames.warnings().is_empty() and AiRules.SPECIES["animals:wolf"].bundle == "animals/wolf",
+		"the full set loads clean again, without warnings: %s" % [ContentNames.warnings()])
 
 
 ## A record that was called otherwise lists its old ids in `was`: a save naming one

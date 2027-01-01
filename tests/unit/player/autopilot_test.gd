@@ -16,6 +16,7 @@ func run() -> void:
 	_test_first_day()
 	_test_food()
 	_test_house()
+	_test_bag()
 	pilot = null
 
 
@@ -59,3 +60,12 @@ func _test_food() -> void:
 func _test_house() -> void:
 	var homes := Blueprints.of_kind("home").filter(func(r: Dictionary) -> bool: return int(r.level) == 0 and Blueprints.possible(r))
 	_check(not homes.is_empty(), "a home is open to build from the start")
+
+
+## What is not told apart by a schema's own default: nothing but a bed is a bed, nothing but a garment is worn.
+func _test_bag() -> void:
+	_check(Autopilot._is_bed("tools:grass_mat") and not Autopilot._is_bed("plants:moss"), "a mat is slept on, moss is not")
+	_check(pilot.spurned(64).is_empty(), "off, it keeps nothing from being picked up")
+	pilot._heaps.append(Vector3.ZERO)
+	_check(pilot._in_heap(Vector3(0.5, 0.0, 0.0)) and not pilot._in_heap(Vector3(5.0, 0.0, 0.0)), "what lies by its heap is left there")
+	pilot._heaps.clear()

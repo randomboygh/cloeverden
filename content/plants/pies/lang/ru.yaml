@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/pies/bundle.yaml
+"[plants.pies.bundle]": "Пироги"
+
+# content/plants/pies/data/items.yaml
+"[plants.items.apple_pie]": "Пирог с яблоком"
+"[plants.items.apple_pie.about]": "Ломтики яблок уложены розой и запечены с мёдом. Можно поставить на стол."
+"[plants.items.berry_pie]": "Пирог с ягодами"
+"[plants.items.berry_pie.about]": "Любые ягоды с мёдом под решёткой из теста. Можно поставить на стол."
+"[plants.items.fish_pie]": "Пирог с рыбой"
+"[plants.items.fish_pie.about]": "Испечён в форме рыбы, и начинка рыбная. Очень сытный. Можно поставить на стол."
+"[plants.items.mushroom_pie]": "Пирог с грибами"
+"[plants.items.mushroom_pie.about]": "Любые грибы под корочкой, а на ней гриб из теста. Можно поставить на стол."
+
+# content/plants/pies/data/recipes.yaml
+"[plants.recipes.apple_pie]": "Пирог с яблоком"
+"[plants.recipes.berry_pie]": "Пирог с ягодами"
+"[plants.recipes.fish_pie]": "Пирог с рыбой"
+"[plants.recipes.mushroom_pie]": "Пирог с грибами"

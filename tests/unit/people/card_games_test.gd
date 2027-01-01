@@ -222,6 +222,9 @@ func _test_server() -> void:
 	_check(_ask(b, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60, 0]) == false and _ask(b, Protocol.CARD_JOIN, [key, 0, 0]) == true
 		and _ask(b, Protocol.CARD_JOIN, [key, 0, 0]) == false, "another sits down, once")
 	_check(_act(c, key, "start") == false and _ask(c, Protocol.CARD_JOIN, [key, 0, 0]) == true and _act(c, key, "leave") == true and _party(key).who == [1, 2], "a third one sits down and stands up")
+	for who: PlayerLink in [b, c]:
+		_check(_ask(who, Protocol.BOARD_JOIN, [key, 0]) == false and _ask(who, Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false
+			and _ask(who, Protocol.BOARD_SAY, [key, 0, "resign"]) == false and _party(key).who == [1, 2], "the asks of a board do nothing to a party of cards")
 	_check(_act(b, key, "start") == true and _party(key).stage == "play", "they begin")
 	_check(_ask(c, Protocol.CARD_JOIN, [key, 0, 0]) == false and _ask(c, Protocol.CARD_HAND, [key, 0]) == [] and _act(c, key, "take") == false, "nobody else comes in, or sees a hand")
 	var links := [a, b]

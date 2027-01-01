@@ -163,6 +163,8 @@ content/plants/
                         without a smoker or a burning torch in hand stings (`bee_stings`)
   poppy_baking/         "Poppy-seed baking": the seeds of the steppe's poppies (picked while it is in bloom, "Biomes" → "Steppe") baked
                         with flour into poppy-seed rolls in the kiln (cooking level 5)
+  pies/                 "Pies": an apple and a berry pie (any berries) with honey, cooking level 7, a fish and a mushroom pie (any of
+                        them), cooking level 8: flour and fat or butter in the kiln; each can stand on a table (`on_table`)
   wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
                         swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
                         is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`

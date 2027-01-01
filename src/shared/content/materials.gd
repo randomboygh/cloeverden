@@ -166,6 +166,9 @@ static func _static_init() -> void:
 ## The most materials a cell (a byte) can tell apart, and how many past it the last
 ## refresh left out.
 const MOST := 255
+## How many materials with a texture, and barks of trees beside them, the atlas and the mesh hold (6 bits, 63 none:
+## PixelTextures, MeshFaces.pack).
+const MOST_TILED := 63
 static var left_out := 0
 
 
@@ -394,6 +397,8 @@ static func engine_problems() -> PackedStringArray:
 			out.append("materials: the engine needs `%s`" % KNOWN[name])
 	if left_out > 0:
 		out.append("materials: at most %d materials fit in a cell; %d more were left out" % [MOST, left_out])
+	if TILED > MOST_TILED:
+		out.append("materials: %d materials with a texture, the atlas holds %d; the last are drawn wrong" % [TILED, MOST_TILED])
 	return out
 
 

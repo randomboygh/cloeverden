@@ -297,6 +297,41 @@ func _free_spot(p: Vector3) -> Vector3:
 		up = _up_onto(q, floori(q.x) == floori(p.x) and floori(q.z) == floori(p.z))
 		if up != q:
 			return up
+	return _off_bed(p)
+
+
+## How far (cells) a body whose head is in a ceiling gets off what it was put on (_off_bed), how far apart the places it
+## tries are, how many ways it tries, and how far under its feet the floor there may be.
+const OFF_BED := 2.25
+const OFF_BED_STEP := 0.25
+const OFF_BED_WAYS := 16
+const OFF_BED_DOWN := 1.0
+
+
+## The body at `p` (in cells) put on a bed or a seat with no room over it to stand (two cells from the floor to the
+## ceiling) gets off it once it is pushed: ducked as low as the floor beside lets it stand, it goes over the bed to the
+## nearest place where it stands whole, ahead of the push if it can, else on another side; through nothing that stands higher than the bed. `p`
+## for none, and while nothing pushes it: one asleep or sitting stays (the user's report, 2026-12-31).
+func _off_bed(p: Vector3) -> Vector3:
+	if move_input == Vector2.ZERO or _collides(p, HEIGHT - OFF_BED_DOWN):
+		return p
+	var push := move_input.normalized()
+	var ways: Array[Vector2] = []
+	for k in OFF_BED_WAYS:
+		ways.append(push.rotated(k * TAU / OFF_BED_WAYS))
+	ways.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.dot(push) > b.dot(push))
+	for ahead: bool in [true, false]:
+		var open := ways.filter(func(way: Vector2) -> bool: return (way.dot(push) > 0.5) == ahead)
+		for i in range(1, roundi(OFF_BED / OFF_BED_STEP) + 1):
+			for way: Vector2 in open.duplicate():
+				var q := p + Vector3(way.x, 0.0, way.y) * OFF_BED_STEP * i
+				if _collides(q, HEIGHT - OFF_BED_DOWN):
+					open.erase(way)
+					continue
+				var floor_y := _ground_top(q, p.y - OFF_BED_DOWN, p.y)
+				q.y = floor_y if floor_y > -INF else p.y - OFF_BED_DOWN
+				if not _collides(q):
+					return q
 	return p
 
 

@@ -1131,6 +1131,69 @@ func _home_page(main: Node) -> void:
 	s.territory.thing_gone(cell)
 
 
+## The list of needs on the page «Chores» (Errands): a thing and an errand in words added by its window, the line tapped
+## opens its own, where it is pinned in the corner under the state, ticked and taken off; a recipe's button asks for what
+## it lacks.
+func _errands(main: Node) -> void:
+	var hud = main.hud
+	main.host.player.inventory.add("materials:planks", 1)
+	hud.open_chores()
+	await _wait_ms(500)
+	var page = hud.bag.home_page
+	_check(page.visible and page.add_button.is_visible_in_tree(), "the page has its button to add")
+	page.ensure_control_visible(page.add_button)
+	await _frames(3)
+	_check(await _tap(page.add_button) and hud.sign_window != null, "it opens the window")
+	var window = hud.sign_window
+	window._show(true)
+	window.errand.text = "Feed the hens"
+	window._light()
+	await _frames(3)
+	_check(await _tap(window._done) and hud.sign_window == null, "said, it closes")
+	await _wait_ms(500)
+	hud.open_errand_ask()
+	window = hud.sign_window
+	await _frames(20)
+	_check(not window.cells.is_empty() and window.cells[0].visible, "the things had stand in it to pick from")
+	window._pick("materials:planks")
+	window._n = 40
+	window.save()
+	await _wait_ms(500)
+	_check(page.needs.size() == 2 and main.errands.lines[1].need == 40, "both stand on the page: %s" % [main.errands.lines])
+	if page.needs.size() != 2:
+		return
+	page.ensure_control_visible(page.needs[0])
+	await _frames(3)
+	_check(await _tap(page.needs[0]) and hud.sign_window != null, "a line opens its window")
+	hud.sign_window.close()
+	await _frames(3)
+	for l: Dictionary in main.errands.lines:
+		main.errands.pin(l.id, true)
+		hud.open_errand(l.id)
+		await _frames(3)
+		_check(hud.sign_window.is_visible_in_tree(), "a pinned line's window shows")
+		hud.sign_window.close()
+		await _frames(2)
+	hud.toggle_bag()
+	await _frames(6)
+	var corner: Rect2 = hud.pinned_errands.get_global_rect()
+	_check(hud.pinned_errands.visible and absf(corner.position.x - hud.vitals.get_global_rect().position.x) < 1.0,
+		"pinned they stand in the corner on the line of the state: %s" % [corner])
+	# (The server takes so many of such asks in two seconds: Requests.SPARING.)
+	await _wait_ms(2100)
+	for l: Dictionary in main.errands.lines.duplicate():
+		main.errands.pin(l.id, false)
+		main.errands.drop(l.id)
+	main.host.player.inventory.remove("materials:planks", 1)
+	# (The answer of a slow machine is waited for.)
+	for i in 20:
+		if not main.errands.lines.is_empty():
+			await _wait_ms(200)
+	_check(main.errands.lines.is_empty() and not hud.pinned_errands.visible, "taken off, they are gone: %s, %s" % [main.errands.lines, hud.pinned_errands.visible])
+	# The parts after this one open the bag on its own tab.
+	hud.bag.show_tab("bag")
+
+
 ## The way back to one's own sack (backlog 2р item 5; SackWay, WayMarks, WayCard): while it lies off the screen its
 ## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
 ## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
@@ -9287,9 +9350,104 @@ func _autopilot(main: Node) -> void:
 	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
 	c.bench_move = Vector2.ZERO
 	c.read_move()
+	await _autopilot_bag(main)
+	await _autopilot_thirst(main)
+	_autopilot_pit(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
+## A bag full of junk with no chest near is emptied and not filled with the same again (user 2026-12-31: it went round for good).
+func _autopilot_bag(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var kept := _bags_emptied(main)
+	var bag = main.host.player.inventory
+	var junk := ["plants:cactus_seeds", "plants:sedge_seeds", "plants:reeds_seeds", "materials:ochre", "plants:kapok", "plants:madder_root"]
+	pilot.turn(false)
+	for i in bag.slots.size():
+		bag.slots[i] = [junk[i % junk.size()], 1]
+	bag.changed.emit()
+	await _frames(4)
+	pilot.turn(true)
+	for e: Dictionary in main.placed.things:
+		pilot._leave_alone(e.cell)
+	await _until(func() -> bool: return bag.slots.count(null) >= pilot.FREE_WANTED, 20000)
+	_check(bag.slots.count(null) >= pilot.FREE_WANTED, "the autopilot makes room in a bag full of junk: %s" % [bag.slots])
+	_check(not pilot._spurned.is_empty() and pilot.spurned(64).size() <= 64, "it knows what it threw away")
+	# The same picked up again would fill the bag within a second or two.
+	var until := Time.get_ticks_msec() + 4000
+	var least: int = bag.slots.count(null)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+		for id: String in pilot._spurned:
+			if bag.count(id) > 0 and pilot._worth_taking(id):
+				least = -1
+	_check(least >= 0 and bag.slots.count(null) >= pilot.FREE_SLOTS, "what was thrown away stays on the ground: %s" % [bag.slots])
+	pilot.turn(false)
+	_check(pilot.spurned(64).is_empty(), "turned off it keeps nothing from the player's hands")
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(4)
+	pilot.turn(true)
+
+
+## With no water in sight it goes on into new land for it, its walk not broken off by the thirst itself.
+func _autopilot_thirst(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var vitals = main.host.player.vitals
+	var water: float = vitals.water
+	vitals.water = 20.0
+	await _until(func() -> bool: return main.character.vitals.water < 30.0, 5000)
+	pilot._done()
+	# The look round has come to its end with nothing found.
+	pilot._water_ring = pilot.WATER_FAR + 1
+	pilot._last_water = null
+	var v = main.character.vitals
+	v.water = 20.0
+	pilot._drinks(0.02)
+	_check(pilot._job.get("for_water", false), "no water near: it sets out for some: %s" % [pilot._job])
+	var job: Dictionary = pilot._job
+	for i in 10:
+		pilot._drinks(0.02)
+	_check(is_same(pilot._job, job) or pilot._job.is_empty(), "the thirst does not break off the way to water")
+	_check(pilot.doing == "[pilot_looks_for_water]", "and it says so: %s" % pilot.doing)
+	pilot._done()
+	vitals.water = water
+
+
+## The way out of a pit: a step up, else a wall within the hands' reach, else a niche in a higher one; a step that was not got
+## up is cut away.
+func _autopilot_pit(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var w = main.world
+	var at: Vector3i = main.controls.feet() + Vector3i(0, -4, 0)
+	var saved := {}
+	for x in range(at.x - 1, at.x + 2):
+		for z in range(at.z - 1, at.z + 2):
+			for y in range(at.y - 1, at.y + 8):
+				saved[Vector3i(x, y, z)] = [w.get_cell(x, y, z), w.is_natural(x, y, z)]
+				w.set_cell(x, y, z, Mat.DIRT if y < at.y or y < at.y + 4 and Vector2i(x, z) != Vector2i(at.x, at.z) else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	var way: Array = pilot._way_up(at, {})
+	_check(way[0].y == at.y + 2, "walls higher than the hands reach: a niche is cut (%s from %s)" % [way, at])
+	var east := Vector3i(at.x + 1, at.y, at.z)
+	w.set_cell(east.x, at.y + 3, east.z, Mat.AIR)
+	way = pilot._way_up(at, {})
+	_check(way[0] == east + Vector3i(0, 2, 0), "a lower wall is cut from its top: %s" % [way])
+	w.set_cell(east.x, at.y + 2, east.z, Mat.AIR)
+	w.set_cell(east.x, at.y + 1, east.z, Mat.AIR)
+	var step := east + Vector3i.UP
+	way = pilot._way_up(at, {step: 3})
+	_check(way == [step, 0], "the wall cut down is a step to go up: %s" % [way])
+	for c: Vector3i in saved:
+		if c.x != east.x or c.z != east.z:
+			w.set_cell(c.x, c.y, c.z, Mat.STONE if c.y < at.y + 4 and Vector2i(c.x, c.z) != Vector2i(at.x, at.z) else Mat.AIR)
+	way = pilot._way_up(at, {[step]: 1})
+	_check(way[0] == east, "a step not got up is cut away: %s" % [way])
+	for c: Vector3i in saved:
+		w.set_cell(c.x, c.y, c.z, saved[c][0])
+		w.set_natural(c.x, c.y, c.z, saved[c][1])
 
 
 func _work_by_itself(main: Node) -> void:
@@ -9657,9 +9815,13 @@ func _start_alone() -> void:
 	await _report_alone(start)
 	# The sparrow blown up there brings the developer mode, and asks nothing of what is not there yet (a script error).
 	var agreed: Array = [start.settings.analytics, start.settings.improve]
+	menu.fill_page("top")
+	_check(not menu.buttons.has("test"), "no «Тестирование» in the menu before the developer mode")
 	menu._explode()
 	_check(start.settings.testing_unlocked, "the sparrow of the menu's own scene opens the developer mode")
+	_check(menu.page_now == "top" and menu.buttons.has("test"), "«Тестирование» comes into the menu at once")
 	start.settings.set_testing(false)
+	menu.fill_page("single")
 	start.settings.set_consent("analytics", agreed[0], "as it was")
 	start.settings.set_consent("improve", agreed[1], "as it was")
 	menu.buttons.worlds.pressed.emit()
@@ -9676,11 +9838,42 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _testing_alone()
 	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## «Тестирование» opened from the menu with no world yet: each tab is there, what is done to a world waits for one, and
+## a switch kept for it works already.
+func _testing_alone() -> void:
+	var start := await _start_scene()
+	var s = start.settings
+	var menu = start.menu
+	var agreed: Array = [s.analytics, s.improve]
+	menu._explode()
+	menu.buttons.test.pressed.emit()
+	var main := await _main_after(start)
+	var window: Control = menu.settings_menu()
+	_check(main != null and not main.world_started and window.visible and window.page == "test", "«Тестирование» opens before a world")
+	if main == null:
+		return
+	for tab: Array in window.tabs_of("test"):
+		window.show_section(tab[0])
+		await _frames(2)
+		_check(window.sections.test == tab[0], "its tab %s is there" % tab[0])
+	var row := func(tab: String, name: String) -> Array:
+		return window._all_rows(tab).filter(func(r: Variant) -> bool: return r is Array and r[0] == name)[0]
+	_check(not row.call("world", "[season]")[5].call() and row.call("player", "[player_speed]")[5].call(),
+		"before a world its clock waits, the player's switches do not")
+	_check(window._all_rows("player").filter(func(r: Variant) -> bool: return r is Dictionary and r.has("works")).all(
+		func(r: Dictionary) -> bool: return not r.works), "nothing is given before a world")
+	main.settings.set_testing(false)
+	main.settings.set_consent("analytics", agreed[0], "as it was")
+	main.settings.set_consent("improve", agreed[1], "as it was")
+	await _leave(main)
 
 
 ## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
@@ -11167,6 +11360,7 @@ func _run_clear_data() -> void:
 	_sack_label(main)
 	await _sack_way(main)
 	await _home_page(main)
+	await _errands(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_menu(main)

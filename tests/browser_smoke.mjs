@@ -103,7 +103,10 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
       await page.waitForTimeout(120);
     }
     await waitFor('easter egg', 'the easter egg after ten taps on the sparrow');
-    await tap(rectOf(menu, 'single'));
+    // «Тестирование» came into the page at once: its buttons stand anew.
+    const top = await waitFor('menu page top', 'the first page with «Тестирование»');
+    if (top && !rectOf(top, 'test')) errors.push(`${name}: no «Тестирование» after the easter egg: ${top}`);
+    await tap(rectOf(top || menu, 'single'));
     const single = await waitFor('menu page single', 'the page «Одиночная игра»');
     if (single) await tap(rectOf(single, 'new'));
     const setup = await waitFor('world setup shown', 'the world setup screen');

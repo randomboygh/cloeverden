@@ -49,6 +49,8 @@ the light goes over the sky it runs through every one of them:
   as the light climbs, none while the light is overhead.
 - An edge alone on its line has a streak of its own, a window's frame too. So each row of a list has one on its upper edge.
 - The windows, the game's screen behind them and the messages over it are apart, and so is a window that lies over another.
+- The state's panel is lit by itself too, though it stands level with the top buttons: the bag brings it up, and the
+  buttons' streak must not jump as it comes and goes (the owner, 2026-12-31; `GlintLines.set_screen`, `alone`).
 - The streak is a quarter of its line, 60 px at most (43 px upright): in a row of buttons it lies on two or three at once
   (the owner's pick of three lengths).
 
