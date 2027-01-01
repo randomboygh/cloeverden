@@ -746,7 +746,7 @@ func cut_ivy(e: Dictionary, text: String) -> void:
 	_renew(e, {"text": text})
 
 
-## The words of thing `e` are `text` from now on (a trellis's vine planted or picked, Vines).
+## The words of thing `e` are `text` from now on (a trellis's vine or a tub's tree planted or picked, Vines, TubTrees).
 func set_text(e: Dictionary, text: String) -> void:
 	_renew(e, {"text": text})
 

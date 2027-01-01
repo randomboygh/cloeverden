@@ -14,6 +14,7 @@ const ShuttersLook := preload("res://src/client/view/models/shutters_look.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Vines := preload("res://src/shared/game/placed/vines.gd")
+const TubTrees := preload("res://src/shared/game/placed/tub_trees.gd")
 const Content := preload("res://src/shared/content/content.gd")
 
 ## The parts of a model drawn apart, `<model><suffix>`, that Props moves: a vane's arrow, a wind chime's
@@ -80,6 +81,13 @@ func _init() -> void:
 				var grown := VoxelProps.model_path(item, name + end)
 				if end != "" and not HandArt.kept(grown):
 					_save(VoxelArt.prop(prop, name + end), grown, false)
+		# Each fruit's little tree at each stage, to stand in whichever tub, beside the first tub's model (TubTrees.look).
+		if item.get("tub", false):
+			for end: String in TubTrees.looks():
+				var tree := VoxelProps.model_path(item, TubTrees.MODEL + end)
+				if not done.has(tree) and not HandArt.kept(tree):
+					done[tree] = true
+					_save(VoxelArt.TubArt.tree(TubTrees.MODEL + end), tree, true)
 		# A heap of many of it lying (`heap_models`): `<model>_2`, `_3`.
 		for i in range(2, item.get("heap_models", []).size() + 2):
 			var heap := VoxelProps.model_path(item, "%s_%d" % [name, i])

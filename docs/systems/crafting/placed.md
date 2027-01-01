@@ -153,6 +153,17 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   Drawn as the model `<model><stage's end>.png` (`Vines.ENDS`, the ripe ones in the grape's colour): `src/client/game/vines_view.gd` looks
   at the planted ones once a second and has those that changed drawn anew (`Props.look_changed`). Juice turns to wine in the fermenting
   barrel and wine to aged wine as cider does (`ferments`). Tests: `vines_test.gd`, `security_test.gd` (`_test_trellis`).
+- Little fruit trees in tubs (`tub`, `plants/tub_tree`): `src/shared/game/placed/tub_trees.gd`. A tap on an empty tub (of planks with iron
+  hoops, of clay or a plank box, 2 by 2 cells) with a fruit's seed or pit in the hand or the bag (`tub_fruit`) plants it (`TubTrees.tap`, the
+  request `prop_pluck`; the «build» right), at any time of the year and on any floor; the record's `text` is then
+  "<fruit>|<day planted>|<day last picked, -1>|<1 in a shut room>", and the stage is worked out from it and the clock, as a vine's: grown in
+  the fruit's `tub_grows` days with no watering. Outside it blooms in spring, bears from the middle of summer to the middle of autumn (a
+  `tub_evergreen` lemon till winter), sleeps in winter and wakes in spring; in a shut room it blooms and bears all year, again
+  `tub_ripens` days after each picking (`tub_gives` pieces; the «harvest» right). Which trees stand in a shut room only the server
+  knows: the session's step looks at each every 2 seconds by `Rooms` and changes the record when one comes home or has been out for
+  some five minutes. The tub is moved and taken up with its tree: the text goes with it through the bag. Drawn as the tub's model with the
+  tree's, `tub_tree_<fruit><TubTrees.ENDS>.png` in the tubs' bundle, put into it (`VinesView.in_tub`). Tests: `tub_trees_test.gd`,
+  `security_test.gd` (`_test_tub`).
 - Balls (`ball`, `tools/rubber`): `src/shared/game/placed/balls.gd` — a step of the session: whoever walks into one kicks it their way,
   the faster the harder, at most `ball` world units a second; off one who stands it bounces softly; a stranger kicks on
   another's land where they may open doors, its owner everywhere. `ball_roll.gd` — how it goes, the same steps on the

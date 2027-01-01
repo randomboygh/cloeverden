@@ -49,6 +49,7 @@ class Game:
 func run() -> void:
 	_test_land()
 	_test_bed()
+	_test_tubs()
 	_test_stations()
 	_test_beds()
 	_test_animals()
@@ -135,6 +136,20 @@ func _test_bed() -> void:
 	_check(_of(_asked(a), "take", EGG).get("n") == 3, "round the bed one's own things are home, another's are not")
 	_claim(2, Vector2i(8, 8), Vector2i(13, 13))
 	_check(_asked(a).is_empty(), "nor what stands on another's land")
+
+
+## The fruit of the little trees in tubs is told once it is ripe.
+func _test_tubs() -> void:
+	_world()
+	var a := _who(1, "Аня")
+	_claim(1, Vector2i(8, 8), Vector2i(31, 31))
+	_s.clock.day = 50
+	_s.placed.put("plants:fruit_tub", Vector3i(12, 1, 12), {"by": 1, "text": "plants:lemon|0|48|1"})
+	_s.placed.put("plants:fruit_tub", Vector3i(16, 1, 12), {"by": 1})
+	_check(_asked(a).is_empty(), "an empty tub and a tree picked of late say nothing")
+	_s.placed.put("plants:fruit_tub_box", Vector3i(20, 1, 12), {"by": 1, "text": "plants:lemon|0|40|1"})
+	var ripe := _of(_asked(a), "take", "plants:lemon")
+	_check(ripe.get("n") == 5 and ripe.at == Vector3i(20, 1, 12) and ClientChores._fits(ripe), "ripe lemons are to be taken: %s" % [ripe])
 
 
 func _test_stations() -> void:

@@ -13,6 +13,7 @@ const STONE := "resources:stone"
 
 func run() -> void:
 	_test_bag()
+	_test_copy()
 	_test_ground()
 	_test_made()
 	_test_effects()
@@ -49,6 +50,27 @@ func _test_bag() -> void:
 	var took := []
 	sorted.remove(STONE, 3, took)
 	_check(took.size() == 1 and took[0] == [STONE, 3, 0, 50], "what is removed notes its quality: %s" % [took])
+
+
+## A client's copy of a bag (Inventory.copied) reads what the server tells it again and again as a new one reads it once,
+## whatever moved, went bad or was wrong in it, and what it changes itself is not taken for the server's.
+func _test_copy() -> void:
+	var copy := Inventory.new()
+	copy.copied = true
+	var told: Array = [[STONE, 5], null, [STONE, 3, 0, null, 70], ["no:such", 1], [STONE, -2], [STONE, 4, 0, null, 900], [STONE, 1.0]]
+	for turn in 4:
+		var alone := Inventory.new()
+		alone.from_dict({"slots": told.duplicate(true)})
+		copy.from_dict({"slots": told.duplicate(true)})
+		_check(copy.slots == alone.slots, "turn %d, a copy read anew is as a new bag: %s, %s" % [turn, copy.slots, alone.slots])
+		_check(is_equal_approx(copy.carried(), alone.weight()), "and weighs as much: %s, %s" % [copy.carried(), alone.weight()])
+		for s in copy.slots:
+			if s != null:
+				s[1] += 7
+		if turn == 1:
+			told.reverse()
+		elif turn == 2:
+			told[0] = [STONE, 6]
 
 
 func _test_ground() -> void:

@@ -17,6 +17,9 @@
   pot_amount: 2
   pot_look: round
   pot_color: "#8858a8"
+  tub_grows: 8.0
+  tub_ripens: 5.0
+  tub_gives: [5, 7]
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: plum_pit
   title: "[plants.items.plum_pit]"
@@ -25,6 +28,7 @@
   model: plum_pit
   icon: plum_pit
   tree: plum
+  tub_fruit: plum
 - id: prunes
   title: "[plants.items.prunes]"
   description: "[plants.items.prunes.about]"

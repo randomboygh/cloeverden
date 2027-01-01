@@ -1,0 +1,38 @@
+# Recipes of the "Fruit trees in tubs" bundle: the three tubs, opened by farming 9 (comfort comes late, decision 407): of planks with
+# iron hoops or of tarred planks at the workbench, of clay fired in the kiln ("Tools"), each with soil enriched by compost; lemonade
+# with honey ("Beekeeping") of a full waterskin, given back empty.
+- id: fruit_tub
+  title: "[plants.recipes.fruit_tub]"
+  makes: fruit_tub
+  skill: farm
+  level: 9
+  needs: {materials:planks: 8, materials:iron_bar: 1, compost: 2}
+  at: tools:workbench
+  time: 12
+- id: fruit_tub_clay
+  title: "[plants.recipes.fruit_tub_clay]"
+  makes: fruit_tub_clay
+  skill: farm
+  level: 9
+  needs: {resources:clay: 12, compost: 2}
+  at: tools:kiln
+  process: smelt
+  time: 12
+- id: fruit_tub_box
+  title: "[plants.recipes.fruit_tub_box]"
+  makes: fruit_tub_box
+  skill: farm
+  level: 9
+  needs: {materials:planks: 10, materials:tar: 1, compost: 2}
+  at: tools:workbench
+  time: 10
+- id: lemonade
+  title: "[plants.recipes.lemonade]"
+  makes: lemonade
+  count: 2
+  skill: cook
+  level: 5
+  needs: {lemon: 3, honey: 1, tools:waterskin_full: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  process: refine
+  time: 4

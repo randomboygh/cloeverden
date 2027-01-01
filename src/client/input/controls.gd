@@ -15,6 +15,8 @@ extends "res://src/client/input/controls_tip.gd"
 ## mouse switch the interface layout. `game` is the Main node that owns the scene.
 ## A chain of parts by topic: controls_base ← _aim ← _acts ← _strokes ← _tip ← this one, the keys, taps and the frame.
 
+const TubTrees := preload("res://src/shared/game/placed/tub_trees.gd")
+
 ## How long the cursor frame stays after a touch, in seconds.
 const CURSOR_TIME := 0.6
 ## How long the debug hint stays after a tap on a touch screen, in seconds.
@@ -279,6 +281,12 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if game.land.painting:
 		_start_paint(button, pos)
 		return
+	if game.farm != null and game.farm.on:
+		# Seeds in the hand turn the farming mode on: a tap on an empty tub plants the one chosen in it (TubTrees).
+		var tub: Dictionary = game.gathering.target_at(pos)
+		if tub.has("prop") and TubTrees.is_tub(tub.prop) and TubTrees.fruit_on(tub.prop) == "" and TubTrees.fruit_of(held()) != "":
+			_gather(tub)
+			return
 	if mode().on:
 		if _thing_stroke(stroke):
 			# A second press while a thing is dragged (another finger, or a press the
