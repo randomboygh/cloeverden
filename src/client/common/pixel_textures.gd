@@ -104,7 +104,7 @@ static var tints: PackedColorArray = []
 ## (ROWS * TILES / 3 tiles, the size of `material_bits` and `corner_shapes` in
 ## world.gdshader).
 static var bark_material: PackedInt32Array = []
-const MOST_MATERIALS := 63
+const MOST_MATERIALS := Mat.MOST_TILED
 
 
 ## A scene starts: what was made of the last one's materials goes with them, unless its mods are the same, read once.

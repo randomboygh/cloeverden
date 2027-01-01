@@ -8,6 +8,7 @@ extends SceneTree
 ## godot --headless --path . --script res://tools/validate.gd
 
 const Content := preload("res://src/shared/content/content.gd")
+const ContentNames := preload("res://src/shared/content/content_names.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -32,8 +33,8 @@ func _init() -> void:
 	Content.strict = true
 	# A copy of its own (see Mods.activate): the loader makes a new list with every set.
 	var problems := Mods.rescan()
-	# Names against the rules only warn (see Content._check_names).
-	var warnings := Content.warnings.duplicate()
+	# Names against the rules only warn (see content_names.gd).
+	var warnings := ContentNames.warnings()
 	for b in Content.dropped:
 		problems.append("%s: left out, needs `%s`" % [b, Content.dropped[b]])
 	problems.append_array(Mods.check_registries())

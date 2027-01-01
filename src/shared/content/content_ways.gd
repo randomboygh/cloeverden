@@ -80,7 +80,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 const PART := 250
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
-## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
+## action of ContentLinks.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
 ## for a by-product, "spawns", "lives", "is" for a tool of a kind, "serves" for a station
 ## another stands in for),
 ## "from": the key it comes from or "", "needs": the keys it takes besides (a recipe's
