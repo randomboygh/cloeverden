@@ -60,9 +60,9 @@ they give), `biomes`, `sounds` (nature, player, ui), `music` (notes and themes).
   start its own, `color`, `vec3`, `enum`, `list`, `ref:<kind>`, `sound`, `amounts`, `shares`, `colors` —
   colours by the names of the keys `keys`, `entries` — a list of dictionaries with their own fields
   `fields`, each checked as a record: `camp: [{item: campfire, at: [-4, 4]}]`; `default`, `min` / `max`,
-  `soft`). Every field that is a reference has a kind of link `rel` written (`Content.RELATIONS`: `drops`,
+  `soft`). Every field that is a reference has a kind of link `rel` written (`ContentLinks.RELATIONS`: `drops`,
   `produces`, `consumes`, `requires_station`…) and, where the link gives an action, `via`
-  (`Content.ACTIONS`: `dig`, `fell`, `gather`…): the content graph is built from them
+  (`ContentLinks.ACTIONS`: `dig`, `fell`, `gather`…): the content graph is built from them
   (`src/shared/content/content_graph.gd`). It goes from the start by the hands' rules and demands that
   every item and recipe be reachable and every plant grow somewhere; an item that a quest or trade gives is
   marked `source: special`. It also derives the era of every thing (the kind `eras`, section 9 of

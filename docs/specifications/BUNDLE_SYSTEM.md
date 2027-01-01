@@ -126,9 +126,9 @@ makes it).
 
 ## 5. Links
 
-The type of a link is written on every reference field in `SCHEMAS` (`rel`, the dictionary `Content.RELATIONS`)
+The type of a link is written on every reference field in `SCHEMAS` (`rel`, the dictionary `ContentLinks.RELATIONS`)
 and is read from the record that has the field to the record it names; where a link gives a hands' action, it
-is written in `via` (`Content.ACTIONS`). The test does not let a reference with no type through (stage 2,
+is written in `via` (`ContentLinks.ACTIONS`). The test does not let a reference with no type through (stage 2,
 done).
 
 | The spec's link | `rel` and `via` | Fields | Example |
@@ -409,7 +409,7 @@ nothing: now these are an acorn and a cone), a station with one recipe, two thin
 purpose, a refining cycle with profit (infinite resources; the other materials of a circle's recipes are not
 counted), a cell that is not met in the world, a long chain for an early era (stage 6), a station that opens at a
 skill level with nothing at it open yet (`early_station`) and a recipe that opens at a lower level of the same skill
-than its station (`early_recipe`; both decision 247), a tag met once (a probable typo, stage 2: `Content.warnings`). Each finding of the graph keeps the check and the records it is
+than its station (`early_recipe`; both decision 247), a tag met once (a probable typo, stage 2: `ContentNames.warnings`). Each finding of the graph keeps the check and the records it is
 about (`findings`): the registry sets the record's check result from them, and `content-checks.md` — a summary
 with how to fix.
 
@@ -473,6 +473,10 @@ hand-kept list in `src/client/save_game.gd` any more: the world's set by its `wo
 shared `Mods.of_world` (the server opens worlds with it too). A bundle with cells or trees does not
 enter an old world: it changes the ground and the numbers of materials; nor does one with animals that does not
 say `joins`.
+
+Such a bundle may still be named by a later recipe of one an old world has (jam of pears, whitewash of chalk): in that
+world the recipe alone is left out (`Content.unmade`), the bundle and its things stay (`Content.resolve`, `owned`). In the
+set of a new world a recipe binds its bundle as any other record does.
 
 A bundle that dropped out of a new world's set shows the whole reason on the «Mods» screen in a line under it:
 for a workbench without fibre — «needs «Wood», and it needs «Fibre»» (`Mods.why`: what lacks it, what lacks
