@@ -204,7 +204,7 @@ func write(path := "") -> bool:
 
 
 ## Writes the one setting `key` as it is now into the file the settings were read from, the rest
-## of it left as it stands: what a command changed while the server runs (Server.keep_setting),
+## of it, its comments too, left as it stands: what a command changed while the server runs (Server.keep_setting),
 ## without the arguments it was started with.
 func keep(key: String) -> bool:
 	return keep_all([key])
@@ -214,16 +214,99 @@ func keep(key: String) -> bool:
 func keep_all(keys: Array) -> bool:
 	var path := read_from()
 	var cfg := ConfigFile.new()
+	var text := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 	# A file that cannot be read is left as it is.
-	if FileAccess.file_exists(path) and cfg.load(path) != OK:
+	if FileAccess.file_exists(path) and (FileAccess.get_open_error() != OK or cfg.parse(text) != OK):
 		return false
+	var changes := {"server": {}, "rules": {}}
 	for key: String in keys:
 		if key == "rules":
-			for k: String in rules:
-				cfg.set_value("rules", k, rules[k])
+			changes.rules = rules
 		else:
-			cfg.set_value("server", "players" if key == "max_players" else key, get(key))
-	return cfg.save(path) == OK
+			changes.server["players" if key == "max_players" else key] = get(key)
+	for section: String in changes:
+		for k: String in changes[section]:
+			var v: Variant = changes[section][k]
+			if not cfg.has_section_key(section, k) or cfg.get_value(section, k) != v:
+				cfg.set_value(section, k, v)
+				text = _with(text, section, k, var_to_str(v))
+	# The host's notes in the file stay; where the lines are laid out some way `_with` does not read, they go and the
+	# settings are right all the same.
+	var again := ConfigFile.new()
+	if again.parse(text) != OK or again.encode_to_text() != _in_order_of(again, cfg):
+		return cfg.save(path) == OK
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	return f != null and f.store_string(text)
+
+
+## `cfg` as text, its sections and keys in the order `like` has them.
+static func _in_order_of(like: ConfigFile, cfg: ConfigFile) -> String:
+	var out := ConfigFile.new()
+	for from: ConfigFile in [like, cfg]:
+		for section in from.get_sections():
+			for k in from.get_section_keys(section):
+				if cfg.has_section_key(section, k):
+					out.set_value(section, k, cfg.get_value(section, k))
+	return out.encode_to_text()
+
+
+## The settings file's `text` with `key` of `section` set to `value` (as written there), its comments and all its other
+## lines as they are: over the value there was, else at the section's end, in a section of its own when there is none.
+static func _with(text: String, section: String, key: String, value: String) -> String:
+	var lines := text.split("\n")
+	var inside := false
+	# The line after the section's last setting, where a new key goes.
+	var end := -1
+	var i := 0
+	while i < lines.size():
+		var line := lines[i].strip_edges()
+		var last := i
+		if line.begins_with("["):
+			inside = line.get_slice("]", 0) == "[" + section
+		elif line != "" and not line.begins_with(";") and line.contains("="):
+			# A value goes on over the lines its quotes and brackets are open for.
+			var from := lines[i].find("=") + 1
+			var value_end := _value_end(lines[i], from)
+			var whole := lines[i]
+			while value_end < 0 and last + 1 < lines.size():
+				last += 1
+				whole += "\n" + lines[last]
+				value_end = _value_end(whole, from)
+			if inside and line.get_slice("=", 0).strip_edges() == key:
+				var rest := whole.substr(value_end) if value_end >= 0 else ""
+				return "\n".join(lines.slice(0, i) + PackedStringArray([whole.left(from) + value + rest]) + lines.slice(last + 1))
+		if inside and line != "" and not line.begins_with(";"):
+			end = last + 1
+		i = last + 1
+	if end < 0:
+		return (text.strip_edges(false) + "\n\n" if text.strip_edges() != "" else "") + "[%s]\n%s=%s\n" % [section, key, value]
+	lines.insert(end, "%s=%s" % [key, value])
+	return "\n".join(lines)
+
+
+## Where the value that begins at `from` of `text` ends (a comment after it, the blanks before that one, or the text's
+## end), -1 when a quote or a bracket is still open there.
+static func _value_end(text: String, from: int) -> int:
+	var depth := 0
+	var quoted := false
+	var i := from
+	while i < text.length():
+		var c := text[i]
+		if quoted:
+			if c == "\\":
+				i += 1
+			elif c == "\"":
+				quoted = false
+		elif c == "\"":
+			quoted = true
+		elif c in "[{(":
+			depth += 1
+		elif c in "]})":
+			depth -= 1
+		elif c == ";" and depth == 0:
+			break
+		i += 1
+	return from + text.substr(from, i - from).strip_edges(false).length() if not quoted and depth == 0 else -1
 
 
 ## Takes the command line's user `args` (after `--`) over what was read; the settings
