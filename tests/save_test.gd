@@ -8,6 +8,7 @@ extends "res://tests/scene_case.gd"
 
 const ChoreWay := preload("res://src/client/ui/map/chore_way.gd")
 const TextEdges := preload("res://tests/text_edges.gd")
+const CellFit := preload("res://tests/cell_fit.gd")
 const Press := preload("res://src/client/common/press.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
@@ -1354,6 +1355,8 @@ func _sleep_under_buttons(main: Node) -> void:
 
 ## The words of every window opened keep the kit's one edge (TextEdges).
 var _edges := TextEdges.new()
+## And what stands in a button keeps inside it (CellFit).
+var _cells := CellFit.new()
 
 
 func _frames(n: int) -> void:
@@ -1361,6 +1364,9 @@ func _frames(n: int) -> void:
 	var wrong := _edges.wrong(root)
 	if not wrong.is_empty():
 		_check(false, "words off the kit's edge at %s: %s" % [root.size, wrong])
+	var over := _cells.wrong(root)
+	if not over.is_empty():
+		_check(false, "larger than the button it stands in at %s: %s" % [root.size, over])
 
 
 func _sweep(what: String) -> void:
@@ -3456,6 +3462,18 @@ func _map_here(at: String, main: Node) -> void:
 	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
 		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
 	map.toggle_layers()
+	# What lies under a finger: a long list, then the window of a thing seen on an earlier visit.
+	var here: Vector2i = hud.minimap.player_cell
+	map._pick_cell = here
+	map.pick.open(range(20).map(func(_i: int) -> Array: return [UiStyle.icon("flag"), "[your_sack]", "", Callable()]))
+	map._place_pick()
+	await _frames(2)
+	_check(_on_screen(map.panel).encloses(_on_screen(map.pick)), "the list of marks is whole on the screen, %s: %s" % [at, _on_screen(map.pick)])
+	map.pick.visible = false
+	map._show_spot({"kind": "thing", "cell": here, "title": "[marker]", "item": "tools:chest", "picture": UiStyle.icon("flag")})
+	await _frames(2)
+	_check(_on_screen(map.panel).encloses(_on_screen(map._popup)), "a thing's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	map._hide_popup()
 	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
 	await _frames(2)
 	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
@@ -6572,10 +6590,11 @@ func _own_dish(main: Node) -> void:
 		inv.add("resources:log", 2)
 		await _frames(2)
 		for lit: bool in [false, true]:
+			# Some fuel left: the server's next step puts out a fire with none.
 			fire.lit = lit
-			fire.fuel = 0.0
+			fire.fuel = 60.0
 			main.placed.at(fire.cell).lit = lit
-			main.placed.at(fire.cell).fuel = 0.0
+			main.placed.at(fire.cell).fuel = 60.0
 			bag.let_go()
 			bag.tap_slot(at.call("resources:log"))
 			await _frames(2)
@@ -9396,7 +9415,9 @@ func _autopilot_shows(main: Node) -> void:
 	var pilot = main.controls.pilot
 	var kept := _bags_emptied(main)
 	main.host.player.inventory.add("resources:fiber", 6)
-	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6, 5000)
+	# The cord too: with fibre gathered before, the copy of the bag may still be the one from before it was emptied.
+	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6 \
+		and main.character.count("materials:cord") == main.host.player.inventory.count("materials:cord"), 5000)
 	pilot._done()
 	# One more than there is: in the whole test it has made some already.
 	var own: int = main.character.count("materials:cord")
@@ -9406,7 +9427,7 @@ func _autopilot_shows(main: Node) -> void:
 	await _until(func() -> bool: return main.hud.bag_open(), 5000)
 	_check(main.hud.bag_open() and main.hud.bag.craft.visible and main.hud.bag.craft._chosen == pilot._job.get("recipe", ""), "the bag is open on the recipe")
 	await _until(func() -> bool: return main.character.count("materials:cord") > own, 20000)
-	_check(main.character.count("materials:cord") > own, "it is made with the window open")
+	_check(main.character.count("materials:cord") > own, "it is made with the window open: %d of more than %d" % [main.character.count("materials:cord"), own])
 	_check(pilot.thoughts.any(func(t: Array) -> bool: return t[0] == "[pilot_th_all]"), "it tells what it thinks: %s" % [pilot.thoughts])
 	pilot._shuts_bag(true)
 	_check(not main.hud.bag_open(), "its window is shut after")
@@ -10412,9 +10433,32 @@ func _editors_alone(start: Node) -> void:
 		_over_menu(mm).back()
 		await _frames(2)
 		_check(mm._column.visible and mm.page_now == "editors", "and gives the page back")
+	await _works_tiles(mm)
 	await _leave(main)
 	DirAccess.remove_absolute(Works.path)
 	Works.path = Works.PATH
+
+
+## The tiles of the lists of works fill their rows, and the picture of each keeps inside it (CellFit, in `_frames`).
+func _works_tiles(mm) -> void:
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(1200, 2608), Vector2i(720, 1560), Vector2i(1280, 720)]:
+		root.size = size
+		for what: Array in [["pictures", "painting"], ["pictures", "rug"], ["pictures", "banner"], ["books", ""]]:
+			mm.buttons[what[0]].pressed.emit()
+			await _frames(3)
+			var w: Control = _over_menu(mm)
+			w.show_group(what[1])
+			while not w._to_draw.is_empty():
+				await process_frame
+			await _frames(2)
+			for grid: GridContainer in w._list.find_children("*", "GridContainer", true, false):
+				var last: Control = grid.get_child(w._across - 1)
+				_check(absf(last.position.x + last.size.x - w._list.size.x) < 2.0, "%s %s at %s: %d tiles fill the row (%s of %s)" % [
+					what[0], what[1], size, w._across, last.position.x + last.size.x, w._list.size.x])
+			w.back()
+			await _frames(2)
+	root.size = was
 
 
 ## The menu's own scene, up over the test's saves.

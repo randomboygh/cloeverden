@@ -207,7 +207,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   - «Music» — `music_desk.gd` (`MusicDesk`): the music window `whole` (no «Play», nothing to fold into) over the melodies of
     the device, heard by voices of its own that come from no place (`Instruments`, `flat`).
   - «Paintings, rugs, banners» and «Books» — `works_window.gd` (`WorksWindow`): the blank canvases and the works made, in
-    tiles; a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
+    tiles that fill their rows (`_fit_tiles`; the blank ones at one scale, `save_test` `_works_tiles`); a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
     `PaintWindow.free_dyes`; the line under the palette tells how many dyes the picture takes in a world) or
     `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»). The menu has the mods of the world opened
     last: with that of the books off, the list of books is a line that says so.
