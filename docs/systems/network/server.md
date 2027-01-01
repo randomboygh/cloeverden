@@ -370,7 +370,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   tick and little work: a phone's game put aside) the last 10 s are counted anew, or the server would seem to fall behind
   just as its host looks. The meter costs ~3 µs a tick here. A tick of `SLOW_US` 50 ms (the others'
   places go to a player that often, `Server.PEOPLE_EVERY`, so a longer one is seen) goes into the journal at once with the
-  parts of it that took a tenth or more: «slow tick: 132 ms (world 74, wildlife 31, players 14)»; those within `SLOW_EVERY`
+  parts of it that took a tenth or more: «slow tick: 132 ms (world 74, wildlife 31, players 14)», and the kind of the player's message that did (`Server.slowest`): «…; dig 80»; those within `SLOW_EVERY`
   30 s after it are counted and told in one line. Every `KEPT` seconds with somebody in the world the journal gets `words`,
   which the command `load` says too: the load now, on average and at most, the ticks a second, the load by step, the pings,
   the traffic, the memory, the world held, the saves. `told()` is the same for the window's page «Server load»

@@ -728,6 +728,7 @@ func _process(delta: float) -> void:
 		t = Time.get_ticks_usec()
 		saves.update(delta, server)
 		runner.took("saving", t)
+	meter.slowest = server.slowest
 	meter.note(took, self)
 	for line in server.lines:
 		say(line)

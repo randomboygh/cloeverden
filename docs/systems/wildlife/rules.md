@@ -19,7 +19,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   chunks), since the layout names all open water the sea and its banks the beach: so a river through the taiga has salmon and no cod;
   in packs; no nearer than `START_AWAY` 8 units to people. While a chunk's ground is kept, its beasts
   live; with forgotten ground (`Session.DROP`) those that nobody sees leave too (`_leave`), and a chunk made
-  again gets them again. The eaten, once per `RESPAWN_EVERY` 15 s, are refilled (`_plan_refill` notes each kind round each player, `_refill_some` does
+  again gets them again. The eaten, once per `RESPAWN_EVERY` 15 s, are refilled (`_plan_refill_of` notes each kind round one player a frame, `_refill_some` does
   `REFILL_MOST` 2 of them a frame; `_refill` does all at once, for the tests): if a kind is
   fewer than the shares of the chunks around a player give (each times its district's `present`: the killed do not come
   back), by more than the slack (`REFILL_SLACK`, at least the kind's flock size) — new ones come
