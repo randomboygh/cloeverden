@@ -9384,7 +9384,9 @@ func _autopilot_shows(main: Node) -> void:
 	var pilot = main.controls.pilot
 	var kept := _bags_emptied(main)
 	main.host.player.inventory.add("resources:fiber", 6)
-	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6, 5000)
+	# The cord too: with fibre gathered before, the copy of the bag may still be the one from before it was emptied.
+	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6 \
+		and main.character.count("materials:cord") == main.host.player.inventory.count("materials:cord"), 5000)
 	pilot._done()
 	# One more than there is: in the whole test it has made some already.
 	var own: int = main.character.count("materials:cord")
@@ -9394,7 +9396,7 @@ func _autopilot_shows(main: Node) -> void:
 	await _until(func() -> bool: return main.hud.bag_open(), 5000)
 	_check(main.hud.bag_open() and main.hud.bag.craft.visible and main.hud.bag.craft._chosen == pilot._job.get("recipe", ""), "the bag is open on the recipe")
 	await _until(func() -> bool: return main.character.count("materials:cord") > own, 20000)
-	_check(main.character.count("materials:cord") > own, "it is made with the window open")
+	_check(main.character.count("materials:cord") > own, "it is made with the window open: %d of more than %d" % [main.character.count("materials:cord"), own])
 	_check(pilot.thoughts.any(func(t: Array) -> bool: return t[0] == "[pilot_th_all]"), "it tells what it thinks: %s" % [pilot.thoughts])
 	pilot._shuts_bag(true)
 	_check(not main.hud.bag_open(), "its window is shut after")
