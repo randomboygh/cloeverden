@@ -26,6 +26,8 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldKinds := preload("res://src/client/ui/menu/world_kinds.gd")
+## By path: only the mods page needs it (ui_test START_LINES).
+const MOD_GOES := "res://src/client/ui/menu/mod_goes.gd"
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
@@ -234,26 +236,26 @@ func _build_rows() -> void:
 ## The rows of the mods page, one per mod besides the base game («выкл», «вкл» or how
 ## many of its bundles are on, with a button to its page when it has several), or of a
 ## mod's page, one per bundle (under one left out for want of another, which, and what
-## that one wants in turn: _why_line), each with how many others go out with it (_with_goes).
+## that one wants in turn: _why_line), each with how many others go out with it (ModGoes).
 ## A world is made with what is switched on and keeps it (a saved world's set cannot change here).
 func _mod_rows(s) -> void:
 	var state: Dictionary = Mods.resolve(s.world_mods_on())
 	var on: Array = state.order
-	var leaving := Mods.leaving(on)
+	var goes = load(MOD_GOES).new(on, state.dropped)
 	if _page == "mods":
 		for mod: String in Mods.available():
 			if mod != "core":
-				_whole_mod_row(s, mod, on, Mods.bundles(mod).size() > 1, _with_goes(Mods.mod_title(mod), Mods.bundles(mod), leaving, state.dropped))
+				_whole_mod_row(s, mod, on, Mods.bundles(mod).size() > 1, goes.named(Mods.mod_title(mod), Mods.bundles(mod)))
 		return
 	var mod := _page.trim_prefix("mod:")
 	# First the mod as a whole, as on the mods page: it switches all its bundles.
-	_whole_mod_row(s, mod, on, false, _with_goes(Mods.mod_title(mod), Mods.bundles(mod), leaving, state.dropped))
+	_whole_mod_row(s, mod, on, false, goes.named(Mods.mod_title(mod), Mods.bundles(mod)))
 	# The bundles by their names, so the player reads a list, not the folders' order.
 	var bundles: Array = Mods.bundles(mod).duplicate()
 	bundles.sort_custom(func(a: String, b: String) -> bool: return Mods.title(a).naturalnocasecmp_to(Mods.title(b)) < 0)
 	for bundle: String in bundles:
 		var b := bundle
-		_add_row(_with_goes(Mods.title(bundle), [bundle], leaving, state.dropped), ["[off]", "[on]"],
+		_add_row(goes.named(Mods.title(bundle), [bundle]), ["[off]", "[on]"],
 			func() -> int: return 1 if b in on else 0,
 			func(i: int) -> void: s.set_world_mod(b, i == 1), {"direct": true})
 		_why_line(Mods.why(bundle, state.dropped))
@@ -291,24 +293,6 @@ func _why_line(chain: Array) -> void:
 	box.add_theme_constant_override("margin_bottom", 10)
 	box.add_child(label)
 	_list.add_child(box)
-
-
-## The name `title` of the row of bundles `these` (one, or a whole mod's) with how many others go out with them in brackets
-## (Mods.leaving), or, switched off, how many are out for want of them: "Fibre (+202)"; the name alone when no other needs
-## them, and for a mod partly on, whose switch turns the rest of it on.
-func _with_goes(title: String, these: Array, leaving: Dictionary, dropped: Dictionary) -> String:
-	var goes := {}
-	var on: int = these.filter(func(b: String) -> bool: return leaving.has(b)).size()
-	if on == these.size():
-		for b: String in these:
-			goes.merge(leaving[b])
-	elif on == 0 and not these.any(func(b: String) -> bool: return dropped.has(b)):
-		for b: String in dropped:
-			if Mods.why(b, dropped).back() in these:
-				goes[b] = true
-	for b: String in these:
-		goes.erase(b)
-	return Lang.t(title) if goes.is_empty() else "%s (+%d)" % [Lang.t(title), goes.size()]
 
 
 ## Shows page `page` (see _page) and fits the panel to its rows.

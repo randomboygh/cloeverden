@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 
 const ContentLinks := preload("res://src/shared/content/content_links.gd")
 const ContentNames := preload("res://src/shared/content/content_names.gd")
+const ModGoes := preload("res://src/client/ui/menu/mod_goes.gd")
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
 const Pictures := preload("res://src/shared/content/pictures.gd")
 const Music := preload("res://src/client/audio/music.gd")
@@ -213,11 +214,16 @@ func _test_mods_closure() -> void:
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
 	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of %d), Plants" % Mods.bundles("animals").size() and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of %d)" % Mods.bundles("plants").size(), "a set is summed up by mods")
-	var leaving := Mods.leaving(Mods.all())
+	var leaving: Dictionary = ModGoes.leaving(Mods.all())
 	for b: String in ["resources/fiber", "resources/caves", "animals/wolf", "tools/kiln"]:
 		var left: Array = Mods.resolve(Mods.all().filter(func(o: String) -> bool: return o != b)).order
 		_check(leaving[b].size() == Mods.all().size() - left.size() and not left.any(func(o: String) -> bool: return leaving[b].has(o)),
 			"with %s go out the %d told" % [b, leaving[b].size()])
+	var dropped: Dictionary = Mods.resolve(Mods.all().filter(func(o: String) -> bool: return o != "resources/fiber")).dropped
+	var out := ModGoes.new(Mods.all().filter(func(o: String) -> bool: return o != "resources/fiber" and not dropped.has(o)), dropped)
+	_check(ModGoes.new(Mods.all(), {}).named("F", ["resources/fiber"]) == "F (+%d)" % (leaving["resources/fiber"].size() - 1)
+		and out.named("F", ["resources/fiber"]) == "F (+%d)" % dropped.size() and out.named("R", Mods.bundles("resources")) == "R"
+		and out.named("M", ["music"]) == "M", "the number stands after the name, on or off, but not of a mod partly on or of what none needs")
 
 
 ## Whether mod `mod` has as many bundles as folders with a bundle.yaml.
