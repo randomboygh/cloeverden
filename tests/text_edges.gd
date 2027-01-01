@@ -63,7 +63,7 @@ func _look_ends(p: PanelContainer, out: Array[String]) -> void:
 		return
 	var parts := []
 	_rows(p, p, parts)
-	# A panel that is given its height, stands larger than it asks for, or has a list in it may be taller than its lines.
+	# A panel that is given its height, stands larger than it asks for, or has a list or words that measure themselves in it may be taller than its lines.
 	var column := p.get_child(0) as Control if p.get_child_count() > 0 else null
 	if p.custom_minimum_size.y <= 0.0 and p.size.y < p.get_combined_minimum_size().y + 0.6 \
 			and (column == null or column.custom_minimum_size.y <= 0.0) and not parts.any(func(r: Array) -> bool: return r.size() > 3):
@@ -109,6 +109,9 @@ func _rows(node: Node, p: Control, out: Array, off := 0.0) -> void:
 		elif c is TextureRect:
 			if c.texture != null:
 				out.append([r, PICTURE, r.position.x])
+		elif c is RichTextLabel:
+			# It measures itself a frame after its words change (the statistics), so its panel's height is not judged.
+			out.append([r, "", r.position.x, true])
 		elif (c is BoxContainer or c is GridContainer or c is MarginContainer) and c.custom_minimum_size.y > 0.0 and c.get_child_count() == 0:
 			out.append([r, "", r.position.x])
 		elif c is BoxContainer or c is GridContainer or c is MarginContainer:
@@ -119,7 +122,7 @@ func _rows(node: Node, p: Control, out: Array, off := 0.0) -> void:
 			# Its top is the list's own, which lies under what stands over it.
 			out.append([Rect2(r.position, Vector2(r.size.x, 0.0)), "", r.position.x, true])
 			out.append_array(held.map(func(h: Array) -> Array: return [Rect2(h[0].position.x, maxf(h[0].position.y, r.position.y), h[0].size.x, maxf(h[0].end.y - maxf(h[0].position.y, r.position.y), 0.0)), h[1], h[2], true] if h[1] != "" else [h[0], "", h[0].position.x, true]))
-		elif r.has_area() and (c.mouse_filter != Control.MOUSE_FILTER_IGNORE or c is RichTextLabel or c.draw.has_connections()):
+		elif r.has_area() and (c.mouse_filter != Control.MOUSE_FILTER_IGNORE or c.draw.has_connections()):
 			out.append([r, ""])
 
 
