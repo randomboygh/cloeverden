@@ -43,6 +43,7 @@ const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const CardGames := preload("res://src/shared/game/placed/card_games.gd")
 const MusicBoxes := preload("res://src/shared/game/placed/music_boxes.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
+const Errands := preload("res://src/shared/game/people/errands.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
 const Zips := preload("res://src/shared/game/people/zips.gd")
@@ -195,6 +196,8 @@ var carries := Carries.new()
 var zips := Zips.new()
 ## The thanks players say to each other for what they built.
 var thanks := Thanks.new()
+## What the teams, and players alone, need gathered and done.
+var errands := Errands.new()
 ## The names players give to mountains, lakes and islands.
 var place_names: PlaceNames
 ## Draughts and chess on the boards set down.
@@ -341,6 +344,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	duels.rules = rules
 	carries.teams = teams
 	carries.duels = duels
+	errands.teams = teams
+	errands.placed = placed
+	errands.territory = territory
+	teams.changed.connect(errands.on_teams)
 	zips.placed = placed
 	actions.zips = zips
 	actions.fights = fights
@@ -539,6 +546,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"sea_post": SeaPost.to_saved(world),
 		"sky_post": SkyLanterns.to_saved(world),
 		"thanks": thanks.to_saved(),
+		"errands": errands.to_saved(),
 		"chips_owed": card_games.to_saved(),
 		"place_names": place_names.to_saved(),
 		"decay": decay.to_dict(),
@@ -609,6 +617,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 	SeaPost.from_saved(world, meta.get("sea_post"))
 	SkyLanterns.from_saved(world, meta.get("sky_post"))
 	thanks.from_saved(meta.get("thanks"))
+	errands.from_saved(meta.get("errands"))
 	card_games.from_saved(meta.get("chips_owed"))
 	place_names.from_saved(meta.get("place_names"))
 	meteorites.from_saved(meta.get("meteorites"))
@@ -917,6 +926,7 @@ func step_things(delta: float) -> void:
 	card_games.step(Time.get_ticks_msec() / 1000.0)
 	music_boxes.step(Time.get_ticks_msec() / 1000.0)
 	drawings.step(d)
+	errands.step(d, players)
 	yard.step(d)
 	companions.step(d)
 	cats.step(d)

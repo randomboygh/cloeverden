@@ -5164,6 +5164,7 @@ class _FadeHud extends Control:
 	var clock_panel
 	var quick
 	var pinned
+	var pinned_errands
 	var next_step
 	var work_panel
 	var pilot_panel

@@ -30,6 +30,8 @@ const Motd := preload("res://src/shared/net/motd.gd")
 const Album := preload("res://src/shared/game/player/album.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const OutfitWindow := preload("res://src/client/ui/things/outfit_window.gd")
+const ErrandWindow := preload("res://src/client/ui/people/errand_window.gd")
+const ErrandAskWindow := preload("res://src/client/ui/people/errand_ask_window.gd")
 const NameWindow := preload("res://src/client/ui/things/name_window.gd")
 const LandPage := preload("res://src/client/ui/people/land_page.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
@@ -171,6 +173,24 @@ func open_outfit(i: int) -> void:
 			bag.tell_of_outfit(at))
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
+
+
+## The window of line `id` of the list of needs (ErrandWindow).
+func open_errand(id: int) -> void:
+	_open_over_bag(ErrandWindow.new(game, id))
+
+
+## The window that adds a line to the list of needs (ErrandAskWindow).
+func open_errand_ask() -> void:
+	_open_over_bag(ErrandAskWindow.new(game))
+
+
+func _open_over_bag(window) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = window
+	window.closed.connect(func() -> void: sign_window = null)
+	add_child(window)
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas

@@ -157,6 +157,9 @@ func _build_left() -> void:
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
 	pinned.unpinned.connect(pin_recipe.bind(""))
+	pinned_errands = PinnedErrands.new(game)
+	_left.add_child(pinned_errands)
+	pinned_errands.opened.connect(open_chores)
 	next_step = NextStep.new(game)
 	next_step.waits = _hints_wait
 	_left.add_child(next_step)
@@ -1180,6 +1183,13 @@ func open_craft_at(id: String) -> void:
 	bag.craft.choose_recipe(id)
 
 
+## Opens the bag's window on the page «Chores» (a tap on the needs pinned).
+func open_chores() -> void:
+	if not bag_open():
+		toggle_bag()
+	bag.show_tab("home")
+
+
 ## Opens the knowledge book on the article of the newcomer's first day (a tap on NextStep).
 func open_first_day() -> void:
 	var article := FirstDay.article()
@@ -1197,7 +1207,7 @@ func _hints_on() -> bool:
 ## Whether the next step (NextStep) waits for what matters more: a recipe pinned has its place; a duel, a card of the
 ## entry (EntryCards), the controls still to be told among them, the screen.
 func _hints_wait() -> bool:
-	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
+	return pinned.visible or pinned_errands.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
 
 
 ## Whether the line of the article needed now (BookHint) waits: for the cards of the entry, for another player's ask,

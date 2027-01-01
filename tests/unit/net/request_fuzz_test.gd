@@ -146,6 +146,10 @@ const MEANT := {
 	Protocol.MUSIC_BOX_JOIN: ["instrument", "thing:tabletop", "0..3"],
 	Protocol.THANKS_READ: ["", "0..5"],
 	Protocol.HOME_CHORES: [""],
+	Protocol.ERRAND_ASK: ["", "wants"],
+	Protocol.ERRAND_SAY: ["", "title"],
+	Protocol.ERRAND_TICK: ["", "0..5", "yes"],
+	Protocol.ERRAND_DROP: ["", "0..5"],
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
@@ -233,6 +237,8 @@ const START_CONTROLS := [Protocol.DIG, Protocol.PROP_PUT_AT, Protocol.PLAN]
 const OPEN := {
 	# Feeding helps anyone's fire or lamp, a cold one burns again; putting one out is not open.
 	Protocol.PROP_FIRE: ["thing: *: fuel", "thing: *: fuel, out", "thing: *: burnt", "camp: *: fuel"],
+	# Wood laid from the bag into the start's camp, everyone's, goes on its fire (StationLoads.lay).
+	Protocol.BAG_MOVE: ["camp: *: fuel"], Protocol.BAG_PUT: ["camp: *: fuel"],
 	# A guest book is for guests.
 	Protocol.BOOK_SIGN: ["thing: *: books"],
 	# Arrows out of a target: they are whoever's shot them.
@@ -617,6 +623,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return Vector2i(FAR.x, FAR.z) if rng.randf() < 0.6 else Vector2i(rng.randi_range(-8, 8), rng.randi_range(-8, 8))
 		"title":
 			return _one(["", "Not mine", "x".repeat(20)])
+		"wants":
+			return _one([[["materials:planks", 5]], [["materials:planks", -1], ["x", 1]], [["materials:planks"]], [5], []])
 		"outfit picture":
 			return _one(Outfits.PICTURES + ["x"])
 		"board":
