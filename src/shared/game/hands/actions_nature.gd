@@ -150,6 +150,7 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 			world.note_edit(spot.x, spot.z)
 			looks[WorldData.chunk_key(spot.x, spot.z)] = true
 	sprout_stumps(key, z)
+	grow_great(key, z)
 	for k in looks:
 		looks_changed.emit(k)
 
@@ -189,6 +190,41 @@ func sprout_stumps(key: Vector2i, z: int) -> bool:
 		world.set_field(ground, [sapling, p.grow_days * p.get("young", 0.0), 1.0, s.id])
 		grew = true
 	return grew
+
+
+## The trees of chunk `key` in row `z` (world z) grown from saplings become great (Growth.GREAT): a thick one of a species
+## with a great look, its `great_years` warm years after it became a tree (WorldData.tree_age), whose trunk has room to
+## grow up. One with none waits. True if one grew.
+func grow_great(key: Vector2i, z: int) -> bool:
+	var grew := false
+	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
+		if col.y != z or int(world.tree_age.get(col, Growth.GREAT_AGE)) == Growth.GREAT_AGE:
+			continue
+		var t: int = world.trees[col]
+		var s: Dictionary = Trees.SPECIES[t]
+		if s.great_years <= 0.0 or clock.warm_days - int(world.tree_age[col]) < s.great_years * warm_year() or not Growth.has_great(t):
+			continue
+		var foot := []
+		var look := Growth.standing_look(world, col, foot)
+		if look < 0 or look / int(s.pictures.variants) != Growth.GREAT_SIZE - 1 or not _great_room(col, foot[0], t):
+			continue
+		Felling.clear(world, Vector3i(col.x, foot[0], col.y))
+		_place_tree(Vector3i(col.x, foot[0] - 1, col.y), t, Growth.GREAT)
+		grew = true
+	return grew
+
+
+## Whether the tree of species `t` in column `col`, its foot at level `foot`, has room to become great: nothing but its
+## own trunk and leaves in the column as high as the great trunk goes, under the world's ceiling.
+func _great_room(col: Vector2i, foot: int, t: int) -> bool:
+	var top := foot + Growth.open_height(t, Growth.GREAT)
+	if top > world.size_y:
+		return false
+	for y in range(foot, top):
+		var m: int = world.get_cell(col.x, y, col.y)
+		if m != Mat.AIR and m != Mat.LEAVES and m != Mat.LOG or world.blocker_top(col.x, y, col.y) > 0.0:
+			return false
+	return true
 
 
 ## The level of the one log of the stump standing in column `col` (a noted tree cut down to
@@ -464,20 +500,7 @@ static func _grass_chance(b: int, share: float, known: Dictionary) -> float:
 ## `tree` it is), else one of a species with the same leaves (it looks alike while small);
 ## "" for none.
 static func sapling_of(tree: String) -> String:
-	var t := Trees.index(tree)
-	if t < 0:
-		return ""
-	var alike := ""
-	for id: String in Plants.BY_ID:
-		if not Plants.is_sapling(id):
-			continue
-		var of: String = Plants.BY_ID[id].get("tree", "")
-		if of == tree:
-			return id
-		var o := Trees.index(of)
-		if alike == "" and o >= 0 and Trees.SPECIES[o].leaves == Trees.SPECIES[t].leaves:
-			alike = id
-	return alike
+	return Growth.sapling_of(tree)
 
 
 ## The level of the ground on top of column x, z (under the air, leaves and trunks over

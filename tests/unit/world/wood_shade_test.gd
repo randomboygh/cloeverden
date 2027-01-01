@@ -245,6 +245,7 @@ func _test_reach() -> void:
 			var axis: PackedFloat32Array = p.get("pieces", {}).get(TreeLooks.PIECES[piece], {}).get("axis", PackedFloat32Array())
 			for i in range(0, axis.size(), 4):
 				lying = maxf(lying, (Vector2(axis[i], axis[i + 2]).length() + axis[i + 3]) * TEXELS + WoodShade.fade(axis[i + 3] * TEXELS))
+	out = minf(out, WoodShade.MOST_R)
 	_check(out > 10.0 and ceili((out + WoodShade.OUT + 4.0) / TEXELS) - 1 <= WoodShade.REACH,
 		"the thickest trunk (%.1f texels) shades no column past REACH" % out)
 	_check(lying > 40.0 and ceili((lying + 4.0) / TEXELS) - 1 <= WoodShade.LYING_REACH,

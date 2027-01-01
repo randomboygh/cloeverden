@@ -203,15 +203,14 @@ func _blow_down(col: Vector2i, dir: Vector2) -> void:
 
 
 ## Whether the tree in column `col` of world `w` stands old enough for the wind to fell it:
-## of the largest size of its species' looks (TreeLooks, size by size, a variant each in
-## turn), its foot's level in `foot`.
+## thick or great (TreeLooks, size by size, a variant each in turn), its foot's level in `foot`.
 static func old_tree(w, col: Vector2i, foot: Array = []) -> bool:
 	var look := Growth.standing_look(w, col, foot)
 	if look < 0:
 		return false
 	var p: Dictionary = Trees.SPECIES[w.trees[col]].pictures
 	var variants: int = p.get("variants", TreeLooks.VARIANTS)
-	return look / variants >= p.looks.size() / variants - 1
+	return look / variants >= mini(2, p.looks.size() / variants - 1)
 
 
 ## The sea washes things up on the sandy shore of chunk `key` over `days` of a full wind:

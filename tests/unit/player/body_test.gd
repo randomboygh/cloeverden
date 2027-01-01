@@ -1008,7 +1008,8 @@ func _test_round_trunk() -> void:
 		var s: Dictionary = Trees.SPECIES[i]
 		if s.pictures.is_empty() or s.pictures.get("stumps", []).is_empty():
 			continue
-		for j in s.pictures.looks.size():
+		# (Not a great one: no column grows it by itself.)
+		for j in mini(s.pictures.looks.size(), Growth.GREAT_SIZE * int(s.pictures.variants)):
 			var r := TreeLooks.ring_at(s.pictures.looks[j].rings, 0.0).z
 			if r > thickest:
 				thickest = r

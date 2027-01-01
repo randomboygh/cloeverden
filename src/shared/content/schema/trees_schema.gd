@@ -70,4 +70,7 @@ const FIELDS := {
 	# uprooted) grows into a young tree of its kind this many warm years (spring to autumn)
 	# after it was cut; 0 never (conifers, palms).
 	"stump_sprouts": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
+	# Nature on its own (ActionsNature.grow_great): a thick tree grown from a sapling becomes a great one this many warm
+	# years (spring to autumn) after it became a tree; 0 never.
+	"great_years": {"type": "float", "min": 0.0, "max": 100.0, "default": 3.0},
 }

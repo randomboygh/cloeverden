@@ -1,5 +1,5 @@
 # A spruce sapling (kind sapling, like the oak sapling of "Oak"): a cone is planted on open ground, one cell
-# away from other trees; it grows in spring, summer and autumn grow_days days: a sprout and a shoot (frames
+# away from other trees; it grows in spring, summer and autumn grow_days days: a sprout, a shoot and two small trees (frames
 # sprites/plants/spruce_sapling.png), from the `young` share — a small spruce (it can be chopped down for
 # twigs), and the grown one becomes a spruce if there is room above it.
 - id: spruce_sapling
@@ -7,7 +7,7 @@
   title: "[plants.plants.spruce_sapling]"
   sprite: spruce_sapling
   across: 2
-  frames: 2
+  frames: 4
   grows: field
   grow_days: 12
   young: 0.4

@@ -2,6 +2,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Статистика игры» (StatsPage), opened by a tap on the statistics (PerfPanel) over the game, which goes on behind it: the
 ## numbers are the running game's, looked at anew every second.
 
+const PageEnd := preload("res://src/client/ui/kit/page_end.gd")
 const StatsPage := preload("res://src/client/ui/debug/stats_page.gd")
 
 ## The least height of the list, UI px.
@@ -39,7 +40,7 @@ func _exit_tree() -> void:
 func layout(screen: Vector2) -> void:
 	_page.set_double(Kit.double_fits(screen, MARGIN))
 	box.custom_minimum_size.x = Kit.window_width(screen, true, MARGIN)
-	var rows := _page.tall()
+	var rows := _page.tall() + PageEnd.lacks(_page)
 	_list.custom_minimum_size.y = rows
 	panel.reset_size()
 	_list.custom_minimum_size.y = maxf(rows - maxf(panel.size.y + 2 * MARGIN - screen.y, 0.0), LEAST)

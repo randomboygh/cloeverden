@@ -109,6 +109,8 @@ func snapshot(key: Vector2i):
 					s.trees[t] = trees[t]
 					if tree_pieces.has(t):
 						s.tree_pieces[t] = tree_pieces[t]
+					if tree_age.has(t):
+						s.tree_age[t] = tree_age[t]
 	return s
 
 
