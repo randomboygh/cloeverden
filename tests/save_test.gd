@@ -10572,7 +10572,7 @@ func _run_start() -> void:
 	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
 	await _frames(2)
 	_check(KnownBiomes.has(Biomes.of(main.clock.biome).get("id", "no biome")), "the biome the player stands in is one a new world may start in")
-	_shades("in a new world")
+	await _shades("in a new world")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
@@ -10954,8 +10954,10 @@ func _run_craft() -> void:
 
 
 ## The things that stand on the land drawn throw their shade on the floor by them (FloorShade), `when`: they are known before
-## their chunks are drawn, or set down on those drawn already.
+## their chunks are drawn, or set down on those drawn already. The shade is laid a chunk a frame, and beasts lay a home at any
+## moment, so those waiting for their turn have it first.
 func _shades(when: String) -> void:
+	await _until(func() -> bool: return main.props.floor_shade._stale.is_empty(), 5000)
 	var stand := 0
 	var bare := []
 	for e: Dictionary in main.placed.things:
@@ -11008,7 +11010,7 @@ func _run_pit() -> void:
 	main.session.clock.time_of_day = 0.6
 	for i in 10:
 		await process_frame
-	_shades("set down in play")
+	await _shades("set down in play")
 
 
 func _run_save() -> void:
@@ -11159,7 +11161,7 @@ func _run_server_store() -> void:
 	var back := ghost.all(func(c: Vector3i) -> bool: return main.session.plans.cells.get(c) == "materials:planks" and main.plans.cells.get(c) == "materials:planks")
 	_check(back, "a blueprint left unbuilt comes back, on the screen too (%d of %d)" % [main.plans.cells.size(), ghost.size()])
 	await _frames(2)
-	_shades("in a world loaded")
+	await _shades("in a world loaded")
 	await _shade_with_chunk()
 	for c: Vector3i in ghost:
 		main.session.plans.cells.erase(c)
