@@ -55,7 +55,7 @@ they give), `biomes`, `sounds` (nature, player, ui), `music` (notes and themes).
   at the end (`diet+: [plants]`, `needs+: {materials:cord: 1}`) adds to a list or to amounts, including to
   the default value of an unwritten field. A patch of a record of a switched-off bundle is skipped.
 - The meaning of the fields is described by a comment at the start of each YAML and by the schema `SCHEMAS`
-  in `src/shared/content/content_schema.gd` (a part of `content.gd`; the types `bool`, `int`, `float`,
+  in `src/shared/content/content_schema.gd` and a file a kind in `src/shared/content/schema/` (a part of `content.gd`; the types `bool`, `int`, `float`,
   `string`, `word` — a lower-case word, an open class: an item's `tool`, a station's `prop`, a mod may
   start its own, `color`, `vec3`, `enum`, `list`, `ref:<kind>`, `sound`, `amounts`, `shares`, `colors` —
   colours by the names of the keys `keys`, `entries` — a list of dictionaries with their own fields
@@ -139,7 +139,7 @@ station — by `prop` (`Items.with_prop`), a tool — by `tool`, a cell's materi
 `fuel` (`Items.fuel_in`), what a tree or a shrub gives — by `log`, `twig`, `seed`, `fruit`. By id the code
 names only the core's records (`Mat.GRASS`, `Placed.CAMPFIRE`). `items.tool` and `items.prop` are open
 classes (the type `word`: a mod starts its own; the engine knows work in the world for the classes of
-`Tools.WORLD_KINDS`, what a 2×2 thing does — by its flags); closed by the schema (its lists: `content_schema.gd`) are
+`Tools.WORLD_KINDS`, what a 2×2 thing does — by its flags); closed by the schema (its lists: `src/shared/content/schema/`) are
 `plants.kind`, `materials.role`, `biomes.where` (the climate or a relief), `biomes.zone`, `skills.role`.
 
 ## Assets by convention

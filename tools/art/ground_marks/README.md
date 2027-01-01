@@ -41,7 +41,7 @@ What the drawings keep to (the user's picks, 2026-12):
 - On snow the shades do the drawing: it is nearly white in the sun, so a lighter texel does not show. On a bed a picture's
   rows meet the furrows' (row `y` lies on the tile's row `y % 4`).
 
-A new kind of ground: its name in `Mat.MARKS` before the ores and in the enum of `content_schema.gd`, its four functions in
+A new kind of ground: its name in `Mat.MARKS` before the ores and in the enum of `materials_schema.gd`, its four functions in
 a module's `KINDS`, a tile for the sheet in `TILES`, its layers in `layers.py` if it has any; in `world.gdshader` the
 numbers after it (`MARKS_ORES`, `MARKS_BED`); the number of rows in `PixelTextures.MARKS_ROWS` and `ATLAS_MARKS`
 (`shader_pairs_test` checks them all). A new land: its name at the end of `Biomes.MARKS` and `lands.LANDS`, its pictures in

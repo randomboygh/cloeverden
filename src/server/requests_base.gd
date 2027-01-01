@@ -51,7 +51,7 @@ const LOOKS_MOST := 16
 ## The longest title and text a book is sent to be written with (Books cuts them to its).
 const BOOK_TITLE_MAX := Books.TITLE_MOST * 4
 const BOOK_BODY_MAX := Books.BODY_MOST * 2
-## The longest note a request may carry (a note item holds at most 600 letters, content_schema `note_letters`).
+## The longest note a request may carry (a note item holds at most 600 letters, items_schema `note_letters`).
 const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64

@@ -16,7 +16,7 @@ content/core/
   data/materials.yaml    the engine's five cells; the order sets the cell numbers, air first
   data/items.yaml        the campfire (prop: campfire, fire: true), rot, the graves in place of a vanished death bag
                          (grave: true: wooden and stone crosses, a headstone, a cairn); the header here describes the main item
-                         fields (the full list: SCHEMAS.items in src/shared/content/content_schema.gd)
+                         fields (the full list: src/shared/content/schema/items_schema.gd)
   data/creatures.yaml    the human (the player)
   data/starts.yaml       the start of a new world: the skills of the hands, the bag, the camp at the spawn point
   data/terrain.yaml      the world generator's numbers: noises, mountains, rivers, lakes, shores, climate (a mod patches them)

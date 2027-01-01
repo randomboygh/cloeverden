@@ -1,7 +1,7 @@
 extends RefCounted
 ## The ready blueprints (decision 231), read from `content/*/data/blueprints.yaml` (see Content): buildings the
 ## build mode's «Blueprints» tabs lay as a ghost at once (Plans.ready_copy, Protocol.PLAN_BLUEPRINT), each opened by
-## a level of the building skill. A record's cells are letters in layers (content_schema.gd «blueprints»); here
+## a level of the building skill. A record's cells are letters in layers (blueprints_schema.gd); here
 ## they become plain cells off the lowest corner, stretched and with parts swapped as asked. Shared: the server lays
 ## them from its own records, the client shows them.
 
