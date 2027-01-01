@@ -10882,6 +10882,9 @@ func _line_aside() -> void:
 	main.perf.stalled.emit(6)
 	await _notices_come(hud)
 	var alone: Rect2 = line.call()
+	# A notice of the game's own may come beside it at any time: the line's own size is judged, and where the list begins.
+	var told: Control = hud.toasts.get_child(0)
+	var wide := told.get_combined_minimum_size()
 	hud.open_report()
 	await _frames(3)
 	var window = _report_window(hud)
@@ -10891,7 +10894,8 @@ func _line_aside() -> void:
 	# The menu is back, the interface hidden under it: it is laid out as it shows again.
 	hud.toggle_menu()
 	await _frames(2)
-	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	_check(line.call().position.is_equal_approx(alone.position) and is_instance_valid(told)
+		and told.get_combined_minimum_size().is_equal_approx(wide), "and back in its place: %s, it was %s" % [line.call(), alone])
 	hud.toggle_menu()
 	hud.toasts.clear()
 	main.controls.set_touch(touch)
