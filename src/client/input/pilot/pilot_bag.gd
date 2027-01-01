@@ -1,5 +1,5 @@
 extends "res://src/client/input/pilot/pilot_house.gd"
-## The seventh part of the autopilot: what is worth carrying. With the bag nearly full what is of no use goes into the chests by
+## The eighth part of the autopilot: what is worth carrying. With the bag nearly full what is of no use goes into the chests by
 ## the camp or, with no room there, on the ground; what was thrown away is not picked up again until it is wanted.
 
 ## The free slots under which the bag is emptied, and how many are made free then.
@@ -133,6 +133,7 @@ func _empties_bag() -> bool:
 	var chest := _placed_near(func(e: Dictionary) -> bool:
 		return str(Items.get_item(e.item).get("prop", "")) == "chest" and game.placed.lets(game.character, e, "chests", true), STATION_FAR)
 	if not chest.is_empty() and Items.category(slots[worst][0]) != "tools":
+		_think("[pilot_th_bag_chest]")
 		var stays := []
 		for i: int in worths:
 			if worths[i] > maxi(SPARE, worths[worst]) and not stays.has(slots[i][0]):
@@ -140,6 +141,9 @@ func _empties_bag() -> bool:
 		_take_up({"what": "stow", "at": Placed.center(chest), "cell": chest.cell, "stays": stays.slice(0, _bag().FAVOURITES_MAX)})
 		return true
 	var id := _canon(slots[worst][0])
+	_think("[pilot_th_bag]")
+	if _opens_bag("bag", worst):
+		return true
 	_tell("[pilot_throws]", id)
 	Journal.info("game", "autopilot: throws away %s, worth %d" % [id, worths[worst]], true)
 	if worths[worst] == JUNK:

@@ -1,5 +1,5 @@
 extends "res://src/client/input/pilot/pilot_make.gd"
-## The fifth part of the autopilot: what the body needs comes before any work (_needs): a beast that attacks is fought or
+## The sixth part of the autopilot: what the body needs comes before any work (_needs): a beast that attacks is fought or
 ## run from, wounds are bound, thirst, hunger and cold are seen to, the night is slept through by the fire, the fallen come
 ## back to life and go for their sack.
 
@@ -84,6 +84,7 @@ func _fights(delta: float) -> bool:
 			foe = a
 	if foe == null:
 		return false
+	_shuts_bag(true)
 	if not _job.is_empty() and _job.what != "hunt":
 		_done()
 		_wait = 0.0
@@ -126,6 +127,8 @@ func _binds() -> bool:
 	var i := SelfCare.medicine(game.character)
 	if i < 0 or game.controls.cooldown > 0.0 or _left_alone("bind"):
 		return false
+	if _opens_bag("bag", i):
+		return true
 	_leave_alone("bind", 4000)
 	_tell("[pilot_binds]")
 	game.net.request(Protocol.EAT, [i])
@@ -140,8 +143,11 @@ func _eats() -> bool:
 	var i := _food_slot()
 	if i < 0:
 		return false
-	_leave_alone("eat", 2500)
+	_think("[pilot_th_hungry]", [int(v.satiety)])
 	_stop_walk()
+	if _opens_bag("bag", i):
+		return true
+	_leave_alone("eat", 2500)
 	_tell("[pilot_eats]", game.character.slots()[i][0])
 	game.net.request(Protocol.EAT, [i])
 	_wait = 1.5
@@ -156,7 +162,10 @@ func _drinks(delta: float) -> bool:
 	if v.water > THIRST or Time.get_ticks_msec() < _no_water_until:
 		return false
 	var i := _slot(func(id: String) -> float: return Items.drink(id) if Tools.use_of(id) == "eat" and Items.drink(id) > Items.food(id) else 0.0)
+	_think("[pilot_th_thirsty]", [int(v.water)])
 	if i >= 0 and not _left_alone("sip"):
+		if _opens_bag("bag", i):
+			return true
 		_leave_alone("sip", 2500)
 		_tell("[pilot_drinks]")
 		game.net.request(Protocol.EAT, [i])
@@ -195,6 +204,7 @@ func _drinks(delta: float) -> bool:
 	else:
 		# None in sight: on into new land, and a look round from there.
 		_water_legs += 1
+		_think("[pilot_th_no_water]")
 		var to := _leg_end()
 		if _water_legs > LEGS or not to.is_finite():
 			_water_legs = 0
@@ -293,6 +303,7 @@ func _keeps_warm(delta: float) -> bool:
 		return false
 	if not _warming:
 		_warming = true
+		_think("[pilot_th_cold]")
 		if not _job.is_empty():
 			_done()
 	return _by_fire(e, delta, "[pilot_warms]")
@@ -335,6 +346,7 @@ func _sleeps(delta: float) -> bool:
 	var v = game.character.vitals
 	if not (_is_night() and v.energy < WEARY or v.energy < 20.0) or Time.get_ticks_msec() < _no_sleep_until:
 		return false
+	_think("[pilot_th_night]")
 	if not _job.is_empty():
 		if _job.what in ["leg", "stroll"]:
 			_done()

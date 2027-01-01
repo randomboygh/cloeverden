@@ -1,5 +1,5 @@
 extends "res://src/client/input/pilot/pilot_body.gd"
-## The sixth part of the autopilot: the first home. The simplest ready blueprint of a home (Blueprints: the fewest blocks,
+## The seventh part of the autopilot: the first home. The simplest ready blueprint of a home (Blueprints: the fewest blocks,
 ## open from the start) is laid as a ghost near the camp, its blocks are made a few at a time and set one by one.
 
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
