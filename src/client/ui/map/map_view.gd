@@ -35,6 +35,8 @@ const Deposits := preload("res://src/client/game/deposits.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const PlaceMarks := preload("res://src/client/game/place_marks.gd")
+const MapSpots := preload("res://src/client/ui/map/map_spots.gd")
+const MapPick := preload("res://src/client/ui/map/map_pick.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
 
 ## UI pixels per map pixel (a map pixel is two by two cells); below one the map
@@ -184,6 +186,18 @@ var search: MapSearch
 var _search_button: Button
 ## The deposit whose window is open (editing -7), a mark of Deposits.marks.
 var _deposit := {}
+## What else is marked on the map (MapSpots), the spot of them whose window is open (editing -8), what the window says of it,
+## and the button of what can be done with it there.
+var spots := MapSpots.new(self)
+var _spot_open := {}
+var _facts: Label
+var _act: Button
+## «Поставить метку» in the window of anything that is no marker: a new one on the same spot.
+var _mark_here: Button
+## The list of what lies under the finger when it is more than one (MapPick), and what each row opens.
+var pick: MapPick
+var _pick_opens: Array[Callable] = []
+var _pick_cell := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -243,6 +257,9 @@ func _ready() -> void:
 	search.picked.connect(_on_found)
 	search.filled.connect(_place_search)
 	_over.add_child(search)
+	pick = MapPick.new()
+	pick.picked.connect(_on_pick)
+	_over.add_child(pick)
 	zoom_by(0)
 
 
@@ -321,6 +338,12 @@ func _build_popup() -> void:
 	for c: Control in [_ore, _sign_text, _name, _pin]:
 		head.add_child(c)
 	box.add_child(head)
+	_facts = Kit.note("", NOTE_WIDTH, UiStyle.INK)
+	_facts.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	box.add_child(_facts)
+	_act = Kit.button("", _do_act)
+	_act.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(_act)
 	_who = Kit.column(4)
 	_who.add_child(UiStyle.label("[seen_by]", UiStyle.MUTED))
 	var tabs := TabRow.tabs([["[seen_by_me]", "[seen_by_me_about]", _pick_who.bind(MINE)],
@@ -360,6 +383,8 @@ func _build_popup() -> void:
 	acts.add_child(_remove)
 	_move = Kit.icon_button("move_to", "[move_here]", _move_there)
 	acts.add_child(_move)
+	_mark_here = Kit.icon_button("flag", "[new_marker_here]", _new_here)
+	acts.add_child(_mark_here)
 	# The body walks there by itself (MarkerWalk, backlog 2к item 8), the map closed.
 	_walk = Kit.icon_button("walk_to", "[walk_here]", _walk_there)
 	acts.add_child(_walk)
@@ -430,6 +455,7 @@ func toggle_layers() -> void:
 		layers.visible = false
 		return
 	_hide_popup()
+	pick.visible = false
 	search.close()
 	layers.show_hidden(minimap.hidden_kinds.keys())
 	layers.visible = true
@@ -455,6 +481,7 @@ func toggle_search() -> void:
 		return
 	_hide_popup()
 	layers.visible = false
+	pick.visible = false
 	search.open(_findable())
 	if not touch:
 		search._field.grab_focus()
@@ -602,6 +629,7 @@ func open() -> void:
 	_fingers.clear()
 	_pinched = false
 	visible = true
+	spots.forget_gone()
 	fit()
 
 
@@ -612,6 +640,7 @@ func close() -> void:
 	_mouse_drag = false
 	_hide_popup()
 	layers.visible = false
+	pick.visible = false
 	search.close()
 
 
@@ -807,11 +836,12 @@ func _hold_step() -> void:
 			Vibration.buzz(game, Press.BUZZ_MS)
 
 
-## A tap at `p`: closes the marker's window when one is open, else opens it for the
-## marker whose flag is there, for one's own sack, a place or a sign, or for a new marker at that spot.
+## A tap at `p`: closes the window open on the map, else opens that of what is marked there, or a list when it is more than
+## one (MapPick), or a new marker's at that spot.
 func tap(p: Vector2) -> void:
-	if layers.visible or search.visible:
+	if layers.visible or search.visible or pick.visible:
 		layers.visible = false
+		pick.visible = false
 		search.close()
 		return
 	if editing != -2:
@@ -823,39 +853,105 @@ func tap(p: Vector2) -> void:
 	if minimap.find != "" and not ore.is_empty():
 		_show_deposit(ore)
 		return
-	var hit := -1
+	_pick_cell = Vector2i(cell_at(p).floor())
+	var here := _marked_at(p, ore)
+	if here.is_empty():
+		_new_here()
+	elif here.size() == 1:
+		here[0][3].call()
+	else:
+		_pick_opens.assign(here.map(func(h: Array) -> Callable: return h[3]))
+		pick.open(here)
+		_place_pick()
+
+
+## Everything marked at point `p` of the well, the topmost first: [its picture, its name, a note, what opens its window] each.
+func _marked_at(p: Vector2, ore: Dictionary) -> Array:
+	var out := []
 	for i in range(markers.list.size() - 1 if minimap.shows("markers") else -1, -1, -1):
 		var at := point_of(Vector2(markers.list[i].cell))
 		var box := Rect2(at.x - 3, at.y - 13, 13, 16) if markers.list[i].icon == "" \
 				else Rect2(at.x - 7, at.y - 16, 15, 17)
 		if box.has_point(p):
-			hit = i
-			break
-	if hit < 0:
-		var lies := _sack_at(p)
-		if lies >= 0:
-			_show_sack(lies)
-			return
-		var pl := minimap.place_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom()) if minimap.find == "" else []
-		if not pl.is_empty():
-			_show_place(pl)
-			return
-		if not ore.is_empty():
-			_show_deposit(ore)
-			return
-		var named := _land_names.at(p)
-		if named != "":
-			_show_land(named)
-			return
-		var s := minimap.sign_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
-		if not s.is_empty():
-			_show_sign(s)
-			return
-		var c := cell_at(p).floor()
-		_new_cell = Vector2i(c)
-		# A new marker is never made unseen: the markers switched off come back.
-		_bring_back("markers")
-	_show_popup(hit)
+			editing = i
+			var spot := _spot()
+			editing = -2
+			out.append([spot[2], spot[1] if spot[1] != "" else "[marker]", "", _show_popup.bind(i)])
+	var lies := _sack_at(p)
+	if lies >= 0:
+		out.append([ItemIcons.picture("sack"), "[your_sack]", "", _show_sack.bind(lies)])
+	var pl := minimap.place_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom()) if minimap.find == "" else []
+	if not pl.is_empty():
+		out.append([PlaceMarks.pin_image(Places.landmark(pl[0]), markers.place_color(pl)), minimap.place_name(pl), "", _show_place.bind(pl)])
+	if not ore.is_empty():
+		out.append([ItemIcons.of_item(ore.item), Items.title(ore.item), "", _show_deposit.bind(ore)])
+	for s: Dictionary in spots.under(p):
+		var said := spots.facts(s)
+		out.append([s.picture, _name_of(s), said[-1] if s.kind == "thing" and said.size() > 0 and not "\n" in said[-1] else "", _show_spot.bind(s)])
+	var s := minimap.sign_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
+	if not s.is_empty():
+		out.append([UiStyle.icon("map_sign"), (Lang.written(s[1]) as String).get_slice("\n", 0), "", _show_sign.bind(s)])
+	# A name of the land is under everything: only its words alone open it.
+	var named := _land_names.at(p) if out.is_empty() else ""
+	if named != "":
+		out.append([null, "", "", _show_land.bind(named)])
+	return out
+
+
+## The name of spot `s` (MapSpots): the one the player gave the thing, else its own.
+func _name_of(s: Dictionary) -> String:
+	var given := markers.place_name(MapSpots.pin_of(s)) if s.kind == "thing" else ""
+	return given if given != "" else s.title
+
+
+func _on_pick(i: int) -> void:
+	pick.visible = false
+	if i < 0:
+		_new_here()
+	else:
+		_pick_opens[i].call()
+
+
+func _place_pick() -> void:
+	var room := _room()
+	pick.fit_in(minf(room.y, well.size.y - 2 * EDGE))
+	var s := Kit.fit_panel(pick, room)
+	pick.position = _kept(_beside(_pick_cell, s), s)
+
+
+## Opens a new marker's window on the spot of the window open, or where the finger was (_pick_cell).
+func _new_here() -> void:
+	_new_cell = _cell_edited() if editing != -2 else _pick_cell
+	# A new marker is never made unseen: the markers switched off come back.
+	_bring_back("markers")
+	_show_popup(-1)
+
+
+## Opens the window of spot `s` (MapSpots).
+func _show_spot(s: Dictionary) -> void:
+	editing = -8
+	_spot_open = s
+	_begin()
+
+
+## Opens the window of the player's own marker at column `cell`.
+func show_marker_at(cell: Vector2i) -> void:
+	for i in markers.list.size():
+		if markers.list[i].cell == cell:
+			_bring_back("markers")
+			_show_popup(i)
+
+
+func _do_act() -> void:
+	var what: Array = _act.get_meta("does", [])
+	if what.is_empty():
+		return
+	if editing == -8:
+		spots.do(what[0], _spot_open)
+	elif what[0] == "land":
+		var claim := spots.claim_at(_cell_edited())
+		close()
+		game.hud.open_land({"cell": claim.center})
 
 
 ## Opens the window of marker `i`, or of a new one at _new_cell (-1).
@@ -919,6 +1015,8 @@ func _stored() -> Dictionary:
 		out.merge({"name": minimap.place_name(_place), "color": markers.place_color(_place)}, true)
 	elif editing == -6:
 		out.name = _land_of().get("name", "")
+	elif editing == -8:
+		out.name = Lang.t(_name_of(_spot_open))
 	return out
 
 
@@ -942,9 +1040,10 @@ func _show_draft() -> void:
 	var marker := editing >= -1
 	var land := _land_of() if editing == -6 else {}
 	var mend := not land.is_empty() and _names().may_mend(land)
-	_name.visible = marker or editing == -4 or mend
+	var thing: bool = editing == -8 and _spot_open.kind == "thing"
+	_name.visible = marker or editing == -4 or mend or thing
 	_sign_text.visible = not _name.visible or editing == -6
-	_ore.visible = editing == -7
+	_ore.visible = editing == -7 or editing == -8
 	match editing:
 		-3:
 			_sign_text.text = Lang.written(_sign[1])
@@ -956,6 +1055,9 @@ func _show_draft() -> void:
 		-7:
 			_sign_text.text = _deposit_words()
 			_ore_picture.texture = ItemIcons.of_item(_deposit.item)
+		-8:
+			_sign_text.text = Lang.t(_spot_open.title)
+			_ore_picture.texture = _spot_open.picture
 	# With a name to mend beside it the title would take its room: the field says it.
 	if mend:
 		_sign_text.visible = false
@@ -975,7 +1077,9 @@ func _show_draft() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
 		TabRow.dark_icon(_icons[j], lit)
-	_pin.visible = editing != -3 and markers != null
+	_ore.size_flags_vertical = Control.SIZE_SHRINK_CENTER if thing else Control.SIZE_SHRINK_BEGIN
+	_show_facts()
+	_pin.visible = editing != -3 and markers != null and (editing != -8 or thing)
 	TabRow.light(_pin, _draft.pin)
 	_pin.tooltip_text = "[unpin]" if _draft.pin else "[pin_on_the_screen]"
 	var why := _why_not()
@@ -999,10 +1103,26 @@ func _wrap_words() -> void:
 	_pin.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END if wraps else Control.SIZE_FILL
 
 
+## What is known of the spot (MapSpots), or of the bare ground a new marker is to stand on, and what can be done there.
+func _show_facts() -> void:
+	var said: Array = spots.facts(_spot_open) if editing == -8 else spots.ground(_new_cell) if editing == -1 else []
+	_facts.text = "\n".join(said)
+	_facts.visible = not said.is_empty()
+	var can: Array = spots.acts(_spot_open) if editing == -8 else []
+	if editing == -1 and game != null and game.get("land") != null and game.land.own(spots.claim_at(_new_cell)):
+		can = [["land", "land", "[rights_and_colour]"]]
+	_act.visible = not can.is_empty()
+	if _act.visible:
+		_act.icon = UiStyle.icon(can[0][1])
+		_act.text = can[0][2]
+		_act.set_meta("does", can[0])
+
+
 ## The buttons under the window: `why` is what keeps the draft from being applied.
 func _show_acts(why: String) -> void:
 	# A sack has only its pin, which needs no «Применить».
-	_apply.visible = editing != -3 and editing != -5 and editing != -7
+	_apply.visible = editing != -3 and editing != -5 and editing != -7 and (editing != -8 or _name.visible)
+	_mark_here.visible = editing in [-3, -5, -7, -8]
 	_apply.disabled = why != "" or editing != -1 and _draft == _was
 	# Nothing of a sign, a sack or a deposit is changed: the walk is all their window does.
 	_walk.text = "" if _apply.visible else "[walk_here]"
@@ -1019,6 +1139,9 @@ func _show_acts(why: String) -> void:
 		-7:
 			_remove.visible = true
 			_remove.tooltip_text = "[hide_the_deposit]"
+		-8:
+			_remove.visible = markers.place_name(MapSpots.pin_of(_spot_open)) != "" if _name.visible else false
+			_remove.tooltip_text = "[own_name_back]"
 		-4:
 			_remove.visible = true
 			_remove.tooltip_text = "[place_as_it_was]" if _place_changed() else "[hide_the_place]"
@@ -1104,6 +1227,8 @@ func _pinned() -> bool:
 		return markers.is_pinned_place(_place)
 	if editing == -6:
 		return not _land_of().is_empty() and markers.is_pinned_place(PlaceNames.pin_of(_land_of()))
+	if editing == -8:
+		return _spot_open.kind == "thing" and markers.is_pinned_place(MapSpots.pin_of(_spot_open))
 	if editing == -7:
 		return markers != null and markers.is_pinned_place(Deposits.pin_of(_deposit))
 	return editing >= 0 and markers.list[editing].get("pinned", false)
@@ -1144,6 +1269,8 @@ func _keep(on: bool) -> void:
 			markers.pin_place(PlaceNames.pin_of(_land_of()), on)
 		-7:
 			markers.pin_place(Deposits.pin_of(_deposit), on)
+		-8:
+			markers.pin_place(MapSpots.pin_of(_spot_open), on)
 		_:
 			markers.pin(editing, on)
 
@@ -1163,12 +1290,16 @@ func _place_popup(cell: Vector2i) -> void:
 	_move.visible = game != null and game.get("settings") != null and game.settings.testing_unlocked and game.settings.may_cheat()
 	_popup.visible = true
 	var s := Kit.fit_panel(_popup, _room())
-	# Below and to the right of the spot, or over it.
+	_popup.position = _kept(_beside(cell, s), s)
+	_top.queue_redraw()
+
+
+## Where a window `s` large goes by column `cell`: below and to the right of the spot, or over it.
+func _beside(cell: Vector2i, s: Vector2) -> Vector2:
 	var at := point_of(Vector2(cell)) + Vector2(8, 6)
 	if at.y + s.y > well.size.y - EDGE:
 		at.y = point_of(Vector2(cell)).y - 16 - s.y
-	_popup.position = _kept(at, s)
-	_top.queue_redraw()
+	return at
 
 
 ## The column of the spot whose window is open.
@@ -1187,6 +1318,8 @@ func _cell_edited() -> Vector2i:
 			return _land_of().get("cell", _new_cell)
 		-7:
 			return Vector2i(_deposit.cell.x, _deposit.cell.z)
+		-8:
+			return _spot_open.cell
 	return markers.list[editing].cell if editing < markers.list.size() else _new_cell
 
 
@@ -1207,6 +1340,8 @@ func _spot() -> Array:
 			return [] if land.is_empty() else [cell, PlaceNames.title(land), PlaceNames.picture(land.kind)]
 		-7:
 			return [cell, Lang.t(Items.title(_deposit.item)), ItemIcons.of_item(_deposit.item)]
+		-8:
+			return [cell, Lang.t(_name_of(_spot_open)), _spot_open.picture]
 	if editing >= 0 and editing < markers.list.size():
 		var m: Dictionary = markers.list[editing]
 		var color: Color = Markers.COLORS[m.color][1]
@@ -1241,6 +1376,7 @@ func _move_there() -> void:
 
 
 func _hide_popup() -> void:
+	pick.visible = false
 	if editing == -2:
 		return
 	editing = -2
@@ -1282,6 +1418,8 @@ func apply() -> void:
 			markers.recolor_place(_place, d.color)
 		-6:
 			_names().mend(_land_of(), d.name)
+		-8:
+			markers.rename_place(MapSpots.pin_of(_spot_open), d.name, Lang.t(_spot_open.title))
 		_:
 			if d.who == ALL:
 				_names().ask(_cell_edited(), d.name, d.pin)
@@ -1318,6 +1456,9 @@ func _remove_marker() -> void:
 	elif editing == -4:
 		markers.hide_place(_place)
 		_hide_popup()
+	elif editing == -8:
+		markers.rename_place(MapSpots.pin_of(_spot_open), "", "")
+		_begin()
 	elif editing == -7:
 		markers.pin_place(Deposits.pin_of(_deposit), false)
 		minimap.deposits.hide(_deposit)
@@ -1351,6 +1492,8 @@ func back() -> void:
 		search.close()
 	elif layers.visible:
 		layers.visible = false
+	elif pick.visible:
+		pick.visible = false
 	elif editing != -2:
 		_hide_popup()
 	else:
@@ -1378,6 +1521,8 @@ func _draw_top(l: Control) -> void:
 	minimap.draw_peace(l, rect, centre, zoom())
 	minimap.draw_walk(l, rect, centre, zoom())
 	minimap.draw_marks(l, rect, centre, zoom(), true)
+	if editing == -8:
+		_draw_lit(l, rect)
 	# The texts (the signs' lines, the markers' names) leave out those that would cover one drawn.
 	var taken := []
 	if zoom() >= SIGN_ZOOM:
@@ -1389,6 +1534,8 @@ func _draw_top(l: Control) -> void:
 	if not finding:
 		minimap.draw_deposits(l, rect, centre, zoom(), true, ore)
 		minimap.draw_places(l, rect, centre, zoom(), true, _place if editing == -4 else [], 0.0, NAME_ZOOM, taken)
+		if zoom() >= NAME_ZOOM:
+			_draw_thing_names(l, rect, taken)
 	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, named, taken)
 	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, named, taken)
 	if finding:
@@ -1430,3 +1577,26 @@ func _draw_top(l: Control) -> void:
 		l.draw_rect(Rect2(mid - i - 1, plate.position.y + 3 + i, 2 * i + 2, 1), UiStyle.ACCENT)
 	l.draw_string(UiStyle.font(), Vector2(plate.position.x + 3, plate.end.y - 3), Lang.t("[n]"),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.INK)
+
+
+## The frame round the picture of the spot whose window is open.
+func _draw_lit(l: Control, rect: Rect2) -> void:
+	if _spot_open.kind in ["thing", "boat"]:
+		var box := Minimap.picture_box(point_of(Vector2(_spot_open.cell)), _spot_open.picture, rect, _spot_open.kind == "boat")
+		l.draw_rect(box.grow(1), UiStyle.ACCENT, false, 1.0)
+
+
+## The names the player gave the things, under their pictures.
+func _draw_thing_names(l: Control, rect: Rect2, taken: Array) -> void:
+	var names := {}
+	for key: String in markers.place_edits if markers != null else {}:
+		if key.begins_with(MapSpots.PIN):
+			names[key] = markers.place_edits[key][0]
+	if names.is_empty():
+		return
+	for m: Array in minimap.marks:
+		var p := point_of(Vector2(m[0]))
+		if m.size() == 2 and rect.has_point(p):
+			var name: String = names.get(Markers.place_key([MapSpots.PIN + m[1], m[0].x, m[0].y]), "")
+			if name != "" and minimap.shows(Minimap.kind_of_mark(m)):
+				Minimap.draw_name(l, rect, name, Vector2(p.x, p.y + 9 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
