@@ -56,6 +56,8 @@ The stick or the action button takes the body over; it goes on `YIELDS` seconds 
 - `TapWalk` measures its reach from the middle of the body: a place on the ground is given with `HANDS_UP`, else it is
   never reached.
 - The first look into `NearestSteps` and the tables of `sources` take up to 0.1 s on a PC: both are made in `turn`.
+- Out of a pit (`_run_climb`): a step that looks a cell high may be too steep to get up (the ground slopes to its neighbours), and a wall over 3
+  cells is out of the hands' reach at its top: the one is cut away, in the other a niche is cut first.
 - A house is built from two cells off its walls (`_stand_by`): a block does not go where a body stands.
 - The land a server keeps round its start (`Peace`) is no one's to dig or build on: `_on_open_land`.
 

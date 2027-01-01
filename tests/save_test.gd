@@ -9289,6 +9289,7 @@ func _autopilot(main: Node) -> void:
 	c.read_move()
 	await _autopilot_bag(main)
 	await _autopilot_thirst(main)
+	_autopilot_pit(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
@@ -9350,6 +9351,40 @@ func _autopilot_thirst(main: Node) -> void:
 	_check(pilot.doing == "[pilot_looks_for_water]", "and it says so: %s" % pilot.doing)
 	pilot._done()
 	vitals.water = water
+
+
+## The way out of a pit: a step up, else a wall within the hands' reach, else a niche in a higher one; a step that was not got
+## up is cut away.
+func _autopilot_pit(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var w = main.world
+	var at: Vector3i = main.controls.feet() + Vector3i(0, -4, 0)
+	var saved := {}
+	for x in range(at.x - 1, at.x + 2):
+		for z in range(at.z - 1, at.z + 2):
+			for y in range(at.y - 1, at.y + 8):
+				saved[Vector3i(x, y, z)] = [w.get_cell(x, y, z), w.is_natural(x, y, z)]
+				w.set_cell(x, y, z, Mat.DIRT if y < at.y or y < at.y + 4 and Vector2i(x, z) != Vector2i(at.x, at.z) else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	var way: Array = pilot._way_up(at, {})
+	_check(way[0].y == at.y + 2, "walls higher than the hands reach: a niche is cut (%s from %s)" % [way, at])
+	var east := Vector3i(at.x + 1, at.y, at.z)
+	w.set_cell(east.x, at.y + 3, east.z, Mat.AIR)
+	way = pilot._way_up(at, {})
+	_check(way[0] == east + Vector3i(0, 2, 0), "a lower wall is cut from its top: %s" % [way])
+	w.set_cell(east.x, at.y + 2, east.z, Mat.AIR)
+	w.set_cell(east.x, at.y + 1, east.z, Mat.AIR)
+	var step := east + Vector3i.UP
+	way = pilot._way_up(at, {step: 3})
+	_check(way == [step, 0], "the wall cut down is a step to go up: %s" % [way])
+	for c: Vector3i in saved:
+		if c.x != east.x or c.z != east.z:
+			w.set_cell(c.x, c.y, c.z, Mat.STONE if c.y < at.y + 4 and Vector2i(c.x, c.z) != Vector2i(at.x, at.z) else Mat.AIR)
+	way = pilot._way_up(at, {[step]: 1})
+	_check(way[0] == east, "a step not got up is cut away: %s" % [way])
+	for c: Vector3i in saved:
+		w.set_cell(c.x, c.y, c.z, saved[c][0])
+		w.set_natural(c.x, c.y, c.z, saved[c][1])
 
 
 func _work_by_itself(main: Node) -> void:

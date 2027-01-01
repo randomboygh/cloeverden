@@ -244,6 +244,55 @@ func _climb_up() -> void:
 	_climbed_until = Time.get_ticks_msec() + 30000
 
 
+## Where the way out of a pit goes on from cell `at`: [the side cell to stand in next (rank 0) or the one to cut, its rank],
+## y -1 for none. A step a cell high not tried yet comes first, then a wall, then a step the body did not get up (the slopes
+## round it made it too steep): dug away, the pit is wider by it. Of a wall higher than the hands reach a niche is cut, and
+## from there its roof. `tried`: cell -> blows given to it, [cell] -> a walk to it has been begun.
+func _way_up(at: Vector3i, tried: Dictionary) -> Array:
+	var w = game.world
+	var best := [Vector3i(0, -1, 0), 100]
+	var roof: int = w.surface_y(at.x, at.z) - 1
+	if roof > at.y + 1:
+		var over := at + Vector3i(0, 2, 0)
+		return [over, 1] if _cuts(over, tried) else best
+	for s in WorkSearch.SIDES:
+		var col := Vector2i(at.x + s.x, at.z + s.z)
+		if s.y != 0 or _trees().has(col) or not Mat.is_solid(w.get_cell(col.x, at.y, col.y)):
+			continue
+		var step := Vector3i(col.x, at.y + 1, col.y)
+		var c := Vector3i(col.x, w.surface_y(col.x, col.y) - 1, col.y)
+		var rank: int = c.y - at.y + 1
+		if c.y - at.y >= HANDS_REACH:
+			c.y = at.y + 2 if Mat.is_solid(w.get_cell(col.x, at.y + 2, col.y)) else at.y + 1 if Mat.is_solid(w.get_cell(col.x, at.y + 1, col.y)) else at.y
+		if c.y == at.y:
+			rank = 50 if tried.has([step]) else 0
+			c = step if rank == 0 else c
+		if rank < best[1] and (rank == 0 or _cuts(c, tried)):
+			best = [c, rank]
+	return best
+
+
+## Whether the hands cut ground cell `c`, not struck in vain too often.
+func _cuts(c: Vector3i, tried: Dictionary) -> bool:
+	return tried.get(c, 0) < CUTS and game.world.is_natural(c.x, c.y, c.z) and _digger(game.world.get_cell(c.x, c.y, c.z)) != "-"
+
+
+## The cell of a wide pit's floor nearest `at` with a side to go up or to cut; one at random near by with none.
+func _wall_foot(at: Vector3i, tried: Dictionary) -> Vector3i:
+	for ring in range(1, PIT_WIDE + 1):
+		for i in 8 * ring:
+			var col := Vector2i(at.x, at.z) + WorkField.ring_col(ring, i)
+			var c := Vector3i(col.x, game.world.surface_y(col.x, col.y), col.y)
+			if absi(c.y - at.y) <= 1 and not tried.has([c]) and _way_up(c, tried)[0].y >= 0:
+				return c
+	return at + Vector3i(_rng.randi_range(-2, 2), 0, _rng.randi_range(-2, 2))
+
+
+## How many cells off a wall to cut is looked for on a wide pit's floor.
+const PIT_WIDE := 5
+## How many cells over the feet a wall is cut out of a pit, and how many blows are given to one cell of it at the most.
+const HANDS_REACH := 3
+const CUTS := 40
 ## The level the last way out was begun from, and till when it counts as the last (Time.get_ticks_msec).
 var _climbed_from := 0
 var _climbed_until := 0
@@ -262,25 +311,22 @@ func _run_climb() -> void:
 		return
 	if game.controls.cooldown > 0.0 or _walk().walking():
 		return
-	var best := Vector3i(0, -1, 0)
-	for s in WorkSearch.SIDES:
-		var col := _col() + Vector2i(s.x, s.z)
-		var y: int = w.surface_y(col.x, col.y)
-		if s.y == 0 and y > at.y and (best.y < 0 or y < best.y) and (y > at.y + 1 or not _left_alone(Vector3i(col.x, y, col.y))):
-			best = Vector3i(col.x, y, col.y)
+	var tried: Dictionary = _job.get_or_add("tried", {})
+	var found := _way_up(at, tried)
+	var best: Vector3i = found[0]
 	if best.y < 0:
-		# On to the wall of a wide pit.
-		var to := _col() + Vector2i(_rng.randi_range(-2, 2), _rng.randi_range(-2, 2))
-		_walk().start(_top_of(Vector3i(to.x, at.y - 1, to.y)) + HANDS_UP, 0.5 * CELL, Vector3i(to.x, at.y, to.y), Callable(), true, false, false)
-	elif best.y == at.y + 1:
-		_leave_alone(best, 5000)
+		# Across a wide pit to the foot of a wall the hands reach.
+		var foot := _wall_foot(at, tried)
+		tried[[foot]] = 1
+		_walk().start(_top_of(foot + Vector3i.DOWN) + HANDS_UP, 0.5 * CELL, foot, Callable(), true, false, false)
+	elif found[1] == 0:
+		tried[[best]] = 1
 		_walk().start(_top_of(best + Vector3i.DOWN) + HANDS_UP, 0.5 * CELL, best, Callable(), true, false, false)
 	elif _able("dig"):
-		var c := best + Vector3i.DOWN
-		var with := _digger(w.get_cell(c.x, c.y, c.z))
-		_face(_top_of(c))
-		_hold(with if with != "-" else "")
-		game.controls.dig_at(c, Vector3i.UP)
+		tried[best] = int(tried.get(best, 0)) + 1
+		_face(_top_of(best))
+		_hold(_digger(w.get_cell(best.x, best.y, best.z)))
+		game.controls.dig_at(best, Vector3i.DOWN if best.x == at.x and best.z == at.z else Vector3i.UP)
 
 
 ## Dry ground `far` cells off to stand on, Vector3.INF for none.
