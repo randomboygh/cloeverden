@@ -177,7 +177,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`Gathering.clock_reading`); its pendulum and its strokes: [time-weather.md](../time-weather.md).
 - Signs (decision 183, the bundle `tools/signs`: a sign, a pointer, a board for a wall) — things with
   `sign_lines`: the text in the record (`text`, lines through `\n`; `Placed.sign_text` cleans each like
-  `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a
+  `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken; one an older save cut gets its end back, `Lang.mended`), `write` and `turn_sign` (a
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
   as an ordinary thing. Whatever changes a thing where it stands (dyed, hung with a wreath, a thing set on it) goes

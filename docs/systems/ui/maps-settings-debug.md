@@ -56,7 +56,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   сюда» (`MapView._move_there`: `Character.travel_to_column`), the walk, then «Применить», the main one; a sign and a sack have the walk alone. The distance and the scale bar are in the player's measures
   ([lang.md](../lang.md) «Measures»). Signs written (`Placed.is_sign`) are collected by `set_marks` into
   `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
-  it. The special places the player discovered (`Knowledge.places`, noted by the server's `Places.look` once a
+  it, long lines wrapped (`MapView._wrap_words`). The special places the player discovered (`Knowledge.places`, noted by the server's `Places.look` once a
   second round each player: a grotto's mouth, a sinkhole or a spring (`Places._springs`, world setting `springs` 1) within `Places.SEE` cells, the land of a biome with a
   `landmark` seen, a hall of a cave kind with one stood in; one of a kind within `Places.same` of a known one is the
   same) are drawn by `draw_places` (`src/client/game/place_marks.gd`): on the full map a light round pin with the

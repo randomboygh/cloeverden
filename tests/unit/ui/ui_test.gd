@@ -3951,6 +3951,17 @@ func _test_map_draft() -> void:
 		"another's name is told, and nothing may be done but pinning: " + map._sign_text.text)
 	map._toggle_pin()
 	_check(map._apply.disabled and marks.place_pins.size() == 1, "which is done at once")
+	# A sign's long line goes on to the next one: the window stays as large as with a short one, its words all in it.
+	map._sign = [cell, "Meadow\nTall grass, clover, sedge, sundew, mimosa, puffballs, a fairy ring of mushrooms"]
+	map.editing = -3
+	map._begin()
+	var long := map._sign_text.custom_minimum_size
+	_check(map._sign_text.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and long.x < map.WORDS_WIDTH + 20
+		and long.y >= 4 * UiStyle.font().get_height(UiStyle.FONT_SIZE), "a sign's long words are wrapped, with room for each line: %s" % long)
+	map._sign = [cell, "Meadow"]
+	map._begin()
+	_check(map._sign_text.autowrap_mode == TextServer.AUTOWRAP_OFF and map._sign_text.custom_minimum_size == Vector2.ZERO,
+		"a short one takes its own room")
 	map._hide_popup()
 	map._show_popup(0)
 	map._remove_marker()
