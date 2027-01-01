@@ -26,6 +26,8 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldKinds := preload("res://src/client/ui/menu/world_kinds.gd")
+## By path: only the mods page needs it (ui_test START_LINES).
+const MOD_GOES := "res://src/client/ui/menu/mod_goes.gd"
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
@@ -234,41 +236,44 @@ func _build_rows() -> void:
 ## The rows of the mods page, one per mod besides the base game («выкл», «вкл» or how
 ## many of its bundles are on, with a button to its page when it has several), or of a
 ## mod's page, one per bundle (under one left out for want of another, which, and what
-## that one wants in turn: _why_line). A world is made with what is switched on and keeps
-## it (a saved world's set cannot change here).
+## that one wants in turn: _why_line), each with how many others go out with it (ModGoes).
+## A world is made with what is switched on and keeps it (a saved world's set cannot change here).
 func _mod_rows(s) -> void:
 	var state: Dictionary = Mods.resolve(s.world_mods_on())
 	var on: Array = state.order
+	var goes = load(MOD_GOES).new(on, state.dropped)
 	if _page == "mods":
 		for mod: String in Mods.available():
 			if mod != "core":
-				_whole_mod_row(s, mod, on, Mods.bundles(mod).size() > 1)
+				_whole_mod_row(s, mod, on, Mods.bundles(mod).size() > 1, goes.named(Mods.mod_title(mod), Mods.bundles(mod)))
+		goes.pale(_choices.rows)
 		return
 	var mod := _page.trim_prefix("mod:")
 	# First the mod as a whole, as on the mods page: it switches all its bundles.
-	_whole_mod_row(s, mod, on, false)
+	_whole_mod_row(s, mod, on, false, goes.named(Mods.mod_title(mod), Mods.bundles(mod)))
 	# The bundles by their names, so the player reads a list, not the folders' order.
 	var bundles: Array = Mods.bundles(mod).duplicate()
 	bundles.sort_custom(func(a: String, b: String) -> bool: return Mods.title(a).naturalnocasecmp_to(Mods.title(b)) < 0)
 	for bundle: String in bundles:
 		var b := bundle
-		_add_row(Lang.t(Mods.title(bundle)), ["[off]", "[on]"],
+		_add_row(goes.named(Mods.title(bundle), [bundle]), ["[off]", "[on]"],
 			func() -> int: return 1 if b in on else 0,
 			func(i: int) -> void: s.set_world_mod(b, i == 1), {"direct": true})
 		_why_line(Mods.why(bundle, state.dropped))
+	goes.pale(_choices.rows)
 
 
 ## The row of mod `mod` as a whole: on when all its bundles are (of those switched on,
 ## `on`), "2 из 6" when some are; its switch turns all of them on or off; with `open`, a
-## button opens its page of bundles.
-func _whole_mod_row(s, mod: String, on: Array, open: bool) -> void:
+## button opens its page of bundles; `name` is the row's.
+func _whole_mod_row(s, mod: String, on: Array, open: bool, name: String) -> void:
 	var mine: Array = Mods.bundles(mod)
 	var lit: int = mine.filter(func(b: String) -> bool: return b in on).size()
 	var opts := {"direct": true,
 		"show": Lang.f("[of_n2]", [lit, mine.size()]) if lit > 0 and lit < mine.size() else ""}
 	if open:
 		opts.open = _show_page.bind("mod:" + mod)
-	_add_row(Mods.mod_title(mod), ["[off]", "[on]"],
+	_add_row(name, ["[off]", "[on]"],
 		func() -> int: return 1 if lit == mine.size() else 0,
 		func(i: int) -> void: s.set_world_mod(mod, i == 1), opts)
 
