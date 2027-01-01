@@ -1117,6 +1117,7 @@
 
 # src/client/ui/settings/settings.gd
 "[cheats_you_may_not]": "The server does not let you cheat: its host picks who may in the server's settings"
+"[faded_ones_need_a_world]": "The faded ones work once you are in a world"
 "[marking_removed_plots]": "Marking removed: %d plots"
 "[no_marking]": "No marking"
 "[press_run_workflow_then_join]": "Press «Run workflow», then join in 2–3 minutes"

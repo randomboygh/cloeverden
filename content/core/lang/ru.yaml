@@ -1117,6 +1117,7 @@
 
 # src/client/ui/settings/settings.gd
 "[cheats_you_may_not]": "Сервер не разрешает вам читы. Кому можно, решает хозяин сервера"
+"[faded_ones_need_a_world]": "Бледные пункты заработают, когда вы войдёте в мир"
 "[marking_removed_plots]": "Разметка убрана: %d участков"
 "[no_marking]": "Разметки нет"
 "[press_run_workflow_then_join]": "Нажмите «Run workflow», через 2–3 минуты подключайтесь"

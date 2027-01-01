@@ -9752,9 +9752,13 @@ func _start_alone() -> void:
 	await _report_alone(start)
 	# The sparrow blown up there brings the developer mode, and asks nothing of what is not there yet (a script error).
 	var agreed: Array = [start.settings.analytics, start.settings.improve]
+	menu.fill_page("top")
+	_check(not menu.buttons.has("test"), "no «Тестирование» in the menu before the developer mode")
 	menu._explode()
 	_check(start.settings.testing_unlocked, "the sparrow of the menu's own scene opens the developer mode")
+	_check(menu.page_now == "top" and menu.buttons.has("test"), "«Тестирование» comes into the menu at once")
 	start.settings.set_testing(false)
+	menu.fill_page("single")
 	start.settings.set_consent("analytics", agreed[0], "as it was")
 	start.settings.set_consent("improve", agreed[1], "as it was")
 	menu.buttons.worlds.pressed.emit()
@@ -9771,11 +9775,42 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _testing_alone()
 	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## «Тестирование» opened from the menu with no world yet: each tab is there, what is done to a world waits for one, and
+## a switch kept for it works already.
+func _testing_alone() -> void:
+	var start := await _start_scene()
+	var s = start.settings
+	var menu = start.menu
+	var agreed: Array = [s.analytics, s.improve]
+	menu._explode()
+	menu.buttons.test.pressed.emit()
+	var main := await _main_after(start)
+	var window: Control = menu.settings_menu()
+	_check(main != null and not main.world_started and window.visible and window.page == "test", "«Тестирование» opens before a world")
+	if main == null:
+		return
+	for tab: Array in window.tabs_of("test"):
+		window.show_section(tab[0])
+		await _frames(2)
+		_check(window.sections.test == tab[0], "its tab %s is there" % tab[0])
+	var row := func(tab: String, name: String) -> Array:
+		return window._all_rows(tab).filter(func(r: Variant) -> bool: return r is Array and r[0] == name)[0]
+	_check(not row.call("world", "[season]")[5].call() and row.call("player", "[player_speed]")[5].call(),
+		"before a world its clock waits, the player's switches do not")
+	_check(window._all_rows("player").filter(func(r: Variant) -> bool: return r is Dictionary and r.has("works")).all(
+		func(r: Dictionary) -> bool: return not r.works), "nothing is given before a world")
+	main.settings.set_testing(false)
+	main.settings.set_consent("analytics", agreed[0], "as it was")
+	main.settings.set_consent("improve", agreed[1], "as it was")
+	await _leave(main)
 
 
 ## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
