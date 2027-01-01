@@ -110,7 +110,7 @@ func _fill() -> void:
 	var all_word := whistled(a)
 	if all_word != "":
 		var all := Kit.button(all_word, _whistle)
-		all.icon = UiStyle.icon("g_whistle")
+		all.icon = UiStyle.icon("whistle")
 		card.box.add_child(all)
 
 
