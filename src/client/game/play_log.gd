@@ -18,6 +18,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 
 const DIR := "user://play"
 const VERSION := 1
@@ -61,8 +62,15 @@ const LEFT_S := 1800.0
 ## The visits kept; one goes on when the game is opened again within so many seconds.
 const VISITS := 20
 const SAME_VISIT := 300
-## The most kinds of refusal kept.
-const MOST := 60
+## The most kinds of refusal kept: each thing it is about is one.
+const MOST := 200
+## What stands in a refusal for a name, which is not kept: a player's, or a dog's in a line of DOGS.
+const SOMEONE := "[player_n2]"
+const A_DOG := "[core.cards.dog]"
+const DOGS := "[dog_"
+## Refusals with the name of somebody's land: told without it.
+const LANDS := ["[territory_no_entry]", "[territory_not_allowed_here]"]
+const A_LAND := "[this_is_someone_elses_territory]"
 ## Seconds of play between the writes of the numbers; of the lines, on the disk and in the browser's store.
 const EVERY := 30.0
 const LINES_EVERY := 10.0
@@ -81,7 +89,7 @@ var _shop = null
 var _deed := ""
 var _deed_left := 0.0
 var _refused_at := -SAID_MS - 1
-## The last message said that no refusal is known for yet: its key and when.
+## The last message said that no refusal is known for yet (`nameless`) and when.
 var _said := ""
 var _said_at := 0
 var _was := Vector3.INF
@@ -218,24 +226,54 @@ func first(what: String) -> void:
 func _on_told(e: Dictionary) -> void:
 	if e.kind != MessageLog.SAID or not _counts():
 		return
-	var key: String = MessageLog.parts_of(e.text)[0]
-	# What is no key may hold anything, a name too.
-	if not key.begins_with("["):
+	var said := nameless(e.text)
+	if said == "":
 		return
 	if Time.get_ticks_msec() - _refused_at <= SAID_MS:
-		_refuse(key)
+		_refuse(said)
 	else:
-		_said = key
+		_said = said
 		_said_at = Time.get_ticks_msec()
 
 
-## An ask was refused, `key` says why; the message and the refusal are each taken once.
-func _refuse(key: String) -> void:
+## Message `text` (a key or a Lang.line) with the game's own words and the numbers in it, but no name; "" for what is no key,
+## which may hold anything.
+static func nameless(text: String) -> String:
+	var parts := MessageLog.parts_of(text)
+	var key: String = parts[0]
+	if not Lang.is_key(key):
+		return ""
+	if key in LANDS:
+		return A_LAND
+	var values := []
+	for v: Variant in parts.slice(1):
+		if v is String and v != "":
+			v = nameless(v)
+			if v == "":
+				v = A_DOG if key.begins_with(DOGS) else SOMEONE
+		values.append(v)
+	return Lang.line(key, values)
+
+
+## An ask was refused, `said` (`nameless`) says why; the message and the refusal are each taken once. One with other
+## numbers is the same refusal, told with the last ones.
+func _refuse(said: String) -> void:
 	_said = ""
 	_refused_at = -SAID_MS - 1
-	if data.refused.size() < MOST or data.refused.has(key):
-		_add("refused", key, 1)
-	_visit().refused = key
+	var n: float = 1
+	if not data.refused.has(said):
+		var kind := _numberless(said)
+		for other: String in data.refused.keys():
+			if MessageLog.parts_of(other).size() > 1 and _numberless(other) == kind:
+				n += data.refused[other]
+				data.refused.erase(other)
+	if data.refused.size() < MOST or data.refused.has(said):
+		_add("refused", said, n)
+	_visit().refused = said
+
+
+static func _numberless(said: String) -> Array:
+	return MessageLog.parts_of(said).filter(func(v: Variant) -> bool: return v is String)
 
 
 func _died(cause: String) -> void:

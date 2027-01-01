@@ -8,6 +8,8 @@ const DeathWords := preload("res://src/client/common/death_words.gd")
 ## The rows shown of what the time goes to, and of what was refused.
 const MOST_DEEDS := 8
 const MOST_REFUSED := 3
+## Over and under the words of a line.
+const ROOM := 2.0
 
 
 func _init(log: PlayLog) -> void:
@@ -36,7 +38,8 @@ func _init(log: PlayLog) -> void:
 		for f: String in firsts:
 			_put(f, spent(d.first[f]))
 	var hard := log.died().map(func(c: Array) -> Array: return [Lang.f("[play_died]", [DeathWords.cause_word(c[0])]), c[1]])
-	hard += log.refused().slice(0, MOST_REFUSED).map(func(r: Array) -> Array: return [Lang.t(r[0]).replace("%s", "…").replace("%d", "…"), r[1]])
+	hard += log.refused().map(func(r: Array) -> Array: return [whole(Lang.t(r[0])), r[1]]) \
+		.filter(func(r: Array) -> bool: return r[0] != "").slice(0, MOST_REFUSED)
 	if not hard.is_empty():
 		add_child(Kit.section("warning", "", "[play_hard]"))
 		var lines := []
@@ -50,6 +53,31 @@ func _init(log: PlayLog) -> void:
 		add_child(Kit.section("star", "", "[play_untried]"))
 		add_child(Kit.note(", ".join(rest.map(func(u: String) -> String: return Lang.t(name_of(u)))), WIDTH, UiStyle.INK))
 	add_child(Kit.note("[play_stays_here]", WIDTH))
+
+
+## A name too long for its line goes on under it, the number stays by its first line.
+func _line(key: String, text: String, box: Control) -> void:
+	super(key, text, box)
+	var name_label: Label = _values[key][0]
+	name_label.clip_text = false
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Room over and under the words, so that two lines of one name stand closer than two names.
+	var room := StyleBoxEmpty.new()
+	room.content_margin_top = ROOM
+	room.content_margin_bottom = ROOM
+	for l: Label in _values[key]:
+		l.add_theme_stylebox_override("normal", room)
+		l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+
+## Refusal `said` as it reads. One kept before its values were (till 2027-01) has their places empty: it loses the place at
+## its beginning or end («%s: nothing more until spring»), and is "" when there are others.
+static func whole(said: String) -> String:
+	if not said.contains("%"):
+		return said
+	for cut: String in ["^%s\\s*[:：]\\s*", "\\s*[:：]\\s*[«“„\"]?%s[»”“\"]?\\.?$"]:
+		said = RegEx.create_from_string(cut).sub(said, "")
+	return "" if said.contains("%s") or said.contains("%d") or said.contains("%.") else Lang.capital(said)
 
 
 ## A bar is as long as its part of the longest one, or of this share when none is as long.
