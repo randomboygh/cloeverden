@@ -193,12 +193,13 @@ func _test_party() -> void:
 	var key: Vector3i = _s.placed.put("tools:game_table", Vector3i(11, 1, 10), {"by": 9}).key
 	var stool: Vector3i = _s.placed.put("tools:stool", Vector3i(9, 1, 8), {"by": 9}).key
 	_check(_party(key).is_empty() and _ask(a, Protocol.BOARD_JOIN, [key, 0]) == false, "nobody plays yet")
-	_check(_ask(a, Protocol.BOARD_BEGIN, [stool, 0, "chess", 0, 0]) == false, "a stool is no board")
-	for bad: Array in [[key, 1, "chess", 0, 0], [key, -1, "chess", 0, 0], [key, 0, "go", 0, 0], [key, 0, "chess", 7, 0], [key, 0, "chess", 0, 3], [key, 0, "chess", 0, -1]]:
+	_check(_ask(a, Protocol.BOARD_BEGIN, [stool, 0, "chess", 0, 0, -1]) == false, "a stool is no board")
+	for bad: Array in [[key, 1, "chess", 0, 0, -1], [key, -1, "chess", 0, 0, -1], [key, 0, "go", 0, 0, -1], [key, 0, "chess", 7, 0, -1], [key, 0, "chess", 0, 3, -1], [key, 0, "chess", 0, -1, -1],
+			[key, 0, "chess", 0, 0, -2], [key, 0, "chess", 0, 0, 3]]:
 		_check(_ask(a, Protocol.BOARD_BEGIN, bad) == false, "not begun: %s" % [bad])
-	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == true and Party.waiting(_party(key)), "she sits down and waits")
+	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0, -1]) == true and Party.waiting(_party(key)), "she sits down and waits")
 	_check(_ask(a, Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false, "no move without a rival")
-	_check(_ask(a, Protocol.BOARD_JOIN, [key, 0]) == false and _ask(b, Protocol.BOARD_BEGIN, [key, 0, "russian", 0, 0]) == false, "she cannot be her own rival, nor is the board free")
+	_check(_ask(a, Protocol.BOARD_JOIN, [key, 0]) == false and _ask(b, Protocol.BOARD_BEGIN, [key, 0, "russian", 0, 0, -1]) == false, "she cannot be her own rival, nor is the board free")
 	_check(_ask(b, Protocol.BOARD_JOIN, [key, 0]) == true and _party(key).names == ["Аня", "Боря"] and _party(key).who == [1, 2], "he sits down")
 	_check(_ask(c, Protocol.BOARD_JOIN, [key, 0]) == false and _ask(c, Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false
 		and _ask(c, Protocol.BOARD_SAY, [key, 0, "resign"]) == false, "a third one only looks on")
@@ -210,7 +211,7 @@ func _test_party() -> void:
 	var p := _party(key)
 	_check(p.end == "mate" and p.won == 1 and p.said == "f3 e5 g4 Qh4#", "he won: %s" % [p])
 	_check(_ask(a, Protocol.BOARD_MOVE, [key, 0, 4, "e2e4"]) == false and _ask(a, Protocol.BOARD_SAY, [key, 0, "resign"]) == false, "nothing after the end")
-	_check(_ask(c, Protocol.BOARD_BEGIN, [key, 0, "russian", 10, 2]) == true and _party(key).game == "russian" and 3 in _party(key).who, "a new party on the same board")
+	_check(_ask(c, Protocol.BOARD_BEGIN, [key, 0, "russian", 10, 2, -1]) == true and _party(key).game == "russian" and 3 in _party(key).who, "a new party on the same board")
 	_check(_ask(a, Protocol.BOARD_SAY, [key, 0, "close"]) == false and _ask(c, Protocol.BOARD_SAY, [key, 0, "close"]) == true and _party(key).is_empty(),
 		"one waiting for a rival is closed by who began it")
 	_close([a, b, c])
@@ -218,7 +219,7 @@ func _test_party() -> void:
 
 func _started(a, b, game := "chess", mins := 0) -> Vector3i:
 	var key: Vector3i = _s.placed.put("tools:game_table", Vector3i(11, 1, 10), {"by": 9}).key
-	_ask(a, Protocol.BOARD_BEGIN, [key, 0, game, mins, 0])
+	_ask(a, Protocol.BOARD_BEGIN, [key, 0, game, mins, 0, -1])
 	_ask(b, Protocol.BOARD_JOIN, [key, 0])
 	return key
 
@@ -235,7 +236,7 @@ func _test_draw_and_resign() -> void:
 	_check(_ask(a, Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == true and _party(key).offer == -1, "a move turns it down too")
 	_ask(b, Protocol.BOARD_SAY, [key, 0, "draw"])
 	_check(_ask(a, Protocol.BOARD_SAY, [key, 0, "draw"]) == true and _party(key).end == "agreed" and _party(key).won == -1, "a draw both want")
-	_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0])
+	_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0, -1])
 	_ask(b, Protocol.BOARD_JOIN, [key, 0])
 	_check(_ask(a, Protocol.BOARD_SAY, [key, 0, "resign"]) == true and _party(key).won == 1 and _party(key).end == "resign", "who gives up has lost")
 	_close([a, b])
@@ -257,7 +258,7 @@ func _test_clock() -> void:
 	games.step(t + 328.0)
 	_check(_party(key).end == "", "he has a second left")
 	_check(not games.move(b.who, e.call(), 0, 3, "b8c6", t + 330.0) and _party(key).end == "time" and _party(key).won == 0, "a move after the time is a loss")
-	_ask(a, Protocol.BOARD_BEGIN, [key, 0, "russian", 5, 0])
+	_ask(a, Protocol.BOARD_BEGIN, [key, 0, "russian", 5, 0, -1])
 	_ask(b, Protocol.BOARD_JOIN, [key, 0])
 	t = _party(key).at
 	games.move(a.who, e.call(), 0, 0, "c3d4", t)
@@ -270,7 +271,7 @@ func _test_clock() -> void:
 	games.step(400.0)
 	_check(_party(key).end == "time" and _party(key).won == 1 and _party(key).left[0] == 0.0, "whose time is out has lost")
 	games.step(401.0)
-	_check(games._timed.is_empty(), "a party that is over is looked at no more")
+	_check(games._watched.is_empty(), "a party that is over is looked at no more")
 	_close([a, b])
 
 
@@ -296,7 +297,7 @@ func _test_board_on_table() -> void:
 	var b := _who(2, "Боря")
 	var e: Dictionary = _s.placed.put("tools:table", Vector3i(11, 1, 10), {"by": 1})
 	var key: Vector3i = e.key
-	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == false, "a bare table is no board")
+	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0, -1]) == false, "a bare table is no board")
 	a.who.inventory.add("tools:game_board", 1)
 	a.who.hands = ["tools:game_board", ""]
 	a.who.active = 0
@@ -304,8 +305,8 @@ func _test_board_on_table() -> void:
 	e = _s.placed.by_key(key)
 	var slot: int = e.top.find("tools:game_board")
 	_check(slot >= 0 and e.parties.size() == e.top.size() and a.who.inventory.count("tools:game_board") == 0, "and lies there: %s" % [e.top])
-	_check(_ask(a, Protocol.BOARD_BEGIN, [key, slot, "russian", 0, 0]) == true and _ask(b, Protocol.BOARD_JOIN, [key, slot]) == true, "a party is played on it")
-	_check(_ask(a, Protocol.BOARD_BEGIN, [key, (slot + 1) % 4, "russian", 0, 0]) == false, "not beside it")
+	_check(_ask(a, Protocol.BOARD_BEGIN, [key, slot, "russian", 0, 0, -1]) == true and _ask(b, Protocol.BOARD_JOIN, [key, slot]) == true, "a party is played on it")
+	_check(_ask(a, Protocol.BOARD_BEGIN, [key, (slot + 1) % 4, "russian", 0, 0, -1]) == false, "not beside it")
 	_check(not _s.placed.tap_top(a.who, _s.placed.by_key(key), e.cell) and _party(key, slot).who == [1, 2], "the board is not taken from under them")
 	_ask(a, Protocol.BOARD_SAY, [key, slot, "resign"])
 	_check(_s.placed.tap_top(a.who, _s.placed.by_key(key), e.cell) and a.who.inventory.count("tools:game_board") == 1, "after the party it is")
@@ -414,6 +415,7 @@ class Game:
 	var clock = self
 	var instruments = self
 	var net = self
+	var settings = null
 	var thing := {}
 	var asked: Array = []
 

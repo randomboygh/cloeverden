@@ -1995,11 +1995,11 @@ func _test_requests_board() -> void:
 			_check(req._rule(kind, bad) == null, "%s of another shape is refused: %s" % [kind, bad])
 		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared, and the dead do not play" % kind)
 	var far: Dictionary = placed.put("tools:game_table", at + Vector3i(20, 0, 0), {})
-	_check(req._rule(Protocol.BOARD_BEGIN, [far.key, 0, "chess", 0, 0]) == false, "a board out of the hand's reach is not played at")
+	_check(req._rule(Protocol.BOARD_BEGIN, [far.key, 0, "chess", 0, 0, -1]) == false, "a board out of the hand's reach is not played at")
 	placed._remove(far)
 	for slot: int in [-1, 1, 1 << 40]:
-		_check(req._rule(Protocol.BOARD_BEGIN, [key, slot, "chess", 0, 0]) == false, "no board at place %d" % slot)
-	_check(req._rule(Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == true, "another's table is played at by anybody")
+		_check(req._rule(Protocol.BOARD_BEGIN, [key, slot, "chess", 0, 0, -1]) == false, "no board at place %d" % slot)
+	_check(req._rule(Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0, -1]) == true, "another's table is played at by anybody")
 	var others: Dictionary = placed.by_key(key).parties[0].merged({"who": [a.id + 1, a.id + 2]}, true)
 	placed.set_party(placed.by_key(key), 0, others)
 	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false and req._rule(Protocol.BOARD_SAY, [key, 0, "resign"]) == false

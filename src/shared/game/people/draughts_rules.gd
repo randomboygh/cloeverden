@@ -111,14 +111,10 @@ static func _take_on(b: PackedByteArray, english: bool, p: int, at: int, gone: D
 		_take_on(b, english, (DAME + (p & DARK)) if crowned else p, j[0], on, name, out)
 
 
-## Position `s` after `move`, which is not asked whether it is allowed (`legal`).
-static func after(s: Dictionary, move: String) -> Dictionary:
-	var out := {"b": s.b.duplicate(), "side": 1 - int(s.side), "quiet": s.quiet + 1, "seen": s.seen.duplicate(), "english": s.english}
-	var at := Chess.square_of(move.substr(0, 2))
-	if at < 0 or s.b[at] == 0:
-		return out
-	var p: int = s.b[at]
-	out.b[at] = 0
+## Where `move` takes the piece it begins with on squares `b`: [the square it ends on, what the piece is then, the squares it took].
+static func goes(b: PackedByteArray, move: String) -> Array:
+	var at := Chess.square_of(move.left(2))
+	var p: int = b[at]
 	var took := []
 	var end := at
 	for i in range(2, move.length() - 1, 2):
@@ -128,15 +124,27 @@ static func after(s: Dictionary, move: String) -> Dictionary:
 		var d := Vector2i(signi(q % 8 - end % 8), signi(q / 8 - end / 8))
 		var c := Chess._step(end, d) if d != Vector2i.ZERO else -1
 		while c >= 0 and c != q:
-			if s.b[c] != 0 and c != at:
+			if b[c] != 0 and c != at:
 				took.append(c)
 			c = Chess._step(c, d)
 		if q / 8 == _last(Chess.side_of(p)):
 			p = DAME + (p & DARK)
 		end = q
+	return [end, p, took]
+
+
+## Position `s` after `move`, which is not asked whether it is allowed (`legal`).
+static func after(s: Dictionary, move: String) -> Dictionary:
+	var out := {"b": s.b.duplicate(), "side": 1 - int(s.side), "quiet": s.quiet + 1, "seen": s.seen.duplicate(), "english": s.english}
+	var at := Chess.square_of(move.substr(0, 2))
+	if at < 0 or s.b[at] == 0:
+		return out
+	var way := goes(s.b, move)
+	var took: Array = way[2]
+	out.b[at] = 0
 	for c: int in took:
 		out.b[c] = 0
-	out.b[end] = p
+	out.b[way[0]] = way[1]
 	if not took.is_empty() or s.b[at] & 7 == MAN:
 		out.quiet = 0
 		out.seen = {}

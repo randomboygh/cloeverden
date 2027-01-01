@@ -63,11 +63,11 @@ func _came(e: Dictionary) -> void:
 static func news(was: Dictionary, p: Dictionary, mine: int) -> String:
 	if mine < 0:
 		return ""
-	var rival := Protocol.clean_text(p.names[1 - mine], Party.NAME_LONG)
+	var rival := Party.name_of(p, 1 - mine)
 	if Party.waiting(was) and Party.going(p):
 		return Lang.line("[board_rival_came]", [rival])
 	if was.end == "" and p.end != "":
-		return "[board_party_over]" if p.won < 0 else Lang.line("[board_party_won]", [Protocol.clean_text(p.names[p.won], Party.NAME_LONG)])
+		return "[board_party_over]" if p.won < 0 else Lang.line("[board_party_won]", [Party.name_of(p, p.won)])
 	if p.offer == 1 - mine and was.offer != p.offer:
 		return Lang.line("[board_draw_offered]", [rival])
 	if Party.going(p) and Party.moves(p).size() > Party.moves(was).size() and Party.turn(p) == mine:

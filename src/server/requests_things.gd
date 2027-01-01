@@ -99,9 +99,15 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.ring(who, e, _now())
 		Protocol.BOARD_BEGIN:
-			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_INT]):
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_INT, TYPE_INT]):
+				# A bot is called only by one who may cheat here, as to the cards.
+				if args[5] != session.board_games.ANYBODY:
+					if not may_cheat:
+						return false
+					if log_cheats:
+						flagged.emit("cheats", "board_bot")
 				var e: Dictionary = _near(args[0])
-				return not e.is_empty() and session.board_games.begin(who, e, args[1], args[2], args[3], args[4], _now())
+				return not e.is_empty() and session.board_games.begin(who, e, args[1], args[2], args[3], args[4], _now(), args[5])
 		Protocol.BOARD_JOIN:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
 				var e: Dictionary = _near(args[0])

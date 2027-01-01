@@ -133,7 +133,7 @@ const MEANT := {
 	Protocol.PROP_OPEN: ["wreath shutters", "thing:door window"],
 	Protocol.PROP_RING: ["", "thing:bell_reach"],
 	Protocol.THANK: ["", "thing"],
-	Protocol.BOARD_BEGIN: ["", "thing:board_game", "0..1", "board", "0..10", "0..2"],
+	Protocol.BOARD_BEGIN: ["", "thing:board_game", "0..1", "board", "0..10", "0..2", "-1..3"],
 	Protocol.BOARD_JOIN: ["", "thing:board_game", "0..1"],
 	Protocol.BOARD_MOVE: ["", "thing:board_game", "0..1", "0..3", "board move"],
 	Protocol.BOARD_SAY: ["", "thing:board_game", "0..1", "board word"],
@@ -279,7 +279,7 @@ const SPENDS := {
 	Protocol.HEDGE_TRIM: "durability",
 	# What the hands work with: a block, a seed, an insect let go, a tool that breaks; a spear or an arrow shot over the edge
 	# of this small world.
-	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map own_map", Protocol.SHOOT: "range ammo",
+	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range @ammo treasure_map own_map", Protocol.SHOOT: "range @ammo",
 	Protocol.GATHER: "durability crop", Protocol.FARM_WORK: "durability crop plant tree sow fertilises",
 	Protocol.PLANT: "crop plant tree sow fertilises", Protocol.PLANT_AT: "crop plant tree sow fertilises",
 	Protocol.PLACE: "place", Protocol.BUILD: "place durability",

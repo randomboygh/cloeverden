@@ -39,7 +39,7 @@ const CHIPS := 1000000
 const NAME_LONG := BoardParty.NAME_LONG
 ## The seats the server plays itself (CardBots): their numbers begin here, over any player's own and under the rivals of duels, and
 ## their names, which each game puts into its own language.
-const BOT_ID := 1 << 28
+const BOT_ID := BoardParty.BOT_ID
 const BOTS_MOST := 1 << 20
 const BOTS := ["[card_bot_fox]", "[card_bot_hare]", "[card_bot_bear]", "[card_bot_owl]", "[card_bot_badger]", "[card_bot_lynx]"]
 

@@ -217,7 +217,7 @@ func _test_server() -> void:
 	var key := _table()
 	for bad: Array in [[key, 0, "whist", "throw", 60, 0], [key, 0, "durak", "x", 60, 0], [key, 0, "durak", "throw", 7, 0], [key, 1, "durak", "throw", 60, 0]]:
 		_check(_ask(a, Protocol.CARD_BEGIN, bad) == false, "no such party: %s" % [bad])
-	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == false, "no chess at a card table")
+	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0, -1]) == false, "no chess at a card table")
 	_check(_ask(a, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60, 0]) == true and _act(a, key, "start") == false, "one waits for others")
 	_check(_ask(b, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60, 0]) == false and _ask(b, Protocol.CARD_JOIN, [key, 0, 0]) == true
 		and _ask(b, Protocol.CARD_JOIN, [key, 0, 0]) == false, "another sits down, once")

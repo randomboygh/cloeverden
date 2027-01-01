@@ -807,7 +807,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			for i in 4:
 				await process_frame
 	if shot.has("board_window"):
-		# `card_bots`: the switch of «Testing», bots may be called to the cards.
+		# `card_bots`: the switch of «Testing», bots may be called to the cards and the boards.
 		main.settings.card_bots = shot.get("card_bots", false)
 		# The board for draughts and chess nearest in the list opened (BoardWindow): the squares touched on it one after
 		# another, or {back: n}, the board as it stood after move n; {card: "Qc"}: at cards, that one of the hand touched;
@@ -827,6 +827,10 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			bw._game = int(shot.board_window.game)
 			bw._rule = {"durak": 0, "poker": int(shot.board_window.get("rule", 0))}
 			bw._show()
+		elif shot.board_window is Dictionary and shot.board_window.has("rival"):
+			BoardWindow._rival = int(shot.board_window.rival)
+			bw._show()
+			bw._choices.refresh()
 		elif shot.board_window is Dictionary:
 			bw._look_back(int(shot.board_window.back))
 		else:

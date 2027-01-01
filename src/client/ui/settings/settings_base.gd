@@ -573,7 +573,8 @@ var debug_tips := false
 ## Playtest switch: what the animals near have in mind, drawn over them (AiDebug; F4). Only
 ## in a single game and for a host of a server (Protocol.AI_DEBUG). Not saved.
 var ai_debug := false
-## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT).
+## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT) and to a board for chess and draughts
+## (a row of a new game, Protocol.BOARD_BEGIN).
 var card_bots := false
 ## Playtest switch: under a sign's window, what the page did with the keys (SignWindow
 ## KEYS_LOG: the element that has them, the last keys, input and focus). Not saved.

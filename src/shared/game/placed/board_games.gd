@@ -7,11 +7,17 @@ extends RefCounted
 
 const Party := preload("res://src/shared/game/people/board_party.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
+const BoardBots := preload("res://src/shared/game/placed/board_bots.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 
 ## The game days without a move after which anybody may close a party.
 const STALE := 3.0
+## For a rival: whoever comes, no bot.
+const ANYBODY := -1
+## The microseconds a frame the bots think in, all together.
+const THINK_US := 3000
 ## Which side one asks for on beginning: light, dark or whichever falls.
 const ANY_SIDE := 2
 ## What a player may say at the board (`say`).
@@ -19,8 +25,9 @@ const SAYS := ["resign", "draw", "no_draw", "close"]
 
 var placed
 var clock
-## Things that hold a party with a clock, by their key: looked at each step (`step`).
-var _timed := {}
+var bots := BoardBots.new()
+## Things that hold a party with a clock or a bot, by their key: looked at each step (`step`).
+var _watched := {}
 
 
 func _day() -> float:
@@ -34,8 +41,10 @@ static func party_at(e: Dictionary, slot: int) -> Dictionary:
 
 
 ## `who` sits down to the board at place `slot` of `e` and waits for a rival: `game` one of BoardParty.GAMES, `mins` of
-## BoardParty.MINUTES, `side` 0, 1 or ANY_SIDE. Not while a party stands there.
-func begin(who, e: Dictionary, slot: int, game: String, mins: int, side: int, now: float) -> bool:
+## BoardParty.MINUTES, `side` 0, 1 or ANY_SIDE. With `level` a place in BoardParty.BOTS that bot sits down at once. Not while a party stands there.
+func begin(who, e: Dictionary, slot: int, game: String, mins: int, side: int, now: float, level := ANYBODY) -> bool:
+	if level < ANYBODY or level >= Party.BOTS.size():
+		return false
 	if not Placed.is_board(e, slot) or not game in Party.GAMES or not mins in Party.MINUTES or side < 0 or side > ANY_SIDE:
 		return false
 	var p := party_at(e, slot)
@@ -44,7 +53,12 @@ func begin(who, e: Dictionary, slot: int, game: String, mins: int, side: int, no
 		return false
 	if side == ANY_SIDE:
 		side = Dice.below(2)
-	placed.set_party(e, slot, Party.begin(game, mins, side, who.id, who.player_name, now, _day()))
+	p = Party.begin(game, mins, side, who.id, who.player_name, now, _day())
+	if level != ANYBODY:
+		p.who[1 - side] = Party.BOT_ID + level
+		p.names[1 - side] = Party.BOTS[level]
+	bots.forget([e.key, slot])
+	placed.set_party(e, slot, p)
 	return true
 
 
@@ -130,31 +144,46 @@ static func may_close(p: Dictionary, side: int, day: float) -> bool:
 	return p.end == "" and (side >= 0 and Party.waiting(p) or day - p.day >= STALE)
 
 
-## Thing `e` came into the world (Placed.added): one with a clock is looked at from now on.
+## Thing `e` came into the world (Placed.added): one with a clock or a bot is looked at from now on.
 func note(e: Dictionary) -> void:
-	if e.get("parties", []).any(func(p: Dictionary) -> bool: return p.get("mins", 0) > 0 and p.end == ""):
-		_timed[e.key] = true
+	if e.get("parties", []).any(func(p: Dictionary) -> bool: return _is_watched(p)):
+		_watched[e.key] = true
 
 
-## Whose time is out has lost; a clock of an earlier run of the server goes on from where it stood.
+static func _is_watched(p: Dictionary) -> bool:
+	return p.get("end") == "" and p.has("mins") and (p.mins > 0 or BoardBots.side(p) >= 0)
+
+
+## The bots think for a part of this frame (ServerRunner).
+func think() -> void:
+	bots.think(THINK_US)
+
+
+## The bots move and answer; whose time is out has lost; a clock of an earlier run of the server goes on from where it stood.
 func step(now: float) -> void:
-	for key: Vector3i in _timed.keys():
+	for key: Vector3i in _watched.keys():
 		var e: Dictionary = placed.by_key(key)
 		var on := false
 		for slot in e.get("parties", []).size():
 			var p := party_at(e, slot)
-			if p.get("mins", 0) == 0 or p.end != "":
+			if not _is_watched(p):
 				continue
 			on = true
-			if p.run != Party.RUN:
+			if p.mins > 0 and p.run != Party.RUN:
 				placed.set_party(e, slot, p.merged({"at": now, "run": Party.RUN}, true))
 				break
 			var side := Party.turn(p)
 			if Party.ticks(p) and Party.left(p, side, now) <= 0.0:
 				_flag(e, slot, p, side)
 				break
+			var does := bots.step([key, slot], p, now)
+			if not does.is_empty():
+				var done := say(does[0], e, slot, does[2]) if does[1] == "say" else move(does[0], e, slot, Party.moves(p).size(), does[2], now)
+				if not done:
+					Journal.warn("game", "a bot at a board was refused: %s" % [does.slice(1)])
+				break
 		if not on:
-			_timed.erase(key)
+			_watched.erase(key)
 
 
 ## Side `side` of party `p` ran out of time: the other won, unless it has nothing left to win with.
