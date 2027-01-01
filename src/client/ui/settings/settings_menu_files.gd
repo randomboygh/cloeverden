@@ -5,6 +5,7 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModImport := preload("res://src/client/ui/settings/mod_import.gd")
 ## «Сохранения» of «Другое»: the saves put into a file and taken from one.
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
+const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
 const FileCharacter := preload("res://src/client/ui/character/file_character.gd")
 ## Milliseconds a frame gives to packing or taking the saves (SavesFile.step), and seconds the
 ## result shows before the game starts again with the saves taken.
@@ -68,7 +69,8 @@ func _export_saves() -> void:
 
 ## «Загрузить из файла» (the second tap): a zip picked (SavesFile.pick), the world in play no more
 ## saved and the settings no more written, the saves taken a few files a frame (the button says
-## how far, then what came), the player asked who goes on where the file brought another character of
+## how far, then what came), the player asked first whether the worlds here that were saved earlier give their place to
+## the file's (FileWorlds), then who goes on where the file brought another character of
 ## theirs (FileCharacter), and the game started again from the menu, which reads them anew.
 ## On a phone where only Godot's own picker could be shown, one left (or a file it gave no path
 ## for) has the button say where to pick.
@@ -96,7 +98,27 @@ func _take_saves(error: String) -> void:
 	game.save.active = false
 	game.settings.frozen = true
 	var job := SavesFile.new()
-	if not job.take(SavesFile.COPY):
+	# Set while the player is asked too: no second file is picked meanwhile.
+	_saves_job = job
+	var answer := FileWorlds.TAKE
+	var replaced := job.replaces(SavesFile.COPY)
+	if not replaced.is_empty():
+		var w := FileWorlds.new(replaced)
+		w.add_to_group("system_menu")
+		visible = false
+		get_parent().add_child(w)
+		answer = await w.chosen
+		w.queue_free()
+		visible = true
+	if answer == FileWorlds.NOTHING:
+		_saves_job = null
+		DirAccess.remove_absolute(SavesFile.COPY)
+		game.save.active = was
+		game.settings.frozen = false
+		saves_told("import_saves", "[import_saves]")
+		return
+	if not job.take(SavesFile.COPY, "user://", ModFiles.extra_dir, answer == FileWorlds.KEEP):
+		_saves_job = null
 		# One world, given by another player, has a place of its own.
 		var why: String = "[a_file_of_one_world]" if SavesFile.kind_of(SavesFile.COPY) == SavesFile.ONE_WORLD else job.out.error
 		DirAccess.remove_absolute(SavesFile.COPY)
@@ -104,7 +126,6 @@ func _take_saves(error: String) -> void:
 		game.settings.frozen = false
 		saves_told("import_saves", why, false)
 		return
-	_saves_job = job
 	while not job.step(SAVES_STEP_MS):
 		saves_told("import_saves", Lang.line("[taking_saves_d]", [job.percent()]))
 		await get_tree().process_frame
@@ -114,7 +135,7 @@ func _take_saves(error: String) -> void:
 		_saves_job = null
 		game.save.active = was
 		game.settings.frozen = false
-		saves_told("import_saves", "[the_worlds_here_are_newer]" if got.kept > 0 else "[no_saves_in_the_file]", false)
+		saves_told("import_saves", "[the_worlds_here_stayed]" if got.kept > 0 else "[no_saves_in_the_file]", false)
 		return
 	if got.kept > 0:
 		saves_told("import_saves", Lang.line("[saves_imported_d_kept_d]", [got.worlds, got.kept]), true)
