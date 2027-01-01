@@ -209,11 +209,11 @@ func _pilot_rows() -> Array:
 	]
 
 
-## The section «Карты» of the `player` tab: bots may be called to a table for cards (Protocol.CARD_BOT).
+## The section «Настольные игры» of the `player` tab: bots may be called to a table for cards and to a board for chess and draughts.
 func _card_rows() -> Array:
 	var s = game.settings
 	return [
-		_section("cards", "[card_games]"),
+		_section("cards", "[table_games]"),
 		["[card_bots]", ["[off]", "[on]"],
 			func() -> int: return int(s.card_bots),
 			func(i: int) -> void: s.set_card_bots(i == 1), "", _may],

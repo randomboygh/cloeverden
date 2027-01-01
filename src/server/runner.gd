@@ -103,6 +103,8 @@ func _process(delta: float) -> void:
 	session.forget_far()
 	# Also while the death screen stands: the sack may need another place by then (Sacks).
 	session.sacks.step(Session.Sacks.HELD_US if paused else Session.Sacks.STEP_US)
+	if not paused:
+		session.board_games.think()
 	spent_us += Time.get_ticks_usec() - t0
 	took_us["world"] = Time.get_ticks_usec() - t0
 
