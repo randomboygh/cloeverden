@@ -25,16 +25,18 @@ const PAINT_DESK := "res://src/client/ui/editor/paint_desk.gd"
 const BOOK_DESK := "res://src/client/ui/editor/book_desk.gd"
 
 const ROW_H := Kit.BUTTON_H
-## A tile (four across upright), the room between two, inside its frame, and a caption's height, in UI px.
-const TILE := Vector2(80, 76)
+## A tile at its narrowest (four across upright: as many as fit stand in a row and fill it), the room between two,
+## inside its frame, and a caption's height, in UI px.
+const TILE := Vector2(76, 76)
 ## A book's tile: three across upright, its title under the cover in two lines at most.
-const BOOK_TILE := Vector2(108, 100)
+const BOOK_TILE := Vector2(100, 100)
 const TILE_GAP := 5
 const TILE_PAD := 5
 const CAPTION := 12
 const BOOK_CAPTION := 26
-## A blank canvas is drawn so many UI px a point (their sizes beside each other), a work as large as its tile lets.
-const BLANK_SCALE := 2
+## The blank canvases of a list are drawn alike, so many UI px a point at most (their sizes beside each other), fewer
+## where the largest would not go into its tile; a work is as large as its tile lets.
+const BLANK_SCALE := 2.0
 ## The tiles' pictures drawn a frame.
 const DRAWN := 3
 ## The pole of a banner in its tile, the linen's edge of a rug with no fringe.
@@ -71,6 +73,9 @@ var _go: Button
 var _said: Label
 var _tiles := {}
 var _to_draw: Array = []
+## How many tiles stand in a row and how large one is (`_fit_tiles`).
+var _across := 1
+var _tile_size := TILE
 var _ask := TwoTap.new(3.0)
 
 
@@ -94,6 +99,7 @@ func _ready() -> void:
 		for b: Button in _tabs.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.add_child(_tabs)
+	_fit_tiles(Kit.WIDTH)
 	_list = Kit.column(TILE_GAP)
 	_scroll = Kit.scroll(_list)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -165,6 +171,7 @@ func fill() -> void:
 		for i in shown:
 			grid.add_child(_work_tile(i, works[i]))
 		if grid.get_child_count() > 0:
+			_fill_row(grid)
 			_list.add_child(grid)
 		else:
 			grid.free()
@@ -194,11 +201,32 @@ static func group_of(item: String) -> String:
 
 # --- The tiles ----------------------------------------------------------------
 
-func _grid() -> HFlowContainer:
-	var g := HFlowContainer.new()
+## The tiles of a list `wide` across (its bar's room in it): as many in a row as fit, and together as wide as it.
+## Whether they are of another size than before.
+func _fit_tiles(wide: float) -> bool:
+	var least := BOOK_TILE if kind == Works.BOOKS else TILE
+	var room := wide - Kit.BAR_ROOM
+	var was := _tile_size
+	_across = maxi(1, int((room + TILE_GAP) / (least.x + TILE_GAP)))
+	_tile_size = Vector2(maxf(least.x, floorf((room - (_across - 1) * TILE_GAP) / _across)), least.y)
+	return _tile_size != was
+
+
+func _grid() -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = _across
 	g.add_theme_constant_override("h_separation", TILE_GAP)
 	g.add_theme_constant_override("v_separation", TILE_GAP)
 	return g
+
+
+## Empty places up to the end of a first row not full, or its tiles would share the whole width.
+func _fill_row(grid: GridContainer) -> void:
+	for i in range(grid.get_child_count(), _across):
+		var none := Control.new()
+		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		none.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.add_child(none)
 
 
 ## The blank canvases of the group shown, each under its size: a tap begins a picture on one.
@@ -207,26 +235,31 @@ func _blanks() -> void:
 		if g[0] == group:
 			_list.add_child(Kit.section("plus", "", g[2]))
 	var grid := _grid()
-	for item in Works.canvases():
-		if group_of(item) != group:
-			continue
+	var items := Works.canvases().filter(func(c: String) -> bool: return group_of(c) == group)
+	var most := BLANK_SCALE
+	for item: String in items:
+		most = minf(most, _scale_of(Picture.size_of(item) + Vector2i(2, 2), _room(true)))
+	for item: String in items:
 		var size := Picture.size_of(item)
 		var b := _tile("%d×%d" % [size.x, size.y], begin.bind(item))
 		b.tooltip_text = Lang.t(Items.title(item))
 		grid.add_child(b)
-		_to_draw.append([b, item, "", "", BLANK_SCALE])
+		_to_draw.append([b, item, "", "", most])
+	_fill_row(grid)
 	_list.add_child(grid)
 
 
 ## A tile: a button with a picture in its middle and, under it, `text`.
 func _tile(text: String, action: Callable) -> Button:
 	var b := Kit.button("", action)
-	b.custom_minimum_size = BOOK_TILE if kind == Works.BOOKS else TILE
+	b.custom_minimum_size = _tile_size
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var col := Kit.column(0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, TILE_PAD)
 	b.add_child(col)
 	var pic := TextureRect.new()
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -246,6 +279,18 @@ func _tile(text: String, action: Callable) -> Button:
 		col.add_child(l)
 		b.set_meta("ink", l)
 	return b
+
+
+## The room a tile has for its picture, over its caption (`named`) or with none.
+func _room(named: bool) -> Vector2:
+	return _tile_size - Vector2.ONE * 2 * TILE_PAD - Vector2(0, _caption() if named else 0)
+
+
+## How many UI px a point picture `points` large takes in `room`: whole ones, a part of one only for a picture larger
+## than its room even so.
+static func _scale_of(points: Vector2i, room: Vector2) -> float:
+	var k := minf(room.x / points.x, room.y / points.y)
+	return floorf(k) if k >= 1.0 else k
 
 
 func _caption() -> int:
@@ -297,17 +342,16 @@ static func _time(seconds: float) -> String:
 
 
 func _process(_delta: float) -> void:
-	for k in mini(DRAWN, _to_draw.size()):
+	for i in mini(DRAWN, _to_draw.size()):
 		var t: Array = _to_draw.pop_front()
 		if not is_instance_valid(t[0]):
 			continue
 		var img := picture_of(t[1], t[2], t[3])
 		var tile: Button = t[0]
-		var scale_ := int(t[4])
-		if scale_ <= 0:
-			var room := tile.custom_minimum_size - Vector2.ONE * 2 * TILE_PAD - Vector2(0, _caption() if tile.has_meta("ink") else 0)
-			scale_ = maxi(1, int(minf(room.x / img.get_width(), room.y / img.get_height())))
-		img.resize(img.get_width() * scale_, img.get_height() * scale_, Image.INTERPOLATE_NEAREST)
+		var k := float(t[4])
+		if k <= 0.0:
+			k = _scale_of(img.get_size(), _room(tile.has_meta("ink")))
+		img.resize(maxi(1, int(img.get_width() * k)), maxi(1, int(img.get_height() * k)), Image.INTERPOLATE_NEAREST)
 		_picture(tile).texture = ImageTexture.create_from_image(img)
 
 
@@ -455,6 +499,8 @@ func say(text: String) -> void:
 
 func layout(screen: Vector2) -> void:
 	_scroll.custom_minimum_size = Vector2(full_width(screen), 80.0)
+	if _fit_tiles(full_width(screen)):
+		fill()
 
 
 func close() -> void:
