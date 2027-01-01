@@ -234,7 +234,7 @@ func _test_use_icons() -> void:
 	var later: Dictionary = load(UiStyle.LATER).ICONS
 	var missing := uses.keys().filter(func(k: String) -> bool: return not UiStyle.ICONS.has(uses[k][0]) and not later.has(uses[k][0]))
 	_check(missing.is_empty(), "every act of the bag's main button has a picture: %s" % [missing])
-	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out"]
+	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out", "back", "feed", "light"]
 	var seen := {}
 	for k: String in apart:
 		seen[uses[k][0]] = true
