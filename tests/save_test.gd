@@ -8,6 +8,7 @@ extends "res://tests/scene_case.gd"
 
 const ChoreWay := preload("res://src/client/ui/map/chore_way.gd")
 const TextEdges := preload("res://tests/text_edges.gd")
+const CellFit := preload("res://tests/cell_fit.gd")
 const Press := preload("res://src/client/common/press.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
@@ -1354,6 +1355,8 @@ func _sleep_under_buttons(main: Node) -> void:
 
 ## The words of every window opened keep the kit's one edge (TextEdges).
 var _edges := TextEdges.new()
+## And what stands in a button keeps inside it (CellFit).
+var _cells := CellFit.new()
 
 
 func _frames(n: int) -> void:
@@ -1361,6 +1364,9 @@ func _frames(n: int) -> void:
 	var wrong := _edges.wrong(root)
 	if not wrong.is_empty():
 		_check(false, "words off the kit's edge at %s: %s" % [root.size, wrong])
+	var over := _cells.wrong(root)
+	if not over.is_empty():
+		_check(false, "larger than the button it stands in at %s: %s" % [root.size, over])
 
 
 func _sweep(what: String) -> void:
@@ -10427,9 +10433,32 @@ func _editors_alone(start: Node) -> void:
 		_over_menu(mm).back()
 		await _frames(2)
 		_check(mm._column.visible and mm.page_now == "editors", "and gives the page back")
+	await _works_tiles(mm)
 	await _leave(main)
 	DirAccess.remove_absolute(Works.path)
 	Works.path = Works.PATH
+
+
+## The tiles of the lists of works fill their rows, and the picture of each keeps inside it (CellFit, in `_frames`).
+func _works_tiles(mm) -> void:
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(1200, 2608), Vector2i(720, 1560), Vector2i(1280, 720)]:
+		root.size = size
+		for what: Array in [["pictures", "painting"], ["pictures", "rug"], ["pictures", "banner"], ["books", ""]]:
+			mm.buttons[what[0]].pressed.emit()
+			await _frames(3)
+			var w: Control = _over_menu(mm)
+			w.show_group(what[1])
+			while not w._to_draw.is_empty():
+				await process_frame
+			await _frames(2)
+			for grid: GridContainer in w._list.find_children("*", "GridContainer", true, false):
+				var last: Control = grid.get_child(w._across - 1)
+				_check(absf(last.position.x + last.size.x - w._list.size.x) < 2.0, "%s %s at %s: %d tiles fill the row (%s of %s)" % [
+					what[0], what[1], size, w._across, last.position.x + last.size.x, w._list.size.x])
+			w.back()
+			await _frames(2)
+	root.size = was
 
 
 ## The menu's own scene, up over the test's saves.
