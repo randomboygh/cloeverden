@@ -374,6 +374,7 @@ static func _cards(f: Film, i: int) -> void:
 			f.memo.deal = Film.middle(w._foot.get_child(-1).get_child(-1))
 		f.marks.touch(f.memo.deal, i - 42)
 	if i == 42:
+		_melt(f, 5)
 		# Dealt from a pack laid for the clip: a royal flush against three queens.
 		var p: Dictionary = e.parties[0].duplicate(true)
 		var top: Array = [[1, 12], [1, 11], [0, 10], [3, 10], [2, 7], [0, 5], [1, 10], [1, 9], [2, 0], [0, 6], [1, 8]].map(func(c: Array) -> int: return c[0] * 13 + c[1])
