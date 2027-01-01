@@ -337,6 +337,13 @@ rows, columns and halves side by side. `KitWindow` does it for its `box`; the co
 list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
 opens it in, and names the words off the edge.
 
+## Cells
+
+What stands in a cell (a button with a picture, a caption) keeps inside it: a picture is drawn to the room the cell has, never by
+a scale of its own that a larger one would outgrow. Pictures shown to be compared (the blank canvases of `works_window.gd`)
+take one scale, the one the largest fits by. The cells of a grid fill its rows: their number comes from the width, the rest is
+shared between them. `tests/cell_fit.gd` looks at every button `save_test` shows.
+
 ## Colours to pick
 
 A row of colours (a thing's dye in the craft tab, a marker's colour on the map, one's land's) is a row of buttons each filled whole with its
