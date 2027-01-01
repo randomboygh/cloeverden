@@ -295,7 +295,11 @@ func _place() -> void:
 	_align_clock()
 	# The tab sits on the hotbar's frame at its right end, overlapping its outline; the
 	# build mode's palette counts the blocks itself.
-	_bag_meter.position = Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
+	var tab_at := Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
+	if tab_at.x != _bag_meter.position.x and minf(tab_at.x, _bag_meter.position.x) < 0.0:
+		# Drawn only where it is on the screen (_draw_bag_meter).
+		_bag_meter.queue_redraw()
+	_bag_meter.position = tab_at
 	_bag_meter.visible = mode_bar == null and not dueling
 	clock_panel.visible = not dueling
 

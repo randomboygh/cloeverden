@@ -74,6 +74,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   quiver worn before (`_fill_quiver`, `pour_over`); taken off, it keeps its own in itself, as a bag does. At death it stays on the
   character and the arrows go into the sack. Requests name it `"quiver"` (`BAG_PUT`), the save keeps it in `quiver`, and
   `gear_shown` adds `shots` to `gear` while there are arrows in it, so others see their feathers.
+- A client's copy of the bag (`Inventory.copied`) is filled anew at each change of the server's: stacks that came through
+  `_read` as they were are remembered (`_whole`), so only new ones are looked over. What asks the weight often asks
+  `carried` (summed once a change), not `weight`. The HUD's tab of the bag draws only its divisions on the screen.
 - `src/shared/game/player/outfits.gd` — the outfits (`Outfits`, decision 439): up to `MOST` 6 sets of clothes the character
   remembers (`Character.outfits`, saved and told with its state), each `{"name", "pic", "gear": {slot: [id, dye]}}`; a name of
   "" is said by the picture, in the reader's language. An outfit is of every slot of the body, the quiver's too, but never of the
