@@ -42,48 +42,6 @@ extends Node
 
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 
-## Counts the page's tab switches and the keyboard's writings into its input (cut at `most` letters, 0 any), and tells whether the keyboard is up: the
-## visible area lower than the tallest seen at this width (strict, no `arguments`: CLAUDE.md).
-const TABS := """
-(function () {
-	'use strict';
-	if (window.cloeverden_tabs) {
-		return;
-	}
-	var me = { gen: 0, typed: 0, most: 0, up: false, tall: 0, wide: 0 };
-	document.addEventListener('visibilitychange', function () {
-		me.gen += 1;
-	});
-	document.addEventListener('input', function (e) {
-		me.typed += 1;
-		// Before the engine reads it: a page pasted there would hold the game (TextBox).
-		if (me.most > 0 && e.target && typeof e.target.value === 'string' && e.target.value.length > me.most) {
-			e.target.value = e.target.value.slice(0, me.most);
-		}
-	}, true);
-	function seen() {
-		var v = window.visualViewport;
-		return v ? v.height : window.innerHeight;
-	}
-	function check() {
-		if (window.innerWidth !== me.wide) {
-			me.wide = window.innerWidth;
-			me.tall = 0;
-		}
-		var h = seen();
-		if (h > me.tall) {
-			me.tall = h;
-		}
-		me.up = h < me.tall * 0.85;
-	}
-	if (window.visualViewport) {
-		window.visualViewport.addEventListener('resize', check);
-	}
-	window.addEventListener('resize', check);
-	check();
-	window.cloeverden_tabs = me;
-})();
-"""
 ## The mark (a meta) of a field whose text is only offered (a name made up): a tap that takes the keys empties it for the
 ## player's own. The owner puts the text back when the field is left empty.
 const OFFERED := "offered"
@@ -152,7 +110,7 @@ static func _watch_over(f: Control) -> Node:
 
 static func _ready_page() -> void:
 	if OS.has_feature("web") and _tabs == null:
-		JavaScriptBridge.eval(TABS, true)
+		JavaScriptBridge.eval(load("res://src/client/ui/kit/text_field_page.gd").TABS, true)
 		_tabs = JavaScriptBridge.get_interface("cloeverden_tabs")
 
 
