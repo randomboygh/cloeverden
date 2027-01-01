@@ -42,6 +42,7 @@ const DryArt := preload("res://tools/art/icons/icon_dry_art.gd")
 const BogArt := preload("res://tools/art/icons/icon_bog_art.gd")
 const WreckArt := preload("res://tools/art/icons/icon_wreck_art.gd")
 const GrapeArt := preload("res://tools/art/icons/icon_grape_art.gd")
+const HedgeArt := preload("res://tools/art/icons/icon_hedge_art.gd")
 const TubArt := preload("res://tools/art/icons/icon_tub_art.gd")
 const LayerArt := preload("res://tools/art/icons/icon_layer_art.gd")
 const HighArt := preload("res://tools/art/icons/icon_high_art.gd")
@@ -52,7 +53,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, MosaicArt, PoleArt, CarvedArt, BoardArt, TankArt, StatueArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt, GrapeArt, TubArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, MosaicArt, PoleArt, CarvedArt, BoardArt, TankArt, StatueArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt, GrapeArt, TubArt, HedgeArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -140,6 +141,9 @@ const RAMPS := {
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	# The grape vine, its leaves, the three grapes, raisins, the juice's jug and the wines (tools/art/icons/icon_grape_art.gd).
 	"vine": ["#3a2416", "#6b4428", "#9a6a3c", "#cda060", "#e8d4b7"],
+	# The living hedges' leaves and roses (tools/art/icons/icon_hedge_art.gd).
+	"hedgeleaf": ["#16301f", "#2b4c33", "#46703f", "#74985a", "#a8c486"],
+	"hedgerose": ["#8a3850", "#d06c88", "#f0a0b4", "#fbd0d8", "#fff0f0"],
 	"vineleaf": ["#1f3d1c", "#3a7030", "#5c9c3c", "#9ccc5a", "#d2e8b4"],
 	"grape": ["#241436", "#4a2f7a", "#7350a8", "#b69ae0", "#ded1f1"],
 	"white_grape": ["#4a5a18", "#8a9a38", "#bccc58", "#f0f49a", "#f8fad1"],
