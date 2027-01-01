@@ -28,7 +28,7 @@ func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		var a := PackedByteArray()
 		a.resize(count)
 		lay[k] = a
-	for k: String in ["land", "coast", "river", "side", "seaward", "lake", "climb"]:
+	for k: String in ["land", "coast", "river", "side", "seaward", "lake", "climb", "flows"]:
 		var a := PackedFloat32Array()
 		a.resize(count)
 		lay[k] = a
@@ -247,6 +247,22 @@ static func _slope(g: PackedFloat32Array, gw: int, ix: int, iz: int, tx: float, 
 	var sz := lerpf(lerpf(g[j + gw] - g[j - gw], g[j + gw + 1] - g[j - gw + 1], tx),
 		lerpf(g[j + 2 * gw] - g[j], g[j + 2 * gw + 1] - g[j + 1], tx), tz)
 	return Vector3(sx / (2.0 * span), sz / (2.0 * span), v)
+
+
+## The smooth rise of a mountain at column x, z (see _relief).
+func rise_at(x: int, z: int) -> float:
+	var lay := _window(x, z, 1, 1)
+	for k in window_noises.size():
+		_sample(lay, k)
+	_lattice(lay)
+	_lattice_row(lay, 0)
+	var g: Array = lay.grids
+	var temp: PackedByteArray = g[12]
+	if zone_grid >= 0:
+		temp = _zoned(g[zone_grid], temp, 0, 1)
+	var r := _relief(lay.coast[0], g[0][0], g[1][0], g[2][0], g[3][0], g[4][0], g[5][0], g[17][0], g[18][0],
+		g[19][0], g[20][0], g[21][0], temp[0], g[13][0])
+	return r[2]
 
 
 ## The river noise at column x, z: its slope per cell east and south (x, y) and its value (z). A river's middle is where it

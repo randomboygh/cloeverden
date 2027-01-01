@@ -106,7 +106,7 @@ var _laid_for: Array = []
 ## What a row of a window lays out of a column (_lattice_row, _water_row, _cover_row), by
 ## the type of its array: whole numbers, fractions, bytes.
 const LAID_INTS := ["heights", "water"]
-const LAID_FLOATS := ["land", "coast", "river", "side", "seaward", "lake", "climb"]
+const LAID_FLOATS := ["land", "coast", "river", "side", "seaward", "lake", "climb", "flows"]
 const LAID_BYTES := ["tops", "flags", "biome", "frost", "kind", "feature", "cut", "falls"]
 ## Chunks whose laid-out columns are kept at most, the oldest let go first.
 const LAID_KEPT := 256

@@ -517,6 +517,9 @@ var edge_grid := -1
 var cones := {}
 ## The far islands by grid square (see _find_islands), [] for a square without them.
 var islands := {}
+## The net of rivers (setting nets 1), null without.
+var net
+const RiverNet := preload("res://src/shared/world/river_net.gd")
 ## The slow noises sampled on the lattice: continents, rivers (along its zero lines)
 ## and lakes (over its high spots).
 var n_land: FastNoiseLite
@@ -603,6 +606,7 @@ func _noises() -> void:
 		n_edge = _spec_noise(35, "edge")
 		edge_grid = window_noises.size()
 		window_noises.append(n_edge)
+	net = RiverNet.new(self) if settings.get("nets", 0) >= 1 else null
 	volcano_grid = -1
 	if wide:
 		n_volcano = _noise(34, VOLCANO_FREQ, 2)

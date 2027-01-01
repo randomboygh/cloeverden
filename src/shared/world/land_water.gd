@@ -30,6 +30,8 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var climbs: PackedFloat32Array = lay.climb
 	var lake: PackedFloat32Array = lay.lake
 	var side: PackedFloat32Array = lay.side
+	var carries: PackedFloat32Array = lay.flows
+	var still := false
 	var seaward: PackedFloat32Array = lay.seaward
 	var heights: PackedInt32Array = lay.heights
 	var water: PackedInt32Array = lay.water
@@ -102,6 +104,24 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			rw += (1.6 + 4.4 * mouth) * flowing * wider
 		var wet_bed := flowing > 0.2
 		var climb: float = r[2] * river_climb
+		still = false
+		if net != null:
+			flowing = 0.0
+			river[j] = 1e6
+			side[j] = 1e6
+			if isles[j] < ISLE_LAND and not on_cone:
+				var n: PackedFloat32Array = net.at(_col.x, _col.y)
+				if n[0] < INF:
+					flowing = 1.0
+					d = n[0]
+					rw = n[1]
+					if lay.step >= 4 and not lay.has("span") and not still:
+						rw = maxf(rw, lay.step * 0.6)
+					river[j] = maxf(0.0, d - rw + 2.0)
+					climb = n[2]
+					still = n[3] == 2.0
+			wet_bed = flowing > 0.0
+			carries[j] = flowing
 		climbs[j] = climb
 		var level := sea + _river_level(climb) if climb > 0.0 and flowing > 0.0 else sea
 		# Near the coast the river parts into the arms of a delta (see delta_reach):
@@ -109,7 +129,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# the main channel and spread towards the sea; `fan` is how far the outer arms
 		# are, and `d` the distance to the nearest channel.
 		var delta := (1.0 - smoothstep(0.0, delta_reach, coast[j])) * flowing * smoothstep(0.5, 0.8, seaward[j]) \
-			if flowing > 0.0 and height >= sea and coast[j] < delta_reach else 0.0
+			if net == null and flowing > 0.0 and height >= sea and coast[j] < delta_reach else 0.0
 		var fan := 0.0
 		if delta > 0.0:
 			var spread := delta_spread * pow(delta, 1.5)
@@ -125,7 +145,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# The river's bed, also cut into the floor of the lake or the sea it flows
 		# into, so the channel runs on without a step until the floor is deeper.
 		var channel := size_y
-		if wet_bed and d <= rw:
+		if wet_bed and d <= rw and (net == null or coast[j] > -60.0 and not (still and height < sea)):
 			var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / river_sink), 1, river_deep)
 			if gentle:
 				sink = clampi(1 + int(maxf(0.0, rw - d - bank_shallow) / river_sink), 1, river_deep if wide else 2)
@@ -159,7 +179,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 					wt = level
 					top = beach
 					sheer = false
-					feature = RIVER
+					feature = RIVER if not still else LAKE
 					# Rapids: where the river drops a level, boulders in the channel
 					# break the water.
 					var at := fposmod(climb / FALL_STEP, 1.0)
@@ -187,7 +207,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 					# A valley: the ground beyond the bank rises a cell per cell at most.
 					# Beyond a canyon's walls the land keeps its height: dug down into a
 					# valley it left the walls standing as a ridge two columns thick.
-					height = mini(height, bed + 1 + int((d - rf) / (bank_run if gentle else 1.0)))
+					height = mini(height, bed + 1 + int((d - rf) / (bank_run if gentle else 1.0) + (pow((d - rf) / 14.0, 2.0) if net != null else 0.0)))
 			# The islands of a delta lie low between its arms.
 			if wt < 0 and fan > 0.0:
 				height = mini(height, sea + 1 + int(maxf(0.0, absf(side[j]) - fan) / 2.0))

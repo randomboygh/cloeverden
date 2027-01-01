@@ -39,6 +39,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var cooling := 0.003 if zoned else 0.006
 	var coast: PackedFloat32Array = lay.coast
 	var river: PackedFloat32Array = lay.river
+	var carried: PackedFloat32Array = lay.flows
 	var lake: PackedFloat32Array = lay.lake
 	var heights: PackedInt32Array = lay.heights
 	var water: PackedInt32Array = lay.water
@@ -100,6 +101,8 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# How near water is, in steps of 16 cells: the coast, a lake or a river.
 		var near := minf(coast[j], -lake[j])
 		var flows := flow[j] / 127.5 - 1.0 - river_from
+		if net != null:
+			flows = 1.0 if carried[j] > 0.0 else -1.0
 		if flows > 0.07:
 			near = minf(near, river[j])
 		# How far fresh water is that a desert greens by (an oasis): a lake (only low in
