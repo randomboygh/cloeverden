@@ -1,0 +1,95 @@
+{
+  "about": "Themed video «Home» of 2027-01-01: things for a house, PRs #1992-#2082 (tools/promo/README.md, The weekly video). Shots in 2027-01-01-home.gd.",
+  "fps": 24,
+  "week": [
+    "2026-12-28",
+    "2027-01-01"
+  ],
+  "caption_y": 0.78,
+  "scenes": [
+    {
+      "shot": "home-doors",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Carved doors, shutters",
+      "prs": [
+        2057
+      ],
+      "caption_y": 0.83
+    },
+    {
+      "shot": "home-mosaic",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Lay a mosaic floor",
+      "prs": [
+        2059,
+        2052
+      ],
+      "caption_y": 0.83
+    },
+    {
+      "shot": "home-baskets",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Hang living flowers",
+      "prs": [
+        2053
+      ]
+    },
+    {
+      "shot": "home-photo",
+      "seconds": 4.5,
+      "kind": "new",
+      "title": "Snap a photo",
+      "prs": [
+        2056
+      ],
+      "caption_y": 0.07
+    },
+    {
+      "shot": "home-gallery",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Hang it on your wall",
+      "prs": [
+        2056
+      ]
+    },
+    {
+      "shot": "home-chair",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Sink into an armchair",
+      "prs": [
+        2051
+      ]
+    },
+    {
+      "shot": "home-box",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Wind up a music box",
+      "prs": [
+        2071
+      ]
+    },
+    {
+      "shot": "home-cat",
+      "seconds": 11.5,
+      "kind": "new",
+      "title": "A cat moves in",
+      "prs": [
+        2048
+      ]
+    }
+  ],
+  "music": {
+    "score": "tools/promo/weekly/2027-01-01-home.score.yaml"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "Make it a home",
+    "line": "What's new: Dec 28 - Jan 1"
+  }
+}
