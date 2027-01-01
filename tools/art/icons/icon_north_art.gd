@@ -232,7 +232,7 @@ const ART := {
 const VARIANTS := {
 	"ice_mammoth": ["ivory_mammoth", {"bone": "ice"}],
 	"ivory_flute": ["pipe", {"wood": "bone"}],
-	"ivory_axe": ["axe", {"stone": "steel", "cord": "steel", "wood": "bone"}],
+	"ivory_axe": ["axe", {"stone": "steel", "wood": "bone"}],
 	"ivory_pickaxe": ["pickaxe", {"stone": "steel", "wood": "bone"}],
 	"ivory_shovel": ["shovel", {"planks": "steel", "wood": "bone"}],
 	"ivory_knife": ["flint_knife", {"flint": "steel", "cord": "steel", "wood": "bone"}],
