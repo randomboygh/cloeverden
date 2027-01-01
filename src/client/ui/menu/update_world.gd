@@ -11,7 +11,7 @@ const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 
 const ROW_H := 36
 ## What each setting of the land a world may lack brings, the most telling first.
-const LAND := [["landscape", "[land_new_landscape]"], ["cave_shape", "[land_new_caves]"], ["islands", "[land_new_islands]"],
+const LAND := [["landscape", "[land_new_landscape]"], ["nets", "[land_new_nets]"], ["cave_shape", "[land_new_caves]"], ["islands", "[land_new_islands]"],
 	["springs", "[land_new_springs]"], ["banks", "[land_new_banks]"], ["swamps", "[land_new_swamps]"],
 	["drylands", "[land_new_drylands]"], ["smooth", "[land_new_smooth]"], ["pools", "[land_new_pools]"]]
 ## The new animals, plants and lands named, at most.

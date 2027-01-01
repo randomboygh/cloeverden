@@ -278,8 +278,11 @@ func _process(_delta: float) -> void:
 		# strip of a move sideways would take many small windows).
 		var r: Rect2i = _todo[0]
 		var rows := clampi(map_size.x / r.size.x, 1, r.size.y)
+		# A river narrower than a pixel is still drawn, a pixel wide.
+		_gen.net_least = step * 0.6 if step > 2 else 0.0
 		var lay := _gen.lay_out(top_left.x + r.position.x * step, top_left.y + r.position.y * step,
 			r.size.x, rows, step)
+		_gen.net_least = 0.0
 		for j in rows:
 			for i in r.size.x:
 				_image.set_pixel(r.position.x + i, r.position.y + j, _gen.column_color(lay, j * r.size.x + i))
