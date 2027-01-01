@@ -23,6 +23,7 @@ const KitScreen := preload("res://src/client/ui/kit/screen.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const PaintTools := preload("res://src/client/ui/things/paint_tools.gd")
 const SketchGrid := preload("res://src/client/ui/things/sketch_grid.gd")
 
 const CELL := WorldData.CELL
@@ -43,15 +44,6 @@ const ROW := 34.0
 ## How long the answer is waited for and how long a word stands, seconds.
 const WAIT := 6.0
 const SAID := 3.0
-const TOOLS := [
-	[SketchGrid.Tool.PAINT, "build_draw", "[voxel_paint]"],
-	[SketchGrid.Tool.ERASE, "build_erase", "[sketch_wipe]"],
-	[SketchGrid.Tool.FILL, "voxel_fill", "[voxel_fill]"],
-	[SketchGrid.Tool.LINE, "paint_line", "[paint_line]"],
-	[SketchGrid.Tool.RECT, "paint_rect", "[paint_rect]"],
-	[SketchGrid.Tool.OVAL, "paint_oval", "[paint_oval]"],
-]
-
 var game
 var on := false
 var grid := SketchGrid.new()
@@ -66,10 +58,7 @@ var _ui: KitScreen
 var _col: VBoxContainer
 var _arrows: Array[Button] = []
 var _inks: HBoxContainer
-var _tools: HBoxContainer
-var _brushes: HBoxContainer
-var _undo: Button
-var _redo: Button
+var tools: PaintTools
 var _sizes: Array[Button] = []
 var _counts: Array[Button] = []
 var _done: Button
@@ -127,25 +116,15 @@ func _build() -> void:
 	for b: Button in _inks.get_children():
 		b.custom_minimum_size = Vector2(62, 38)
 		_counts.append(b)
-	_tools = TabRow.split(TOOLS.map(func(t: Array) -> Array: return [UiStyle.icon(t[1]), t[2], pick_tool.bind(t[0])]))
-	_brushes = TabRow.split([1, 2, 3].map(func(k: int) -> Array: return [UiStyle.icon("brush_%d" % k), Lang.f("[paint_brush_n]", [k]), pick_brush.bind(k)]))
-	var history := TabRow.split([[UiStyle.icon("undo"), "[undo_ctrl_z]", grid.undo], [UiStyle.icon("redo"), "[redo_ctrl_y]", grid.redo],
-		[UiStyle.icon("trash"), "[paint_clear]", _nothing]])
-	_undo = history.get_child(0)
-	_redo = history.get_child(1)
-	_ask.guard(history.get_child(2), clear)
-	for b: Button in _tools.get_children() + _brushes.get_children() + history.get_children():
-		b.custom_minimum_size = Vector2(ROW, ROW)
-	var middle := Kit.row(8)
-	middle.add_child(_brushes)
-	middle.add_child(history)
+	tools = PaintTools.new(grid, _ask.guard(Kit.icon_button("trash", "[paint_clear]", Callable(), PaintTools.ROW_H), clear), "[sketch_wipe]",
+		[SketchGrid.Tool.TAKE])
 	var last := Kit.row(8)
 	last.add_child(Kit.button("[cancel]", leave, 90, 36))
 	_done = Kit.accent_button("[sketch_draw]", draw_it, 0, 36)
 	_done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	last.add_child(_done)
-	for r: Control in [sizes, _inks, _tools, middle, last]:
-		if r != last:
+	for r: Control in [sizes, _inks, tools, last]:
+		if r != last and r != tools:
 			r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_col.add_child(r)
 
@@ -187,7 +166,7 @@ func enter(at: Vector3i, way_: int, ink: int) -> void:
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4.ZERO)
 	pick_ink(ink)
 	pick_tool(SketchGrid.Tool.PAINT)
-	pick_brush(1)
+	tools.set_brush(1)
 	_painted()
 	_resized()
 	Journal.info("ui", "a drawing begun at %s, way %d" % [cell, way])
@@ -293,8 +272,8 @@ func _painted() -> void:
 		var b := _counts[k - 1]
 		b.text = str(maxi(0, left))
 		b.modulate.a = 1.0 if left > 0 else 0.45
-	_undo.modulate.a = 0.4 if grid.history.is_empty() else 1.0
-	_redo.modulate.a = 0.4 if grid.future.is_empty() else 1.0
+	tools.undo.disabled = grid.history.is_empty()
+	tools.redo.disabled = grid.future.is_empty()
 	_done.disabled = not any or _waits > 0
 
 
@@ -320,19 +299,7 @@ func pick_ink(k: int) -> void:
 
 
 func pick_tool(tool: int) -> void:
-	grid.tool = tool
-	_light(_tools, TOOLS.find_custom(func(t: Array) -> bool: return t[0] == tool))
-
-
-func pick_brush(wide: int) -> void:
-	grid.brush = wide
-	_light(_brushes, wide - 1)
-
-
-static func _light(row: HBoxContainer, at: int) -> void:
-	for i in row.get_child_count():
-		TabRow.light(row.get_child(i), i == at)
-		TabRow.dark_icon(row.get_child(i), i == at)
+	tools.set_tool(tool)
 
 
 ## Rubs out all there is in the frame.
