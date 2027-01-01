@@ -45,7 +45,7 @@ const FADE := 1.2
 ## The logo with the game's name (tools/art/logo/make_logo.py).
 const LOGO := "res://assets/ui/logo.png"
 ## The sparrow on the logo's board is the creature marked `menu` in the content (the animals mod's
-## picture, facing right): sitting it is the first frame, in a hop it beats its wings with the others.
+## picture, facing right): sitting and hopping its wings are folded, flying in it beats them.
 const MenuGlint := preload("res://src/client/ui/menu/menu_glint.gd")
 
 
