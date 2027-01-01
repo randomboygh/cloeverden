@@ -49,6 +49,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var kinds: PackedByteArray = lay.kind
 	var features: PackedByteArray = lay.feature
 	var cuts: PackedByteArray = lay.cut
+	var frosts: PackedByteArray = lay.frost
 	var w: int = lay.w
 	var soil_t := _byte(0.25)
 	var smooth: bool = settings.get("smooth", 0) >= 1
@@ -72,6 +73,8 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var region: PackedByteArray = grids[volcano_grid] if not volcanic_rec.is_empty() else PackedByteArray()
 	var region_t := _byte(volcanic_rec.get("region_from", 1.0))
 	var spring_t := _byte(volcanic_rec.get("springs_below", -1.0))
+	# Most of the land lies under the least level volcanic land can have, and asks no more.
+	var volcanoes := not region.is_empty()
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
 	var edge: PackedByteArray = grids[edge_grid] if edge_grid >= 0 else PackedByteArray()
@@ -122,7 +125,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var t := warmth - (height - sea) * cooling
 		# The snow of the heights lies where the land is cold enough, none where it is
 		# as warm as a desert (see Chunk.frost), thinning out over snowless_fade.
-		lay.frost[j] = 255 - int(smoothstep(Biomes.SNOWLESS_FROM, Biomes.SNOWLESS_FROM + snowless_fade, warmth) * 255.0)
+		frosts[j] = 255 - int(smoothstep(Biomes.SNOWLESS_FROM, Biomes.SNOWLESS_FROM + snowless_fade, warmth) * 255.0)
 		var m := (moist[j] / 255.0) * 0.6 + 0.4 - mini(wet, 5) * wet_fade
 		# Ravines: narrow winding cuts along a noise's zero line, ravine_depth cells
 		# deep, through the dry hot lowland and the rolling hills only (see _ravine).
@@ -145,7 +148,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var climate := false
 		var x: int = x0 + lx * lay.step
 		var volcanic := not watery and (cut == CONE or cut == CRATER
-			or (not region.is_empty() and region[j] + int(_chance(x, z0, 45) * 6.0) > region_t + 3 + _calm(x, z0) * 127.5))
+			or (volcanoes and region[j] + 5 > region_t + 3 and region[j] + int(_chance(x, z0, 45) * 6.0) > region_t + 3 + _calm(x, z0) * 127.5))
 		if volcanic:
 			b = Biomes.VOLCANIC
 			# Hot springs lie in the deepest hollows of the low patches' ground.

@@ -134,7 +134,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   From what it carries come its width, its arms (`_arm`), the bends it has left (`_oxbows`: still water, the feature `LAKE`)
   and its delta (`_delta`). Its level (`climb`) never rises downstream: it comes down a mountain by the same rapids and falls
   (`_river_level`). `_water_row` asks `at` for each column: the cells from the middle, half the width, the climb, the kind of water
-  (kept in the layout's `flows` plus one, 0 for no river within `REACH` of its bank). All is worked out from the noises alone and kept, so
+  (kept in the layout's `flows` plus one, 0 for no river within `REACH` of its bank). For each square of `FINE` cells it keeps the
+  few pieces a column there is measured to (`_square`) and how the net is bent at its corners; for columns far apart (`apart`, a map) it does not. All is worked out from the noises alone and kept, so
   windows agree; a chunk's job works it out first, a node a step (`settle`). `Currents` asks the net which way the water runs
   (`line_by`), at once. A map that looks at every few columns sets `net_least`, so a brook is still drawn a pixel wide. Tests
   `river_net_test.gd`; the land is pinned in `generation_test._test_terrain`.

@@ -52,10 +52,17 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var gentle: bool = settings.get("banks", 0) >= 1
 	var isles: PackedByteArray = lay.island
 	var x0: int = lay.x0
-	var z0: int = lay.z0 + lz * lay.step
+	var step: int = lay.step
+	var z0: int = lay.z0 + lz * step
+	var cones_on := volcano_grid >= 0 and Biomes.VOLCANIC >= 0
+	if cones_on and (w - 1) * step < CONE_GRID and is_inf(_cone_at(x0, z0).x) and is_inf(_cone_at(x0 + (w - 1) * step, z0).x):
+		# No cone in the squares this row lies in.
+		cones_on = false
+	if net != null:
+		net.apart = step >= RiverNet.FINE or w == 1
 	for lx in range(from, w if to < 0 else to):
 		var j := lz * w + lx
-		_col = Vector2i(x0 + lx * lay.step, z0)
+		_col = Vector2i(x0 + lx * step, z0)
 		var r := _relief(coast[j], hills[j], ridges[j], mount[j], shape[j], cliff[j], plateau[j], roll[j], peak[j]) \
 			if old_relief else _relief(coast[j], hills[j], ridges[j], mount[j], shape[j], cliff[j], plateau[j], roll[j],
 				peak[j], ranges[j], gorges[j], crags[j], temp[j], moist[j])
@@ -69,7 +76,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# nor lake lies on one.
 		var on_cone := false
 		var cone_at := 1.0
-		if volcano_grid >= 0 and Biomes.VOLCANIC >= 0 and height >= sea:
+		if cones_on and height >= sea:
 			var cone := _cone_at(_col.x, _col.y)
 			var reach := cone.x * (1.0 + (shape[j] - 128) / 128.0 * CONE_WOBBLE)
 			if reach < 1.0:
@@ -95,7 +102,8 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# them run, narrow at the source and wider towards the sea or a lake, higher
 		# up in the mountains, where they rise: none comes over the top.
 		var up: float = 1.0 if on_cone else r[3]
-		var flowing := smoothstep(river_from, river_from + 0.35, flow[j] / 127.5 - 1.0) * (1.0 - smoothstep(0.45, 0.9, up))
+		var flowing := smoothstep(river_from, river_from + 0.35, flow[j] / 127.5 - 1.0) * (1.0 - smoothstep(0.45, 0.9, up)) \
+			if net == null else 0.0
 		var d := river[j]
 		var rw := 0.6
 		if flowing > 0.0:
@@ -108,10 +116,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var climb: float = r[2] * river_climb
 		still = false
 		if net != null:
-			# The net of rivers tells of them (RiverNet), not the noise.
-			flowing = 0.0
-			river[j] = 1e6
-			side[j] = 1e6
+			# The net of rivers tells of them (RiverNet), not the noise (_lattice_row lays none).
 			if isles[j] < ISLE_LAND and (not on_cone or cone_at > CONE_RIVERS):
 				var n: PackedFloat32Array = net.at(_col.x, _col.y)
 				if n[0] < INF:

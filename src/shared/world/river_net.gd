@@ -6,10 +6,13 @@ extends RefCounted
 ## noises alone and kept, so every window of the world agrees wherever it was asked first. `settle` works it out a
 ## little at a time for a chunk's job. docs/systems/world-generation.md «The net of rivers».
 
-## The side of a node's square, and of the squares the pieces of rivers are kept by (_near, _bucket), in cells.
+## The side of a node's square, and of the squares the pieces of rivers are kept by (_near, _square), in cells.
 const S := 144.0
 const B := 32.0
 const FINE := 8.0
+const FINE_BITS := 3
+## Half a square of FINE cells' diagonal and more, as the net bends it.
+const NEAR_MORE := 12.0
 ## Cells from a river's bank its valley reaches: beyond it `at` tells of no river.
 const REACH := 60.0
 ## The kinds of water of a piece: the river, an arm of it, a bend it has left (still water).
@@ -25,6 +28,8 @@ const BEND := 30.0
 const BROOK_CLIMB := 4.0
 ## Nodes kept at most; then all is worked out again as it is asked for.
 const KEEP := 40000
+## The squares _square keeps at most.
+const SQUARES := 20000
 
 ## The layout whose rivers these are (LandBase).
 var gen
@@ -41,7 +46,13 @@ var _shown := {}
 var _climb := {}
 var _segs := {}
 var _nears := {}
-var _buckets := {}
+var _squares := {}
+## The last square `at` read and what _square told of it.
+var _last := Vector2i(0x7fffffff, 0)
+var _lately := []
+var _none := PackedFloat32Array([INF, 0.0, 0.0, 0.0])
+## Whether the columns asked for lie far apart (a map): a square is not worked out for one column of it.
+var apart := false
 ## The nodes `settle` has yet to work out, the last first.
 var _stack: Array[Vector2i] = []
 
@@ -190,7 +201,7 @@ func settle(x0: int, z0: int, w: int, h: int) -> bool:
 		_settle_node()
 		return true
 	if _pot.size() > KEEP:
-		for d: Dictionary in [_pos, _pot, _down, _ups, _carries, _shown, _climb, _segs, _nears, _buckets]:
+		for d: Dictionary in [_pos, _pot, _down, _ups, _carries, _shown, _climb, _segs, _nears, _squares]:
 			d.clear()
 	var from := Vector2i(floori((x0 - BEND - B) / S) - 2, floori((z0 - BEND - B) / S) - 2)
 	var to := Vector2i(floori((x0 + w + BEND + B) / S) + 2, floori((z0 + h + BEND + B) / S) + 2)
@@ -404,7 +415,7 @@ func _delta(out: Array, line: PackedVector2Array, c: Vector2i, w: float) -> void
 # --- Asked for a column --------------------------------------------------------------
 
 
-## The pieces of rivers that come within REACH of square `b` of B cells.
+## The pieces of rivers that come within REACH of square `b` of B cells, or of a square of FINE cells with its middle in it.
 func _near(b: Vector2i) -> Array:
 	if _nears.has(b):
 		return _nears[b]
@@ -415,47 +426,100 @@ func _near(b: Vector2i) -> Array:
 		for dx in range(-2, 3):
 			for s: PackedFloat32Array in segs(c + Vector2i(dx, dz)):
 				var p := Geometry2D.get_closest_point_to_segment(mid, Vector2(s[0], s[1]), Vector2(s[2], s[3]))
-				if p.distance_to(mid) < maxf(s[4], s[5]) + REACH + B * 0.71:
+				if p.distance_to(mid) < maxf(s[4], s[5]) + REACH + B * 0.71 + NEAR_MORE:
 					out.append(s)
 	_nears[b] = out
 	return out
 
 
-## Those of them whose bank may be the nearest to some point of square `b` of FINE cells: the few a column is measured to.
-func _bucket(b: Vector2i) -> Array:
-	if _buckets.has(b):
-		return _buckets[b]
-	var mid := (Vector2(b) + Vector2(0.5, 0.5)) * FINE
-	var half := FINE * 0.7072
-	var near := _near(Vector2i((mid / B).floor()))
+## Square `sq` of FINE cells of the world as `at` reads it: [the pieces whose bank may be the nearest to a column in it, the few
+## a column is measured to, and where its four corners lie in the net before it is bent, x and z of each], or [] with none
+## within REACH.
+func _square(sq: Vector2i) -> Array:
+	if _squares.has(sq):
+		return _squares[sq]
+	if _squares.size() > SQUARES:
+		_squares.clear()
+	var c := _corners(sq)
+	var mx := (c[0] + c[2] + c[4] + c[6]) * 0.25
+	var mz := (c[1] + c[3] + c[5] + c[7]) * 0.25
+	var half := 0.0
+	for k in range(0, 8, 2):
+		half = maxf(half, Vector2(c[k] - mx, c[k + 1] - mz).length())
+	var near := _near(Vector2i(floori(mx / B), floori(mz / B)))
 	var far := PackedFloat32Array()
 	var most := REACH + half
 	for s: PackedFloat32Array in near:
-		var d := Geometry2D.get_closest_point_to_segment(mid, Vector2(s[0], s[1]), Vector2(s[2], s[3])).distance_to(mid)
+		var ax := mx - s[0]
+		var az := mz - s[1]
+		var bx := s[2] - s[0]
+		var bz := s[3] - s[1]
+		var t := clampf((ax * bx + az * bz) / maxf(bx * bx + bz * bz, 1e-6), 0.0, 1.0)
+		var d := sqrt((ax - bx * t) * (ax - bx * t) + (az - bz * t) * (az - bz * t))
 		far.append(d - maxf(s[4], s[5]))
 		most = minf(most, d - minf(s[4], s[5]) + half)
-	var out := []
+	var few := []
+	most += half + 0.01
 	for i in near.size():
-		if far[i] - half <= most + 0.01:
-			out.append(near[i])
-	_buckets[b] = out
+		if far[i] <= most:
+			few.append(near[i])
+	var out := [] if few.is_empty() else [few, c]
+	_squares[sq] = out
 	return out
 
 
-## Where column x, z (or a point) lies in the net before it is bent.
+## Where the corners of square `sq` of FINE cells lie in the net before it is bent: x and z of the north-west one, the
+## north-east, the south-west, the south-east.
+func _corners(sq: Vector2i) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for k in 4:
+		var x := (sq.x + (k & 1)) * FINE
+		var z := (sq.y + (k >> 1)) * FINE
+		out.append(x + BEND * _bend_x.get_noise_2d(x, z))
+		out.append(z + BEND * _bend_z.get_noise_2d(x, z))
+	return out
+
+
+## Where point x, z lies in the net before it is bent: the noises are read at the corners of its square, between them the
+## bend goes evenly.
 func _unbent(x: float, z: float) -> Vector2:
-	return Vector2(x + BEND * _bend_x.get_noise_2d(x, z), z + BEND * _bend_z.get_noise_2d(x, z))
+	var sq := Vector2i(floori(x / FINE), floori(z / FINE))
+	var c := _corners(sq)
+	var u := x / FINE - sq.x
+	var v := z / FINE - sq.y
+	return Vector2(lerpf(lerpf(c[0], c[2], u), lerpf(c[4], c[6], u), v), lerpf(lerpf(c[1], c[3], u), lerpf(c[5], c[7], u), v))
 
 
 ## The river by column x, z, the one whose bank is nearest: [cells from its middle (INF for none within REACH of its bank),
-## half its width there, its climb, its kind of water].
+## half its width there, its climb, its kind of water]; the answer is only to be read.
 func at(x: int, z: int) -> PackedFloat32Array:
-	var p := _unbent(x, z)
-	var out := PackedFloat32Array([INF, 0.0, 0.0, 0.0])
+	var sq := Vector2i(x >> FINE_BITS, z >> FINE_BITS)
+	var few: Array
+	var c: PackedFloat64Array
+	if apart:
+		c = _corners(sq)
+	else:
+		if sq != _last:
+			_lately = _square(sq)
+			_last = sq
+		if _lately.is_empty():
+			return _none
+		few = _lately[0]
+		c = _lately[1]
+	var u := x / FINE - sq.x
+	var v := z / FINE - sq.y
+	var px := lerpf(lerpf(c[0], c[2], u), lerpf(c[4], c[6], u), v)
+	var pz := lerpf(lerpf(c[1], c[3], u), lerpf(c[5], c[7], u), v)
+	if apart:
+		few = _near(Vector2i(floori(px / B), floori(pz / B)))
 	var best := REACH
-	for s: PackedFloat32Array in _bucket(Vector2i(floori(p.x / FINE), floori(p.y / FINE))):
-		var ax := p.x - s[0]
-		var az := p.y - s[1]
+	var far := INF
+	var wide := 0.0
+	var on := 0.0
+	var of: PackedFloat32Array = _none
+	for s: PackedFloat32Array in few:
+		var ax := px - s[0]
+		var az := pz - s[1]
 		var bx := s[2] - s[0]
 		var bz := s[3] - s[1]
 		var t := clampf((ax * bx + az * bz) / maxf(bx * bx + bz * bz, 1e-6), 0.0, 1.0)
@@ -465,11 +529,11 @@ func at(x: int, z: int) -> PackedFloat32Array:
 		var r := s[4] + (s[5] - s[4]) * t
 		if d - r < best:
 			best = d - r
-			out[0] = d
-			out[1] = r
-			out[2] = s[6] + (s[7] - s[6]) * t
-			out[3] = s[8]
-	return out
+			far = d
+			wide = r
+			on = t
+			of = s
+	return _none if far == INF else PackedFloat32Array([far, wide, of[6] + (of[7] - of[6]) * on, of[8]])
 
 
 ## The running river's middle line nearest to point `p`: {"at": the point on it, "tangent": the way down it}, {} for none

@@ -32,7 +32,16 @@ func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		var a := PackedFloat32Array()
 		a.resize(count)
 		lay[k] = a
+	_shored = settings.get("shores", 0) >= 1
+	_ranged = settings.relief >= 1
+	_mounts = mountains_from[settings.mountains]
 	return lay
+
+
+## What _relief asks of the settings at every column, read once a window.
+var _shored := false
+var _ranged := false
+var _mounts := 0.0
 
 
 ## Samples window noise `k` over the window (bytes, see _byte).
@@ -71,8 +80,43 @@ func _lattice(lay: Dictionary) -> void:
 	var gz0 := floori(z0 / float(span)) - 1
 	var gw := floori((x0 + (lay.w - 1) * step) / float(span)) + 3 - gx0
 	var gh := floori((z0 + (lay.h - 1) * step) / float(span)) + 3 - gz0
-	lay.lattice = [_grid(n_land, gx0, gz0, gw, gh, span), _grid(n_river, gx0, gz0, gw, gh, span),
-		_grid(n_lake, gx0, gz0, gw, gh, span), gx0, gz0, gw, gh, span]
+	lay.lattice = [_grid(n_land, gx0, gz0, gw, gh, span), _grid(n_river, gx0, gz0, gw, gh, span) if net == null else PackedFloat32Array(),
+		_grid(n_lake, gx0, gz0, gw, gh, span), gx0, gz0, gw, gh, span, {}]
+
+
+## Row `r` of the lattice grid `g` read at each column of a window (`w` of them from column x0, `step` apart): [its value, its
+## slopes east and south], as _slope reads them before it goes down between two such rows. Kept for the rows of
+## columns between them (the last of `lay.lattice`).
+static func _lattice_line(g: PackedFloat32Array, gx0: int, gw: int, r: int, x0: int, w: int, step: int, span: int) -> Array:
+	var v := PackedFloat64Array()
+	var sx := PackedFloat64Array()
+	var sz := PackedFloat64Array()
+	v.resize(w)
+	sx.resize(w)
+	sz.resize(w)
+	for lx in w:
+		var fx := (x0 + lx * step) / float(span) - gx0
+		var ix := clampi(floori(fx), 1, gw - 3)
+		var tx := fx - ix
+		var j := r * gw + ix
+		var a := g[j]
+		var b := g[j + 1]
+		v[lx] = lerpf(a, b, tx)
+		sx[lx] = lerpf(b - g[j - 1], g[j + 2] - a, tx)
+		sz[lx] = lerpf(g[j + gw] - g[j - gw], g[j + gw + 1] - g[j - gw + 1], tx)
+	return [v, sx, sz]
+
+
+## The lines (_lattice_line) of lattice rows iz and iz + 1 of grid `k` of `g` (lay.lattice), one after the other.
+static func _lattice_lines(g: Array, k: int, iz: int, lay: Dictionary) -> Array:
+	var kept: Dictionary = g[8]
+	var out := []
+	for r in [iz, iz + 1]:
+		var key: int = r * 3 + k
+		if not kept.has(key):
+			kept[key] = _lattice_line(g[k], g[3], g[5], r, lay.x0, lay.w, lay.step, g[7])
+		out.append_array(kept[key])
+	return out
 
 
 ## The slow noises of row `lz` of a window, interpolated from the lattice: the land and
@@ -106,28 +150,61 @@ func _lattice_row(lay: Dictionary, lz: int, from := 0, to := -1) -> void:
 	var fz := z / float(span) - gz0
 	var iz := clampi(floori(fz), 1, gh - 3)
 	var tz := fz - iz
+	# A window reads the lattice's rows along once and goes down between them (_lattice_lines), the same to the bit as the
+	# few columns of a narrow one, a _slope each.
+	var along := w >= 4
+	var la := _lattice_lines(g, 0, iz, lay) if along else []
+	var ra := _lattice_lines(g, 1, iz, lay) if along and net == null else []
+	var ka := _lattice_lines(g, 2, iz, lay) if along else []
+	var two := 2.0 * span
+	var l0: PackedFloat64Array = la[0] if along else PackedFloat64Array()
+	var l1: PackedFloat64Array = la[1] if along else l0
+	var l2: PackedFloat64Array = la[2] if along else l0
+	var l3: PackedFloat64Array = la[3] if along else l0
+	var l4: PackedFloat64Array = la[4] if along else l0
+	var l5: PackedFloat64Array = la[5] if along else l0
+	var k0: PackedFloat64Array = ka[0] if along else l0
+	var k1: PackedFloat64Array = ka[1] if along else l0
+	var k2: PackedFloat64Array = ka[2] if along else l0
+	var k3: PackedFloat64Array = ka[3] if along else l0
+	var k4: PackedFloat64Array = ka[4] if along else l0
+	var k5: PackedFloat64Array = ka[5] if along else l0
 	for lx in range(from, w if to < 0 else to):
 		var x := x0 + lx * step
-		var fx := x / float(span) - gx0
-		var ix := clampi(floori(fx), 1, gw - 3)
-		var tx := fx - ix
 		var j := lz * w + lx
-		var cs := _slope(land, gw, ix, iz, tx, tz, span)
-		var c := Vector2(cs.z, Vector2(cs.x, cs.y).length())
-		out_land[j] = c.x
-		out_coast[j] = (c.x - coast_level) / maxf(c.y, 1e-6)
-		var rs := _slope(river, gw, ix, iz, tx, tz, span)
-		var r := Vector2(rs.z, Vector2(rs.x, rs.y).length())
-		# How straight a river here runs towards the coast: its noise slopes across
-		# the land noise's (only wanted near the coast, see delta_reach).
-		if out_coast[j] > 0.0 and out_coast[j] < delta_reach:
-			out_seaward[j] = absf(cs.x * rs.y - cs.y * rs.x) / maxf(c.y * r.y, 1e-12)
-		out_river[j] = absf(r.x) / maxf(r.y, 1e-6)
-		# Where the noise is nearly flat its distances mean little: a delta's arms
-		# would ring round the spot (see _layout_row).
-		out_side[j] = r.x / r.y if r.y > delta_slope else 1e6
-		var l := _smooth(lake, gw, ix, iz, tx, tz, span)
-		out_lake[j] = (l.x - lake_from) / maxf(l.y, 1e-6)
+		var ix := 0
+		var tx := 0.0
+		var cs: Vector3
+		var ks: Vector3
+		if along:
+			cs = Vector3(lerpf(l1[lx], l4[lx], tz) / two, lerpf(l2[lx], l5[lx], tz) / two, lerpf(l0[lx], l3[lx], tz))
+			ks = Vector3(lerpf(k1[lx], k4[lx], tz) / two, lerpf(k2[lx], k5[lx], tz) / two, lerpf(k0[lx], k3[lx], tz))
+		else:
+			var fx := x / float(span) - gx0
+			ix = clampi(floori(fx), 1, gw - 3)
+			tx = fx - ix
+			cs = _slope(land, gw, ix, iz, tx, tz, span)
+			ks = _slope(lake, gw, ix, iz, tx, tz, span)
+		var steepness := Vector2(cs.x, cs.y).length()
+		out_land[j] = cs.z
+		out_coast[j] = (cs.z - coast_level) / maxf(steepness, 1e-6)
+		if net != null:
+			# The net tells of the rivers (_water_row).
+			out_river[j] = 1e6
+			out_side[j] = 1e6
+		else:
+			var rs := Vector3(lerpf(ra[1][lx], ra[4][lx], tz) / two, lerpf(ra[2][lx], ra[5][lx], tz) / two, lerpf(ra[0][lx], ra[3][lx], tz)) \
+				if along else _slope(river, gw, ix, iz, tx, tz, span)
+			var r := Vector2(rs.z, Vector2(rs.x, rs.y).length())
+			# How straight a river here runs towards the coast: its noise slopes across
+			# the land noise's (only wanted near the coast, see delta_reach).
+			if out_coast[j] > 0.0 and out_coast[j] < delta_reach:
+				out_seaward[j] = absf(cs.x * rs.y - cs.y * rs.x) / maxf(steepness * r.y, 1e-12)
+			out_river[j] = absf(r.x) / maxf(r.y, 1e-6)
+			# Where the noise is nearly flat its distances mean little: a delta's arms
+			# would ring round the spot (see _layout_row).
+			out_side[j] = r.x / r.y if r.y > delta_slope else 1e6
+		out_lake[j] = (ks.z - lake_from) / maxf(Vector2(ks.x, ks.y).length(), 1e-6)
 		if far_islands and out_coast[j] < -ISLAND_OFFSHORE * 0.3:
 			# A far island: its own coast, with no river nor lake on it.
 			var shore := _island_at(x, z)
@@ -292,7 +369,7 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 	# above the sea for a band of flat_beach cells, and the sea floor slopes gently.
 	var cl := cliff / 127.5 - 1.0
 	var flat := 1.0 - smoothstep(-0.3, -0.05, cl)
-	var level_shores: bool = settings.get("shores", 0) >= 1
+	var level_shores := _shored
 	var inland := clampf((coast - flat_beach * flat) / 64.0, 0.0, 1.0)
 	# The hills grow in further from the coast than the land rises, and only where
 	# the rolling noise is high: elsewhere the plains lie nearly level.
@@ -314,12 +391,12 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 		land = maxf(land, sea + 4.0 + h * 3.0)
 		kind = CLIFFS
 	# Mountains inland where the mountain noise is high.
-	var from: float = mountains_from[settings.mountains]
-	var mountain := smoothstep(from, from + 0.55, mount / 127.5 - 1.0) * smoothstep(24.0, 140.0, coast)
-	var rise := 0.0
-	if settings.relief >= 1:
+	if _ranged:
 		return _ranges_and_mesas(land, floor_h, mask, kind, coast, h, mount, plateau, peak, rng, gorge, crag,
 			warm, wet)
+	var from := _mounts
+	var mountain := smoothstep(from, from + 0.55, mount / 127.5 - 1.0) * smoothstep(24.0, 140.0, coast)
+	var rise := 0.0
 	if mountain > 0.0:
 		var ridge := 1.0 - absf(ridges / 127.5 - 1.0)
 		var tall := 0.4 + 0.6 * smoothstep(-0.3, 0.3, peak / 127.5 - 1.0)
@@ -348,7 +425,7 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 ## what _layout_row lays on top: GORGE, CANYON_FLOOR, MESA or TOR, else 0.
 func _ranges_and_mesas(land: float, floor_h: float, mask: float, kind: int, coast: float, h: float, mount: int,
 		plateau: int, peak: int, rng: int, gorge: int, crag: int, warm: int, wet: int) -> Array:
-	var from: float = mountains_from[settings.mountains]
+	var from := _mounts
 	var m := mount / 127.5 - 1.0
 	var plat := plateau / 127.5 - 1.0
 	if m <= from - 0.35 and plat <= -0.1:
