@@ -264,11 +264,11 @@ func _item_card(id: String) -> void:
 	if not led.is_empty():
 		_note(Lang.f("[book_tool_skill_s]", [Lang.t(led.title)]))
 	_ways_rows(id)
-	var deep: int = Items.get_item(id).get("found_below", 0)
+	var deep: int = Items.get_item(id).get("found", {}).get("below", 0)
 	if deep > 0:
 		var metres := deep * WorldData.CELL
 		_note(Lang.f("[only_deep_underground_s_m]", [str(int(metres)) if is_equal_approx(metres, roundf(metres)) else str(metres)]))
-	if float(Items.get_item(id).get("burrows", 0.0)) > 0.0:
+	if float(Items.get_item(id).get("burrows", {}).get("share", 0.0)) > 0.0:
 		_note(Lang.t("[dug_where_sand_bubbles]"))
 	if Items.get_item(id).get("left_by_whale", false):
 		_note(Lang.t("[floats_where_a_sperm_whale_dived]"))
@@ -555,7 +555,7 @@ func _insect_rows() -> void:
 	var all: Array = []
 	var caught: Array = []
 	for i: String in Items.IDS:
-		if Items.get_item(i).get("insect", false):
+		if Items.get_item(i).get("insect", {}).get("here", false):
 			all.append(i)
 			if _knows.seen.has(i):
 				caught.append(i)

@@ -1,5 +1,5 @@
 # The "Carved pole" bundle of the "Tools and crafting" mod (backlog 2ad item 5, the user's picks 2026-12-29 1Б 2А 3Б 4А): a
-# whole log set up with the heads of beasts cut on it, one to three (`carved_most`) one over another. Which ones (`carvings`,
+# whole log set up with the heads of beasts cut on it, one to three (`carvings.most`) one over another. Which ones (`carvings`,
 # each a model `carved_pole_<beast>`, `_painted`) and whether they are painted is picked at a tap, at any time and for nothing.
 - id: carved_pole
   title: "[tools.items.carved_pole]"
@@ -11,6 +11,7 @@
   prop: carved_pole
   furniture: true
   category: furniture
-  carved_most: 3
-  carvings: [bear, wolf, owl, eagle, deer, hare, fox, boar]
-  carving_titles: ["[tools.carvings.bear]", "[tools.carvings.wolf]", "[tools.carvings.owl]", "[tools.carvings.eagle]", "[tools.carvings.deer]", "[tools.carvings.hare]", "[tools.carvings.fox]", "[tools.carvings.boar]"]
+  carvings:
+    most: 3
+    list: [bear, wolf, owl, eagle, deer, hare, fox, boar]
+    titles: ["[tools.carvings.bear]", "[tools.carvings.wolf]", "[tools.carvings.owl]", "[tools.carvings.eagle]", "[tools.carvings.deer]", "[tools.carvings.hare]", "[tools.carvings.fox]", "[tools.carvings.boar]"]

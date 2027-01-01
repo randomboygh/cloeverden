@@ -181,7 +181,7 @@ func guard_pace() -> float:
 ## The share of the walking pace left in a spider's web (its item's `web`).
 func web_pace() -> float:
 	var e: Dictionary = placed.web_at(position) if placed != null else {}
-	return 1.0 if e.is_empty() else float(Items.get_item(e.item).web)
+	return 1.0 if e.is_empty() else float(Items.get_item(e.item).web.share)
 
 
 ## Carried on another's back to `at` (Carries): no walk of their own, nor a fall.
@@ -197,7 +197,7 @@ func let_down() -> void:
 
 ## How much the wind takes the vessel ridden (its item's `windage`, Body.windage); 0 on foot.
 func windage() -> float:
-	return float(Items.get_item(riding).get("windage", 0.0)) if riding != "" and Items.has(riding) else 0.0
+	return float(Items.get_item(riding).get("vessel", {}).get("windage", 0.0)) if riding != "" and Items.has(riding) else 0.0
 
 
 ## The hull of the vessel rowed that must lie on water (Body.hull): its item's `hull` (half
@@ -214,16 +214,16 @@ func vessel_pace() -> float:
 	if riding == "" or not Items.has(riding):
 		return 0.0
 	var it := Items.get_item(riding)
-	return float(it.get("vessel", 0.0)) * (1.0 - (1.0 - inventory.speed_factor()) * LOAD_AFLOAT) \
+	return float(it.get("vessel", {}).get("speed", 0.0)) * (1.0 - (1.0 - inventory.speed_factor()) * LOAD_AFLOAT) \
 		* cargo_slow(riding, cargo_kg)
 
 
 ## The share of its pace vessel item `item` keeps carrying `kg` (user 2026-12-20: a laden
-## boat goes slower): down in even steps by its `cargo_slow` at its `cargo_full` kg and
+## boat goes slower): down in even steps by its `cargo.slow` at its `cargo.full` kg and
 ## past it; 1 for none.
 static func cargo_slow(item: String, kg: float) -> float:
 	var it := Items.get_item(item)
-	var full := float(it.get("cargo_full", 0.0))
+	var full := float(it.get("cargo", {}).get("full", 0.0))
 	if full <= 0.0 or kg <= 0.0:
 		return 1.0
-	return 1.0 - float(it.get("cargo_slow", 0.0)) * minf(1.0, kg / full)
+	return 1.0 - float(it.get("cargo", {}).get("slow", 0.0)) * minf(1.0, kg / full)

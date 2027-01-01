@@ -143,7 +143,7 @@ func _test_seen() -> void:
 func _test_load() -> void:
 	_begin(true, 0)
 	Tack.put_on(horse, [CART, 1])
-	var full := float(Items.get_item(CART).cargo_full)
+	var full := float(Items.get_item(CART).cargo.full)
 	while horse.bags.carried() < full * 0.5 and horse.bags.add(STONE, 1) == 0:
 		pass
 	var by_horse := Tack.slow(horse)

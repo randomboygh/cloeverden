@@ -32,7 +32,7 @@ down nor walk home for the night, and called it follows its owner with the cart.
   `ride_wind` (the donkey 1.15, 1.4 and 90 s: slower than a horse, but longer). `Character.steed_cart` puts the body on wheels
   (`Body.wheels`): no jump, no water deeper than `FORD` 0.75 of a cell, no ledge higher than `LEDGE`; it slides along them. One that
   comes to swim all the same gets off.
-- **The load** slows as the bags do, by `cargo_slow` at `cargo_full` × `draws` kg: a horse (0.7) feels the same load more than a donkey (1).
+- **The load** slows as the bags do, by `cargo.slow` at `cargo.full` × `draws` kg: a horse (0.7) feels the same load more than a donkey (1).
 - **Where it is.** The server knows no place of the cart: it is the animal's. The client draws it behind the animal and nothing
   bumps into it: a cart passes through a tree or a wall its animal has gone round.
 
@@ -45,7 +45,7 @@ From then on the animal is where its rider's body is (`Riding.step`; `Wildlife.u
   back. The rider's stamina is not touched.
 - **The gallop** is the client's: the stick pushed to its end for `GALLOP_AFTER` 0.6 s, never while swimming. It counts the strength down
   between the server's words and stops a moment before the server would hold it.
-- **The load.** The bags slow the gallop by up to `cargo_slow` at `cargo_full` kg, never below the walk.
+- **The load.** The bags slow the gallop by up to `cargo.slow` at `cargo.full` kg, never below the walk.
 - **From the saddle** one eats, drinks from the hand, lights the way and opens the bags. `Requests` refuses what is `PACED` or in
   `HANDS`, so no work and no fight; what is in `PARTS` (sitting, lying down, boarding) gets one off first.
 - **The end.** The action button (`ride_off`), beside the animal where there is room (`_stands`); by itself with the rider's death,

@@ -208,6 +208,11 @@ static func list_worlds() -> Array:
 	return out
 
 
+## Whether folder `path` holds a saved world, one that can be read or not.
+static func has_world(path: String) -> bool:
+	return FileAccess.file_exists(path + "/" + WORLD) or FileAccess.file_exists(path + "/" + BACKUP)
+
+
 ## Marks the world in folder `path` as given away to another player as it is saved now, and keeps the number `id` it went by:
 ## one saved before there were numbers has it nowhere else.
 static func mark_handed(path: String, id: String) -> bool:

@@ -1578,6 +1578,8 @@ const SHOTS := {
 	"music-box-window": {"time": 0.42, "season": 1, "weather": "clear", "lang": "ru", "touch": true, "hung_room": true, "hide": ["chunks: grass"], "xray": false,
 		"put": [["tools:table", [0.0, -4.0], {"mine": true, "top": ["tools:table_cups", "", "tools:music_box", ""], "wound": [2]}]], "music_box_window": true},
 	"board-window-new": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "put": [["tools:game_table", [2.0, -2.0], {"parties": [[]]}]], "board_window": []},
+	"board-window-new-bot": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "put": [["tools:game_table", [2.0, -2.0], {"parties": [[]]}]], "card_bots": true, "board_window": {"rival": 3}},
+	"board-window-bot": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "put": [["tools:game_table", [2.0, -2.0], {"parties": [["chess", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5", {"say": {"names": ["Randomboy", "[card_bot_owl]"], "who": [1, 268435458]}}]]}]], "board_window": []},
 	"board-window-wait": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "put": [["tools:game_table", [2.0, -2.0], {"parties": [["chess", "", {"say": {"who": [-1, 7], "names": ["", "Маша"]}}]]}]], "board_window": []},
 	"board-window-chess": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "put": [["tools:game_table", [2.0, -2.0], {"parties": [["chess", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d3 d7d6 c2c3 e8g8 b2b4 c5b6 a2a4 a7a6 c1g5 h7h6 g5f6 d8f6 b1d2 c8e6 c4e6 f7e6", {"mins": 10, "say": {"left": [412.0, 377.0]}}]]}]], "board_window": ["f1"]},
 	"board-window-back": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "put": [["tools:game_table", [2.0, -2.0], {"parties": [["chess", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d3 d7d6 c2c3 e8g8 b2b4 c5b6 a2a4 a7a6 c1g5 h7h6 g5f6 d8f6 b1d2 c8e6 c4e6 f7e6"]]}]], "board_window": {"back": 9}},
@@ -3741,6 +3743,8 @@ const SHOTS := {
 	"ui-setup-mod-biomes": {"time": 0.45, "season": 1, "touch": true, "setup": "mod:biomes"},
 	# The tools without the fibre's bundle: under each one left out, what it lacks, to the fibre.
 	"ui-setup-mod-left-out": {"time": 0.45, "season": 1, "touch": true, "setup": "mod:tools", "mods_off": "resources/fiber"},
+	# How many go out with a bundle after its name, and how many are out without the fibre (its own page).
+	"ui-setup-mod-goes": {"time": 0.45, "season": 1, "touch": true, "setup": "mod:resources", "mods_off": "resources/fiber"},
 	"ui-map": {"time": 0.45, "season": 1, "touch": true, "map": true},
 	# The workbench, kiln, chest and campfire by the spawn marked on the map, close up.
 	"ui-map-marks": {"time": 0.45, "season": 1, "touch": true, "craft": true, "closed": true, "map": true, "map_zoom": 8},

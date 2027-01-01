@@ -112,7 +112,7 @@ with the wood down as far as 34; its look in the game's own flat pixels). `Meteo
   `resources:meteoric_iron` a cell, an iron pickaxe). Hot it glows, smokes and ticks till the next sunrise, or till a bucket of water is
   poured over it (`ActionsPond.hot_ahead`): it hisses and is dark at once. Digging it hot does no harm.
 - Its iron (`content/tools/meteorite`) is for joy, nothing asks for it: a knife as sharp as steel that lasts twice as long, a lamp that
-  never burns down, a singing bowl a touch on a table rings (`bell_reach`, `bell_sound`), a shard on a stand whose plate says the day
+  never burns down, a singing bowl a touch on a table rings (`bell.reach`, `bell.sound`), a shard on a stand whose plate says the day
   it fell (`day_plate`, [furniture-openings.md](crafting/furniture-openings.md)). The content graph finds the iron through
   `Phenomena.FALLEN`: what falls `lives` in the biomes of the record that `waits` (`ContentWays`).
 - What is seen: the view shows no sky, so the stone passes between the eye and the ground. `Sky.bolide` is its light: while it outshines

@@ -1,6 +1,6 @@
 # Items of the "Horses" bundle: what is put on a tame horse with the action button (Riding). A `saddle` lets one ride it;
 # saddlebags (`pack_slots`) go on a saddled one and hold that many slots, whose weight the horse carries, not its rider: a
-# laden one gallops slower (`cargo_slow` less at `cargo_full` kg, as a boat). Fields as for the core's items.
+# laden one gallops slower (`cargo.slow` less at `cargo.full` kg, as a boat). Fields as for the core's items.
 - id: saddle
   title: "[animals.items.saddle]"
   description: "[animals.items.saddle.about]"
@@ -17,5 +17,4 @@
   icon: saddlebags
   model: saddlebags
   pack_slots: 16
-  cargo_full: 80
-  cargo_slow: 0.3
+  cargo: {full: 80, slow: 0.3}

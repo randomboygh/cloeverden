@@ -3,12 +3,13 @@
 Part of [Crafting](../crafting.md). A box for a table or a shelf that plays a melody by itself, once each time it is wound up (decision 403).
 
 - **The thing** (bundle `tools/music_box`, item field `music_box`: the bundles' melody a new box has in it, the lullaby). It stands on any table or
-  shelf (`on_table`, `Placed.tap_top`); `Placed.is_music_box(e, slot)` tells where one is. Its notes are `box_sound` (moved `note_octave` octaves),
-  not `note_sound`: held in the hand it is no instrument.
+  shelf (`on_table`, `Placed.tap_top`); `Placed.is_music_box(e, slot)` tells where one is. Its notes are `box_sound` (moved `instrument.octave` octaves),
+  not `instrument.sound`: held in the hand it is no instrument.
 - **What it keeps** is in its table's record, `tunes`: a list with one for each place of the top, `{}` for no box or one with the melody it is
   made with, else `t` the melody as text, and while it plays `at` the server's second it was wound up at and `run` the program's run. So it
   is saved, goes with a table that is moved, and is told to everyone near like the rest of the table. Off the table, by a tap or with the
-  table taken up, the box carries `t` as its slot's words (`Placed.top_text`), so a melody is given away with its box.
+  table taken up, the box carries `t` as its slot's words (`Placed.top_text`), so a melody is given away with its box. A signed box
+  keeps its maker's name after the melody (`Marks.join`), but for a melody so long that the name has no room.
 - **A melody as text** (`src/shared/game/people/melody_pack.gd`): its numbers laid out one kind after another, deflated, base64, at most as long as a
   slot's words (`Inventory.TEXT_MOST`); one that does not fit is refused (`[music_box_too_long]`). Only the server packs one, of the player's own
   melodies; what a save holds is unpacked within bounds and cleaned (`Melody.clean`).

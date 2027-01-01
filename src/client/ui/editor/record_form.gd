@@ -69,12 +69,12 @@ func _init(kind_: String, rec_: Dictionary, name_width: float) -> void:
 	_choices = ChoiceRows.new(name_width, VALUE_WIDTH, Kit.SQUARE)
 	for t: Array in TEXTS:
 		_phrase(t[0], t[1], name_width)
-	var schema: Dictionary = Content.schema(kind)
+	var schema: Dictionary = Content.fields(kind)
 	for field: String in schema:
 		if field in HIDDEN:
 			continue
 		var spec: Dictionary = schema[field]
-		var value: Variant = ContentEdits.data_of(rec.get(field, spec.get("default")))
+		var value: Variant = ContentEdits.data_of(Content.value(rec, field, spec.get("default")))
 		var steps := _steps(spec)
 		if spec.type == "bool":
 			_switch(field, value == true, name_width)
@@ -239,7 +239,7 @@ func edited_values() -> Dictionary:
 ## Field `field`'s value as the data holds it.
 func value(field: String) -> Variant:
 	var f: Array = fields[field]
-	var spec: Dictionary = Content.schema(kind)[field]
+	var spec: Dictionary = Content.fields(kind)[field]
 	match f[0]:
 		"bool":
 			return (f[2] as Button).button_pressed

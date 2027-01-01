@@ -54,7 +54,7 @@ content/materials/
   finds/                   "Finds": fossils (an ammonite, a bone, a leaf's imprint) deep in dug stone, a geode, amber in sand, clay and peat
                            (patches of the materials' `finds`; never in a block a player put there); set down as curios.
                            Sources of dyes: chalk in stone, ochre in clay and sand, murex snails in sand, each only in
-                           the biomes of its `found_in` (plateau, rocks, shore; red rocks, savanna, desert; tropical beach)
+                           the biomes of its `found.lands` (plateau, rocks, shore; red rocks, savanna, desert; tropical beach)
   coral/                   "Coral": the reef floor of warm far islands (role: coral, mined as stone) and coral plants on it
                            (`grows: seafloor`, picked from the surface); beads and a pendant at the jeweller, a coral on a table
   steel/                   "Steel": a steel ingot from iron with charcoal in a crucible, in the bloomery

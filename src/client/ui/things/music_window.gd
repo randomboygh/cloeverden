@@ -87,7 +87,7 @@ signal listen(melody: Dictionary, from_step: int)
 signal hush
 
 ## The instrument in the hand (`pipe`, `gusli`, `drum`), its keys (semitones over C4, its
-## `note_lowest`, `note_highest`) and its picture by track.
+## `instrument.lowest`, `instrument.highest`) and its picture by track.
 var instrument := "pipe"
 var lowest := Melody.LOWEST_SEMI
 var highest := Melody.HIGHEST_SEMI

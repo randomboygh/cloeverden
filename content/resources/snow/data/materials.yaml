@@ -19,7 +19,7 @@
   hit: dig
 # Ice: blue glacier ice (role: ice) - in the sheer walls of glaciers (biome glacier). Broken with a pickaxe and gives
 # ice; now and then a mammoth's tusk frozen into it comes out (finds), only in a glacier and only under a steel pickaxe
-# (the tusk's found_in, found_power). Without it, stone takes its place.
+# (the tusk's found.lands, found.power). Without it, stone takes its place.
 - id: ice
   title: "[resources.materials.ice]"
   edge: bevel

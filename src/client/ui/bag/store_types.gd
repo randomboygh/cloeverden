@@ -4,6 +4,7 @@ extends RefCounted
 ## set down goes by the field that makes it more than a chest (Items.MORE_THAN_CHEST), so a station, a trap or a hive of
 ## a mod finds its place by itself. The headings over them are StoreHeads.
 
+const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 
@@ -18,8 +19,8 @@ const TYPES := {
 ## The type of a store that does more than keep things, by its item's field (Items.MORE_THAN_CHEST).
 const BY_FIELD := {
 	"alone": "make", "brews": "make",
-	"trap": "catch", "fish_trap": "catch", "night_catch": "catch",
-	"hive": "yard", "feeder": "yard", "nest": "yard", "coop": "yard",
+	"trap": "catch", "fish_trap.chance": "catch", "night_catch.item": "catch",
+	"hive.days": "yard", "feeder": "yard", "nest": "yard", "coop": "yard",
 	"open_to_all": "keep",
 }
 ## The types of the stores that things come out of made, caught or laid (`ready`), not only as they were put in.
@@ -34,7 +35,7 @@ static func of(e: Dictionary) -> String:
 		return "bag"
 	var item := Items.get_item(e.item)
 	for field: String in BY_FIELD:
-		if item.get(field):
+		if Content.value(item, field):
 			return BY_FIELD[field]
 	return "keep"
 

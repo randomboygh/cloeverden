@@ -1,5 +1,5 @@
 # Items of the "Fruit trees in tubs" bundle (backlog 2ад item 14). Fields as for the core's items (content/core/data/items.yaml).
-# Three tubs (`tub`). The seed of a fruit (`tub_fruit`: here the lemon's, the others in their fruits' bundles) is planted in one and
+# Three tubs (`tub`). The seed of a fruit (`tub.fruit`: here the lemon's, the others in their fruits' bundles) is planted in one and
 # grows into a little tree, which bears in a shut room all year round and outside by the seasons (src/shared/game/placed/tub_trees.gd).
 - id: fruit_tub
   title: "[plants.items.fruit_tub]"
@@ -12,7 +12,7 @@
   weathers: []
   furniture: true
   category: decor
-  tub: true
+  tub: {here: true}
 - id: fruit_tub_clay
   title: "[plants.items.fruit_tub_clay]"
   description: "[plants.items.fruit_tub_clay.about]"
@@ -24,7 +24,7 @@
   weathers: []
   furniture: true
   category: decor
-  tub: true
+  tub: {here: true}
 - id: fruit_tub_box
   title: "[plants.items.fruit_tub_box]"
   description: "[plants.items.fruit_tub_box.about]"
@@ -36,7 +36,7 @@
   weathers: []
   furniture: true
   category: decor
-  tub: true
+  tub: {here: true}
 # The lemon: off a wild bush of the oases, then off a tree of one's own, which keeps its leaves all year.
 - id: lemon
   title: "[plants.items.lemon]"
@@ -52,13 +52,8 @@
   icon: lemon
   anim: eat
   pips: {lemon_seeds: 0.25}
-  pot: core:berry
-  pot_look: round
-  pot_color: "#f4d038"
-  tub_grows: 8.0
-  tub_ripens: 5.0
-  tub_gives: [5, 7]
-  tub_evergreen: true
+  pot: {kind: core:berry, look: round, color: "#f4d038"}
+  tub: {grows: 8.0, ripens: 5.0, gives: [5, 7], evergreen: true}
 - id: lemon_seeds
   title: "[plants.items.lemon_seeds]"
   description: "[plants.items.lemon_seeds.about]"
@@ -66,7 +61,7 @@
   stack: 50
   model: lemon_seeds
   icon: lemon_seeds
-  tub_fruit: lemon
+  tub: {fruit: lemon}
 - id: lemonade
   title: "[plants.items.lemonade]"
   description: "[plants.items.lemonade.about]"

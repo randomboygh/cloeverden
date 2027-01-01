@@ -55,7 +55,7 @@ const CAMP_SPARKS := 8
 const CAMP_SMOKE := 14
 const CAMP_SMOKE_BOX := Vector3(1.0, 1.0, 1.0)
 ## How strongly (fire_strength's k) a cell of grass burns: as a campfire just lit burns
-## (its item's fuel_start, a quarter of its fuel_max: Placed.fire_strength(0.25), the
+## (its item's fire.start, a quarter of its fire.most: Placed.fire_strength(0.25), the
 ## campfire one mostly sees); a tree as one fed in full.
 const GRASS_STRENGTH := 0.6
 const TREE_STRENGTH := 1.0

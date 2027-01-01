@@ -122,9 +122,9 @@ func _may_write(s: Array) -> bool:
 	return Notes.is_blank(s[0]) or Notes.read(Inventory.text_of(s)).by == game.link.my_id(0)
 
 
-## The written note's item (a blank one's `note_to`).
+## The written note's item (a blank one's `note.to`).
 func _note_item() -> String:
-	return Items.get_item(Items.get_item(item).note_to).id if Notes.is_blank(item) else item
+	return Items.get_item(Items.get_item(item).note.to).id if Notes.is_blank(item) else item
 
 
 ## The words and who signed them, to read.

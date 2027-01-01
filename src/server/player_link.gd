@@ -2064,8 +2064,8 @@ func _on_opened(e: Dictionary) -> void:
 		_push(Protocol.PROP_OPENED, [e.key, not e.shutters.shut if e.has("shutters") else e.open])
 
 
-## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its
-## mark kept on their minimap for its `bell_call` when they or a teammate rang it. Told over the
+## A bell rang (Placed.ring): heard by this player within its `bell.reach` across the ground, its
+## mark kept on their minimap for its `bell.call` when they or a teammate rang it. Told over the
 ## loop too: the team is the server's to know.
 ## The melodies played within Music.HEARD of the player, the player's own too: one begun or
 ## come within hearing is told whole with how far it is (MUSIC), one ended or gone out of
@@ -2179,10 +2179,10 @@ func _on_map_passed(from: int, to: int, piece: Variant, data: PackedByteArray) -
 func _on_rang(e: Dictionary, by: int, item: String) -> void:
 	var it := Items.get_item(item)
 	var at: Vector3 = session.placed.center(e)
-	var reach := float(it.get("bell_reach", 0.0)) * WorldData.CELL
+	var reach := float(it.get("bell", {}).get("reach", 0.0)) * WorldData.CELL
 	if Vector2(at.x - who.position.x, at.z - who.position.z).length() > reach:
 		return
-	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell_sound", ""))])
+	_push(Protocol.RANG, [at, reach, float(it.get("bell", {}).get("call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell", {}).get("sound", ""))])
 
 
 ## A shield took a blow (Guards.blocked): the player's own, or that of one they see.
