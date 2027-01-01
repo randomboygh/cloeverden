@@ -28,6 +28,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const TeamMarksDraw := preload("res://src/client/ui/map/team_marks_draw.gd")
 const PlaceMarks := preload("res://src/client/game/place_marks.gd")
@@ -817,13 +818,13 @@ static func rose_image(angle: float) -> Image:
 
 ## What a compass keeps at the edge of a map drawn as draw_ground does, [where on screen
 ## (beyond `rect`), colour] each: of each kind of HOME_KINDS with none of the player's
-## own things on the map, the nearest one in its mark's colour; the player's own land,
+## own things on the map, the nearest one in its mark's colour (none of a kind switched off); the player's own land,
 ## when none of it is on the map, its nearest post in the land's colour.
 func edge_homes(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array:
 	var nearest := {}
 	var seen := {}
 	for h: Array in homes:
-		if seen.has(h[2]) or not compass_keeps.has(h[2]):
+		if seen.has(h[2]) or not compass_keeps.has(h[2]) or not shows(kind_of_thing(h[1])):
 			continue
 		var p := to_screen(Vector2(h[0]), rect, centre, zoom, turn)
 		if rect.grow(-2).has_point(p):
@@ -1274,14 +1275,35 @@ func draw_walk(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, tu
 		canvas.draw_rect(Rect2(p, Vector2.ONE), UiStyle.ACCENT)
 
 
-## The kind of MapLayers.KINDS mark `m` of `marks` is: a sack, a raft or a boat on the water, a cross
-## where a player died (an item with `grave`) or another thing placed.
+## The kind of MapLayers.KINDS mark `m` of `marks` is: a sack, a raft or a boat on the water, or what the thing
+## placed is (kind_of_thing).
 static func kind_of_mark(m: Array) -> String:
 	if m[1] == Items.SACK:
 		return "sacks"
-	if m.size() > 2:
-		return "boats"
-	return "graves" if Items.get_item(m[1]).get("grave", false) else "things"
+	return "boats" if m.size() > 2 else kind_of_thing(m[1])
+
+
+## The kind of MapLayers.KINDS a thing of item `id` set down is: a cross where a player died (`grave`), a beast's lair
+## (`lair`), a post of claimed land (`claims`), a sign (`sign_lines`), a part of a building or a fence («parts»), what
+## a home is found by («things»: a bed, a fire, whatever stores, a station something is made at, a bell, a zip line's
+## post, a wreck), and all the rest («decor»: furniture, what hangs on walls, a scarecrow, a well).
+static func kind_of_thing(id: String) -> String:
+	var item := Items.get_item(id)
+	if item.get("grave", false):
+		return "graves"
+	if item.get("lair", false):
+		return "lairs"
+	if item.get("claims", false):
+		return "land"
+	if int(item.get("sign_lines", 0)) > 0:
+		return "signs"
+	for part: String in ["door", "window", "steps", "fence", "ladder"]:
+		if item.get(part, false):
+			return "parts"
+	if home_kind(id) in ["bed", "fire", "chest"] or item.get("bell_reach", 0.0) > 0.0 or int(item.get("zip_high", 0)) > 0 \
+			or item.get("wreck", false) or Crafting.works_at(id):
+		return "things"
+	return "decor"
 
 
 ## Draws the markers over a map drawn as draw_ground does: dots kept at the edge (a marker
