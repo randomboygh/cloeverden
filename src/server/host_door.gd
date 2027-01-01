@@ -72,6 +72,8 @@ func _look(all: bool, stamp: Variant) -> Dictionary:
 	if not all:
 		return out
 	out.settings = config.shown()
+	# As they work now: «Тестирование» may have switched some of them otherwise (Cheats).
+	out.rules = node.session.rules.to_dict()
 	out.players = server.players().map(func(a) -> Dictionary:
 		return {"id": a.id, "name": a.name, "key": a.key, "here": a.peer != null, "bot": a.bot, "host": server.is_host(a.key)})
 	out.access = server.access

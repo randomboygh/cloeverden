@@ -41,6 +41,7 @@ const RealWeather := preload("res://src/server/real_weather.gd")
 const PlaytestHost := preload("res://src/server/playtest_host.gd")
 const TestCommands := preload("res://src/server/test_commands.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const Clock := preload("res://src/shared/game/nature/clock.gd")
@@ -237,10 +238,18 @@ func _start_weather() -> void:
 ## The settings that change while the server runs (the window «Создать сервер» →
 ## «Настройки» of a server made in the game): of `values` (LocalHost.server_settings'
 ## keys) how many players it takes, how often it saves, how long a day lasts, the real
-## weather, the message of the day and the rules (over Config.rules); the port, the name, the password and the
-## tunnel hold until it starts again. They take effect at once and go into its settings
-## file.
+## weather, the name, the password (asked of those who come in from then on), the message of the day and the rules (over
+## Config.rules); the port and the tunnel hold until it starts again. They take effect at once and go into its settings
+## file. Only what `values` names changes: what «Тестирование» has switched otherwise meanwhile (Cheats) stays.
 func apply_settings(values: Dictionary) -> void:
+	# How many times quicker than its own day the clock goes now («Ход времени» of «Тестирование»).
+	var boost: float = session.clock.time_speed / config.day_speed() if session != null else 1.0
+	if values.has("title"):
+		var called := Protocol.clean_text(str(values.title), ServerFacts.TITLE_MOST)
+		if called != "":
+			config.title = called
+	if values.has("password"):
+		config.password = str(values.password)
 	if values.has("max_players"):
 		config.max_players = maxi(1, int(values.max_players))
 	if values.has("autosave"):
@@ -272,8 +281,9 @@ func apply_settings(values: Dictionary) -> void:
 	if values.get("rules") is Dictionary:
 		config.rules.merge(values.rules, true)
 	if session != null:
-		session.rules.from_dict(config.rules)
-		session.clock.time_speed = config.day_speed()
+		if values.get("rules") is Dictionary:
+			session.rules.from_dict(values.rules)
+		session.clock.time_speed = config.day_speed() * boost
 		session.clock.season_days = config.season_days
 		session.clock.real_time = config.real_time
 		session.clock.real_season = config.real_season
