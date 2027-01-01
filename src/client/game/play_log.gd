@@ -37,7 +37,7 @@ const ASKS := {
 	Protocol.VESSEL_BOARD: "boat", Protocol.VESSEL_LAUNCH: "boat", Protocol.ROPE_THROW: "rope", Protocol.ZIP_TAP: "rope", Protocol.ZIP_TAKE: "rope", Protocol.KITE: "kite",
 	Protocol.PLAY_MELODY: "music", Protocol.PLAY_JOIN: "music", Protocol.PLAY_NOTE: "music", Protocol.MELODY_SAVE: "music",
 	Protocol.BOOK_WRITE: "write", Protocol.BOOK_SIGN: "write", Protocol.NOTE_WRITE: "write", Protocol.SIGN_WRITE: "write",
-	Protocol.PAINT: "write", Protocol.PHOTO_PRINT: "write", Protocol.CARVE: "build", Protocol.ALBUM_MAKE: "cards", Protocol.ALBUM_TAKE: "cards", Protocol.MIRROR_LOOKS: "looks",
+	Protocol.PAINT: "write", Protocol.PHOTO_PRINT: "write", Protocol.CARVE: "build", Protocol.HEDGE_TRIM: "farm", Protocol.ALBUM_MAKE: "cards", Protocol.ALBUM_TAKE: "cards", Protocol.MIRROR_LOOKS: "looks",
 	Protocol.SLEEP: "sleep", Protocol.LIE_IN: "sleep", Protocol.CHAT: "others", Protocol.TEAM_CHAT: "others",
 	Protocol.TEAM_INVITE: "others", Protocol.TEAM_ACCEPT: "others", Protocol.TRADE_ASK: "others",
 	Protocol.DUEL_ASK: "others", Protocol.CARRY_ASK: "others", Protocol.CREW_JOIN: "others",

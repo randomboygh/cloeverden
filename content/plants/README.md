@@ -146,6 +146,8 @@ content/plants/
                         level 1); apple juice into cider in 3, beer wort (grain boiled in a pot) into beer in 4, cider left on
                         into vinegar in 7, mushrooms pickled in vinegar (cooking level 2); cider and beer are `strong`; the
                         book's article «Fermenting» opens in the first autumn
+  hedge/                "Living hedge": pieces of hedge of the shrub, the juniper and the rosehip, two bushes and compost to four
+                        (farming level 7), planted in a line as a fence (docs/systems/crafting/hedges.md)
   grapes/               "Grapes" (requires: [fermenting]): the wild vine of the leafy woods and the floodplains, whose cuttings (`vine`)
                         are planted at a trellis, a lattice on a wall (farming level 5) or an arbour (8; `trellis`,
                         docs/systems/crafting/placed.md); dark, white and pink grapes, raisins of any three on the drying rack,
@@ -161,6 +163,8 @@ content/plants/
                         without a smoker or a burning torch in hand stings (`bee_stings`)
   poppy_baking/         "Poppy-seed baking": the seeds of the steppe's poppies (picked while it is in bloom, "Biomes" → "Steppe") baked
                         with flour into poppy-seed rolls in the kiln (cooking level 5)
+  pies/                 "Pies": an apple and a berry pie (any berries) with honey, cooking level 7, a fish and a mushroom pie (any of
+                        them), cooking level 8: flour and fat or butter in the kiln; each can stand on a table (`on_table`)
   wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
                         swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
                         is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`

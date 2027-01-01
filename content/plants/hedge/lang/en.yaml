@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/hedge/bundle.yaml
+"[plants.hedge.bundle]": "Living hedge"
+
+# content/plants/hedge/data/items.yaml
+"[plants.items.shrub_hedge]": "Shrub hedge"
+"[plants.items.shrub_hedge.about]": "Planted in a line as a fence, it grows up in three days. Shears give it its form. Golden in autumn, bare in winter."
+"[plants.items.juniper_hedge]": "Juniper hedge"
+"[plants.items.juniper_hedge.about]": "Planted in a line as a fence, it grows up in three days. Shears give it its form. Green all the year round."
+"[plants.items.rosehip_hedge]": "Rosehip hedge"
+"[plants.items.rosehip_hedge.about]": "Planted in a line as a fence, it grows up in three days. Shears give it its form. In flower in summer, in red hips in autumn and winter."
+
+# content/plants/hedge/data/recipes.yaml
+"[plants.recipes.shrub_hedge]": "Shrub hedge"
+"[plants.recipes.juniper_hedge]": "Juniper hedge"
+"[plants.recipes.rosehip_hedge]": "Rosehip hedge"

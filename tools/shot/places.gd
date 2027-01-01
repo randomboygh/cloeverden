@@ -1596,6 +1596,47 @@ func flower_porch(w, at: Vector3, ceiling: Array, wall: Array) -> Vector3:
 	return (Vector3(a + Vector3i(wide / 2, 0, 6)) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## A garden of living hedges on flat ground near `at`: `rows`, each [item, text (Hedges), day planted, the cells of it as [x, z]
+## corners it goes by]; things of `more` [item, x, z, turn] after them. Returns where the player stands, `stand` from the corner.
+func hedges(w, at: Vector3, rows: Array, more: Array, stand: Array) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var a := spot + Vector3i(-14, 0, -9)
+	for x in range(a.x - 6, a.x + 36):
+		for z in range(a.z - 8, a.z + 28):
+			for y in range(a.y, a.y + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+			if w.get_cell(x, a.y - 1, z) != Mat.GRASS:
+				w.set_cell(x, a.y - 1, z, Mat.GRASS)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - a.x - 14) < 46 and absi(key.y - a.z - 9) < 44:
+			w.remove_tree(key.x, key.y)
+	for e: Dictionary in main.session.placed.things.duplicate():
+		if absi(e.cell.x - a.x - 14) < 34 and absi(e.cell.z - a.z - 9) < 32:
+			main.session.placed._remove(e)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - a.x - 14) <= 24 and absi(c.z - a.z - 9) <= 20:
+			w.remove_bush(c)
+	var p = main.session.placed
+	for r: Array in rows:
+		var c := Vector2i(r[3][0][0], r[3][0][1])
+		for corner: Array in r[3]:
+			var to := Vector2i(corner[0], corner[1])
+			while true:
+				var cell := a + Vector3i(c.x, 0, c.y)
+				if p.fence_at(cell).is_empty():
+					p.put(r[0], cell, {"text": r[1], "set_day": r[2]})
+				if c == to:
+					break
+				c += (to - c).sign()
+	for m: Array in more:
+		p.put(m[0], a + Vector3i(m[1], 0, m[2]), {"turn": m[3]})
+	for dx in range(-48, 49, 16):
+		for dz in range(-48, 49, 16):
+			main.chunks.on_cell_changed(a + Vector3i(14 + dx, 0, 9 + dz))
+	return (Vector3(a + Vector3i(stand[0], 0, stand[1])) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A vineyard on flat ground near `at`: a wall with lattices, three arbours beside it, before them a row of trellises, each with
 ## the vine of `vines` it comes to (texts of Vines, "" bare). Returns where the player stands, before the row.
 func vineyard(w, at: Vector3, vines: Array) -> Vector3:
