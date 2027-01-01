@@ -32,6 +32,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## running. It covers the whole screen over a shade of the world behind (a window of the
 ## UI kit, its choices ChoiceRows, «Остановить сервер» a TwoTap). `game` is the Main node.
 
+const PageEnd := preload("res://src/client/ui/kit/page_end.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
@@ -1568,7 +1569,7 @@ func _tallest_page() -> float:
 		for c in page.get_children():
 			if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.custom_minimum_size.x <= 0.0:
 				c.custom_minimum_size.x = WIDTH
-		tallest = maxf(tallest, page.get_combined_minimum_size().y)
+		tallest = maxf(tallest, page.get_combined_minimum_size().y + PageEnd.lacks(page))
 	return tallest
 
 

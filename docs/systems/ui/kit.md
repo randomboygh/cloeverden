@@ -327,6 +327,11 @@ One rule for every panel (user 2026-12-29: the texts' insets went astray from li
 - **Top and bottom alike** (user 2026-12-29, «И снизу тоже»): a panel that begins or ends with bare words keeps
   `BAR_GAP` over the first line and under the last; one that ends with a button has the button on the pad. A picture on
   top may reach the pad (the figure of an ask, `AskCard`).
+- **A list that ends a panel** (user 2026-12-31) has that room inside it, under its own last words, so they keep it with the
+  list scrolled to its end. The last line is found anew whenever something on the way to it is laid out: a row of buttons
+  filled after it was added is a row of buttons, an empty one is no line. Where a column's gap is over 6 (8 in a few
+  windows) the room under the words is that gap. A window as tall as its tallest page adds `PageEnd.lacks(page)`
+  (`page_end.gd`) for a page not shown yet.
 - **In a sunken well** (`UiStyle.well`) words and buttons stand on its one edge, `WELL_PAD` from the frame.
 - The HUD's thin lines (pads under `UiStyle.TIGHT`) and sheets of paper (`Kit.sheet`) hold words alone, on one edge.
 
@@ -335,7 +340,7 @@ rows, columns and halves side by side. `KitWindow` does it for its `box`; the co
 `Kit.words_edge(Kit.column())`; it follows what is shown and hidden. Two cases are left to the caller: a line begun by a bare picture goes into
 `UiStyle.inset` whole, and a text alone in a list that is not inset (`Kit.scroll(…, false)`) gets `Kit.text_room`. A
 list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
-opens it in, and names the words off the edge.
+opens it in, and names the words off the edge and the panels with more or less room at the bottom than this.
 
 ## Colours to pick
 
