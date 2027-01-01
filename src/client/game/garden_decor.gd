@@ -327,11 +327,11 @@ func _ring(c: Dictionary, delta: float, clock) -> void:
 	if c.wait > 0.0:
 		return
 	var item := Items.get_item(c.e.item)
-	var per_minute := lerpf(item.get("chime_calm", 3.0), item.get("chime_gale", 30.0),
+	var per_minute := lerpf(item.get("chime", {}).get("calm", 3.0), item.get("chime", {}).get("gale", 30.0),
 		clampf((blow - CHIME_QUIET) / (CHIME_GALE - CHIME_QUIET), 0.0, 1.0))
 	c.wait = 60.0 / maxf(per_minute, 0.1) * randf_range(0.5, 1.5)
 	var at: Vector3 = (c.pivot as Node3D).global_position
-	var reach: float = item.get("chime", 0.0) * CELL
+	var reach: float = item.get("chime", {}).get("rate", 0.0) * CELL
 	if at.distance_to(game.player.position) <= reach:
 		game.sound.play("wind_chime", at, clampf(0.5 + 0.3 * blow, 0.5, 1.0))
 

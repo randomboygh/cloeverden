@@ -109,7 +109,7 @@ func add(flight: Array) -> void:
 	if list.size() >= MOST:
 		_drop(0)
 	list.append({"item": item, "from": flight[1], "wind": flight[2], "number": flight[3], "colour": Color(paper[1]) if paper.size() == 3 else Color("#f0933c"),
-		"row": SkyLanterns.FORMS.find(item.sky_lantern), "age": 0.0, "wet": SkyLanterns.WET_AFTER if flight[5] else -1.0,
+		"row": SkyLanterns.FORMS.find(item.sky_lantern.kind), "age": 0.0, "wet": SkyLanterns.WET_AFTER if flight[5] else -1.0,
 		"at": flight[1], "lit": 0.0, "pool": null, "lamp": null, "bright": 0.0, "glitter": 0.0, "wets": false, "high": 0.0, "under": NAN, "land": 0.0, "low": false, "shines": 0.0, "column": Vector2i(1 << 30, 0)})
 
 

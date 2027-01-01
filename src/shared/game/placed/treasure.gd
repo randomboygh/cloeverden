@@ -2,7 +2,7 @@ extends RefCounted
 ## The message bottle (decision 213, backlog 2г item 29): a storm now and then washes up on
 ## the sea's sand a bottle with a message from a traveller who walked here long ago
 ## (`washes_up`, Storms). Opened from the bag (`open`, Protocol.OPEN) it gives what its
-## `opens_to` names: the empty bottle, a note with the traveller's words (one of the note's
+## `opens.to` names: the empty bottle, a note with the traveller's words (one of the note's
 ## `notes`, kept as its slot's text) and a piece of a map (an item with `treasure_map`,
 ## given with a spot that many cells away as its slot's text, "x,z": on dry land the world
 ## grew, not in anyone's land), and the map's `treasure` is buried there
@@ -10,7 +10,7 @@ extends RefCounted
 ## while the piece is in the bag (only theirs: the user's pick 2026-12-17). Whoever digs
 ## there first (`dug`, from ActionsDig.dig), map or not, finds the little chest holding
 ## `loot_count` things picked by its `loot` shares; a map of that spot in the digger's bag
-## is spent. By the bottle's `opens_or_chance` its `opens_or` comes in the place of the note:
+## is spent. By the bottle's `opens.other_chance` its `opens.other` comes in the place of the note:
 ## a sheet of notes (`tune_titles`) with a number as its slot's text, from which SeaTune
 ## composes the same tune on the server and on every client (`tune_of`); read in the bag, it
 ## is heard and saved to the player's melodies (TuneWindow).
@@ -37,9 +37,9 @@ const DEEP := 4
 const MOST := OwnTreasure.MOST
 
 
-## Whether item `id` is opened from the bag (`opens_to`).
+## Whether item `id` is opened from the bag (`opens.to`).
 static func opens(id: String) -> bool:
-	return not Items.get_item(id).get("opens_to", {}).is_empty()
+	return not Items.get_item(id).get("opens", {}).get("to", {}).is_empty()
 
 
 ## Whether item `id` is a piece of a map with a spot on it (`treasure_map`), or the map of a player's own treasure
@@ -93,7 +93,7 @@ static func spots_in(inv) -> Array:
 	return out
 
 
-## Opens the thing in slot `i` of the bag of `who` (it has `opens_to`): it goes, and what
+## Opens the thing in slot `i` of the bag of `who` (it has `opens.to`): it goes, and what
 ## it opens into comes in its place, a note with its words, a map with a spot round where
 ## `who` stands (spot). `gen` lays the land out where no chunk is made yet (null: only the
 ## chunks there are looked at). False when the slot holds nothing to open or the bag
@@ -106,7 +106,7 @@ static func open(who, i: int, world, territory, gen) -> bool:
 	# A bottle a player sent by sea gives what they put in it (SeaPost).
 	if SeaPost.sealed(s[0]):
 		return SeaPost.open(who, i)
-	var gives: Dictionary = Items.get_item(s[0]).opens_to
+	var gives: Dictionary = Items.get_item(s[0]).opens.to
 	var free := 0
 	for k in inv.slots.size():
 		if inv.slots[k] == null:
@@ -116,8 +116,8 @@ static func open(who, i: int, world, territory, gen) -> bool:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	var id: String = s[0]
-	var instead: String = Items.get_item(id).get("opens_or", "")
-	var swap := instead != "" and Items.has(instead) and Dice.unit() < float(Items.get_item(id).get("opens_or_chance", 0.0))
+	var instead: String = Items.get_item(id).get("opens", {}).get("other", "")
+	var swap := instead != "" and Items.has(instead) and Dice.unit() < float(Items.get_item(id).get("opens", {}).get("other_chance", 0.0))
 	inv.take_slot(i, 1)
 	var from := Vector2i(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
 	for give: String in gives:

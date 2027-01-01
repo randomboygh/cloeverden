@@ -21,5 +21,4 @@
   model: carrot
   icon: carrot
   anim: eat
-  pot: core:vegetable
-  pot_color: "#f08838"
+  pot: {kind: core:vegetable, color: "#f08838"}

@@ -90,7 +90,7 @@ func _actions(w: WorldData, people: Array) -> WorldActions:
 
 func _test_content() -> void:
 	_check(WorldActions.vessel_of(RAFT) > 0.0 and WorldActions.vessel_of(BOAT) > WorldActions.vessel_of(RAFT)
-		and Items.get_item(BOAT).oars == 2 and Items.get_item(RAFT).oars == 1 and not Items.has(OLD_OARS),
+		and Items.get_item(BOAT).vessel.oars == 2 and Items.get_item(RAFT).vessel.oars == 1 and not Items.has(OLD_OARS),
 		"a raft and a faster boat are vessels, the boat rowed with a pair of oars, the raft with one")
 
 
@@ -276,7 +276,7 @@ func _test_sea_level() -> void:
 ## ROW_PERIOD, half its pace half as fast, a standstill and a jump kept within bounds, and
 ## setting off the strokes start at once at the pace it goes.
 func _test_stroke_pace() -> void:
-	var own := Body.SPEED * float(Items.get_item(BOAT).vessel)
+	var own := Body.SPEED * float(Items.get_item(BOAT).vessel.speed)
 	var one := {"pace": 1.0, "rowed": false}
 	_check(is_equal_approx(Boats.stroke_pace(one, BOAT, own * 0.5, true, 0.016), 0.5), "setting off at half the pace strokes half as fast")
 	for i in 120:
@@ -289,7 +289,7 @@ func _test_stroke_pace() -> void:
 		Boats.stroke_pace(one, BOAT, 0.0, true, 1.0 / 60.0)
 	_check(absf(one.pace - Boats.STROKE_LEAST) < 0.01, "held still it still rows, slowly")
 	var raft := {"pace": 1.0, "rowed": false}
-	var raft_own := Body.SPEED * float(Items.get_item(RAFT).vessel)
+	var raft_own := Body.SPEED * float(Items.get_item(RAFT).vessel.speed)
 	_check(is_equal_approx(Boats.stroke_pace(raft, RAFT, raft_own, true, 0.016), 1.0), "a raft's own pace is its own")
 	_check(is_equal_approx(Boats.stroke(1.25), 0.25) and is_equal_approx(Boats.paddle_stroke(3.0), 0.5),
 		"the stroke and the paddle's two strokes read the phase")
@@ -342,7 +342,7 @@ func _test_wind_and_bump() -> void:
 			b.world = w
 			b.clock = clock
 			b.vessel = WorldActions.vessel_of(item)
-			b.windage = float(Items.get_item(item).windage)
+			b.windage = float(Items.get_item(item).vessel.windage)
 			drift["%s %s" % [item, wind]] = _went(b, deck, Vector2.ZERO, 1.0).distance_to(deck) / WorldData.CELL
 	var still: float = drift["%s %s" % [RAFT, 0.0]]
 	var breeze: float = drift["%s %s" % [RAFT, Body.WIND_FELT * 0.5]]
@@ -819,9 +819,9 @@ func _test_cargo() -> void:
 	raft.items.slots = [null, null]
 	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
 	ch.cargo_kg = hold.weight()
-	var full: float = Items.get_item(BOAT).cargo_full
+	var full: float = Items.get_item(BOAT).cargo.full
 	_check(ch.cargo_kg > 0.0 and ch.vessel_pace() < WorldActions.vessel_of(BOAT)
-		and is_equal_approx(ch.cargo_slow(BOAT, full * 3.0), 1.0 - Items.get_item(BOAT).cargo_slow),
+		and is_equal_approx(ch.cargo_slow(BOAT, full * 3.0), 1.0 - Items.get_item(BOAT).cargo.slow),
 		"a laden boat goes slower: %.2f of %.2f" % [ch.vessel_pace(), WorldActions.vessel_of(BOAT)])
 	actions.step_boats(0.1, [ch])
 	_check(is_equal_approx(ch.cargo_kg, hold.weight()), "the rules keep what the rower's vessel carries")

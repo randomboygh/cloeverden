@@ -109,8 +109,8 @@ static func slow(a) -> float:
 	if a.bags == null:
 		return 1.0
 	var it := Items.get_item(a.bag_slot[0])
-	var full := float(it.get("cargo_full", 0.0)) * (float(AiRules.SPECIES[a.kind].draws) if it.get("cart", false) else 1.0)
-	return 1.0 if full <= 0.0 else 1.0 - float(it.get("cargo_slow", 0.0)) * minf(1.0, a.bags.carried() / full)
+	var full := float(it.get("cargo", {}).get("full", 0.0)) * (float(AiRules.SPECIES[a.kind].draws) if it.get("cart", false) else 1.0)
+	return 1.0 if full <= 0.0 else 1.0 - float(it.get("cargo", {}).get("slow", 0.0)) * minf(1.0, a.bags.carried() / full)
 
 
 ## What animal `a` wears for the save, {} for nothing.

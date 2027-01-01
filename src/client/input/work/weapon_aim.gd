@@ -112,7 +112,7 @@ func begin(source: int, point := Vector3.INF, animal = null) -> bool:
 		# The server says why (ActionsFight.shoot), as a press always did.
 		return false
 	drawing = true
-	game.player.shot_burns = Items.get_item(ammo).get("burning_shot", 0.0) > 0.0
+	game.player.shot_burns = Items.get_item(ammo).get("shot", {}).get("burning", 0.0) > 0.0
 	if game.player.shot_burns:
 		game.sound.play("ignite", game.player.position, 0.5, 1.3)
 	_since = Time.get_ticks_msec()

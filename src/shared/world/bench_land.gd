@@ -96,7 +96,7 @@ func plan_things() -> Array:
 			continue
 		var id: String = Items.get_item(str(f[1])).id
 		var c := place(str(f[0])) + Vector2i(int(f[2]), int(f[3]))
-		var fuel := float(Items.get_item(id).get("fuel_max", 0.0))
+		var fuel := float(Items.get_item(id).get("fire", {}).get("most", 0.0))
 		out.append([id, Vector3i(c.x, ground_at(c.x, c.y) + 1, c.y), 0] + ([fuel] if fuel > 0.0 else []))
 	for block: String in ROWS:
 		for t: Array in things_of(block):

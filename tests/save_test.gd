@@ -3462,6 +3462,18 @@ func _map_here(at: String, main: Node) -> void:
 	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
 		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
 	map.toggle_layers()
+	# What lies under a finger: a long list, then the window of a thing seen on an earlier visit.
+	var here: Vector2i = hud.minimap.player_cell
+	map._pick_cell = here
+	map.pick.open(range(20).map(func(_i: int) -> Array: return [UiStyle.icon("flag"), "[your_sack]", "", Callable()]))
+	map._place_pick()
+	await _frames(2)
+	_check(_on_screen(map.panel).encloses(_on_screen(map.pick)), "the list of marks is whole on the screen, %s: %s" % [at, _on_screen(map.pick)])
+	map.pick.visible = false
+	map._show_spot({"kind": "thing", "cell": here, "title": "[marker]", "item": "tools:chest", "picture": UiStyle.icon("flag")})
+	await _frames(2)
+	_check(_on_screen(map.panel).encloses(_on_screen(map._popup)), "a thing's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	map._hide_popup()
 	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
 	await _frames(2)
 	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),

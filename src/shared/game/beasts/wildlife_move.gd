@@ -42,7 +42,7 @@ func _find_fires() -> void:
 			var item := Items.get_item(e.item)
 			var reach: float = item.get("scares", 0.0)
 			if reach > 0.0 and e.get("lit", false):
-				_fires.append([Placed.center(e), reach, false, item.fire])
+				_fires.append([Placed.center(e), reach, false, item.fire.here])
 			var birds: float = item.get("scares_birds", 0.0)
 			if birds > 0.0:
 				_scarecrows.append([Placed.center(e), birds * CELL])
