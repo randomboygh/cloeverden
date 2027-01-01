@@ -27,6 +27,8 @@ const HIDDEN := ["id", "title", "description", "mod", "bundle"]
 const TEXTS := [["title", "[editor_title]"], ["description", "[editor_about]"]]
 ## A whole number whose range holds no more values than this is a row of values.
 const MOST_STEPS := 32
+## Letters a value or a text takes at least; a longer one the record has keeps twice its own.
+const MOST := 4096
 ## The width of the value between the arrows of a row of values.
 const VALUE_WIDTH := 120.0
 ## The colour of the line under a field's row: paler than UiStyle.MUTED, under the names.
@@ -124,8 +126,9 @@ func _text(field: String, value: Variant, spec: Dictionary, name_width: float) -
 	var hint := ""
 	if spec.has("min") or spec.has("max"):
 		hint = "%s…%s" % [spec.get("min", ""), spec.get("max", "")]
-	var f := Kit.field(hint)
-	f.text = value if value is String else Yaml.inline(value)
+	var was: String = value if value is String else Yaml.inline(value)
+	var f := Kit.field(hint, 0.0, maxi(MOST, was.length() * 2))
+	f.text = was
 	f.text_changed.connect(func(_t: String) -> void:
 		_mark(field)
 		edited.emit())
@@ -141,7 +144,7 @@ func _phrase(field: String, title: String, name_width: float) -> void:
 	var was := Lang.t(str(rec.get(field, "")))
 	if field == "title" and was == str(rec.get("id", "")):
 		was = ""
-	var f := Kit.field()
+	var f := Kit.field("", 0.0, maxi(MOST, was.length() * 2))
 	f.text = was
 	f.text_changed.connect(func(t: String) -> void:
 		name.add_theme_color_override("font_color", UiStyle.ACCENT if t.strip_edges() != was else UiStyle.INK)
@@ -248,7 +251,7 @@ func value(field: String) -> Variant:
 		"int":
 			return text.to_int() if text.is_valid_int() else text
 		"float":
-			return text.to_float() if text.is_valid_float() else text
+			return text.to_float() if text.is_valid_float() and is_finite(text.to_float()) else text
 	if spec.type in WRITTEN or (text.begins_with("[") or text.begins_with("{")):
 		if text == "":
 			return spec.get("default", [])

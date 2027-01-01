@@ -26,6 +26,8 @@ const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 const BUTTON_H := 30
 ## A text field's height.
 const FIELD_H := 26
+## Letters a field takes that names no bound of its own: anything typed fits, a page pasted by mistake does not.
+const FIELD_MOST := 512
 ## The room in a paper tag round its words (`paper`), and between its parts.
 const PAPER_PAD := Vector4(7, 5, 7, 6)
 const PAPER_GAP := 6
@@ -262,12 +264,12 @@ static func check(text: String, on := false, width := 0.0, height := BUTTON_H) -
 	return c
 
 
-## The game's text field: `hint` while empty, at most `most` letters (0: any), the
+## The game's text field: `hint` while empty, at most `most` letters (0: FIELD_MOST), the
 ## caret and the web's tab switch of TextField.fit.
 static func field(hint := "", width := 0.0, most := 0, height := FIELD_H) -> LineEdit:
 	var f := LineEdit.new()
 	f.placeholder_text = hint
-	f.max_length = most
+	f.max_length = most if most > 0 else FIELD_MOST
 	f.custom_minimum_size = Vector2(width, height)
 	if width <= 0.0:
 		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -276,9 +278,11 @@ static func field(hint := "", width := 0.0, most := 0, height := FIELD_H) -> Lin
 
 
 ## A field of several lines, `width` × `height`, for words of the player's own (never read as a key): framed as `field`
-## is, its lines wrapped, `hint` (in words) while empty. It stands in a list: TextField.fit_box.
-static func text_box(hint: String, width: float, height: float) -> TextEdit:
-	var b := TextEdit.new()
+## is, its lines wrapped, `hint` (in words) while empty, `most` the letters kept of it (TextBox). It stands in a list:
+## TextField.fit_box.
+static func text_box(hint: String, width: float, height: float, most: int) -> TextEdit:
+	# Loaded as it is needed: the menu has no such box (ui_test, _test_start_alone).
+	var b: TextEdit = load("res://src/client/ui/kit/text_box.gd").new(most)
 	b.placeholder_text = hint
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	b.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
