@@ -9,7 +9,6 @@ const Film := preload("res://tools/shot/film.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const ServerTime := preload("res://src/client/net/server_time.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
-const Poker := preload("res://src/shared/game/people/poker_rules.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL
@@ -127,20 +126,6 @@ static var SHOTS := {
 		"walks": [[-20, 14, [-2.0, -1.8]]],
 		"does": [[16, "face", [1, 0]], [146, "face", [0, 1]], [150, "gesture", "bow", 80]], "eye": {"at": [0, -0.5]},
 		"frames_every": 180}, true),
-	# Poker of three under the palms (#2067, #2098): dealt, all in, a royal flush comes card by card, the bank goes to the player.
-	"together-cards": CLIP.merged({"film": _cards, "hud": true, "hud_only": ["window"], "touch": true, "time": 0.45, "season": 1, "weather": "clear", "at": [-3104, -2975], "clear_trees": [-5, -15, 10, 10], "gust": 0.2,
-		"stock": [["resources:branch", 86]],
-		"put": [["tools:card_table", [-1.0, -8.0], {"parties": [["poker", "", {"rule": "free", "seats": 3, "chips": 50, "say": {"names": ["Otto", "Nora", "Theo"]}}]]}],
-			["tools:barrel", [-5.0, -11.0]], ["tools:wooden_bench", [4.0, -12.0]]],
-		"looks": OTTO, "wear": [["tools:bandana", "plants:dye_yellow"], [SHIRT, "plants:dye_green"], [TROUSERS, "plants:dye_brown"], BOOTS],
-		"company": [
-			_friend("Nora", NORA, [-3.4, -7.6], [1, 0], {"body": SHIRT, "legs": KILT, "feet": SHOES},
-				{"body": "plants:dye_red", "legs": "plants:dye_blue"}, {"does": [[-40, "gesture", "sit", 900], [204, "gesture", "clap", 80]]}),
-			_friend("Theo", THEO, [3.2, -7.6], [-1, 0], {"head": "tools:leather_hat", "body": SHIRT, "legs": TROUSERS, "feet": SHOES},
-				{"body": "plants:dye_blue", "legs": "plants:dye_brown"}, {"does": [[-40, "gesture", "sit", 900]]})],
-		"walks": [[-20, 18, [0, -3.1]]], "eye": {"at": [0, -6.4]},
-		"does": [[-40, "face", [0, -1]], [20, "face", [0, -1]], [202, "face", [0, 1]], [206, "gesture", "wave", 80]],
-		"frames_every": 228}, true),
 	# Sky lanterns let go over a lake at night (#2066): one by one, then all the shore's.
 	"together-lanterns": CLIP.merged({"film": _lanterns, "time": 0.93, "moon": 0.35, "season": 1, "weather": "clear", "at": [-840, -2092], "clear_trees": [-14, -4, 14, 30], "clear_leaves": true, "wind": -1.3, "gust": 0.3,
 		"looks": MAYA, "wear": [[SHIRT, "plants:dye_red"], [KILT, "plants:dye_blue"], SANDALS],
@@ -355,50 +340,6 @@ static func _chess(f: Film, i: int) -> void:
 	if i == 144:
 		_stand_up(f)
 
-
-static func _cards(f: Film, i: int) -> void:
-	if f.first:
-		f.phone()
-		f.no_toasts()
-	_melting(f)
-	if i == 24:
-		_sit_down(f)
-	var w = f.main.hud.sign_window
-	if w == null:
-		return
-	var games = f.main.host.session.card_games
-	var now := Time.get_ticks_msec() / 1000.0
-	var e := _table(f)
-	if i >= 32 and i <= 46:
-		if i == 32:
-			f.memo.deal = Film.middle(w._foot.get_child(-1).get_child(-1))
-		f.marks.touch(f.memo.deal, i - 42)
-	if i == 42:
-		_melt(f, 5)
-		# Dealt from a pack laid for the clip: a royal flush against three queens.
-		var p: Dictionary = e.parties[0].duplicate(true)
-		var top: Array = [[1, 12], [1, 11], [0, 10], [3, 10], [2, 7], [0, 5], [1, 10], [1, 9], [2, 0], [0, 6], [1, 8]].map(func(c: Array) -> int: return c[0] * 13 + c[1])
-		var pack := range(52).filter(func(c: int) -> bool: return not c in top)
-		top.reverse()
-		Poker.deal_pack(p, pack + top)
-		games._put(e, 0, p, now)
-	var poker = w._poker
-	if i > 60 and poker._acts.size() == 3 and is_instance_valid(poker._acts[1]):
-		f.tap(76, Film.middle(poker._raise_buttons[4]))
-		f.tap(90, Film.middle(poker._acts[1]))
-	for turn: Array in [[104, 1, "call"], [116, 2, "fold"]]:
-		if i == turn[0]:
-			var one := Rival.new()
-			one.id = e.parties[0].who[turn[1]]
-			print("seat ", turn[1], " ", turn[2], " ", games.act(one, e, 0, e.parties[0].n, turn[2], -1, -1, now), " turn ", e.parties[0].turn)
-	if i > 116 and int(e.parties[0].turn) < 0 and e.parties[0].street < Poker.SHOWN:
-		e.parties[0].at = now
-		if i in [124, 140, 154, 164]:
-			var p: Dictionary = e.parties[0].duplicate(true)
-			Poker.run_on(p)
-			games._put(e, 0, p, now)
-	if i == 200:
-		_stand_up(f)
 
 static func _lanterns(f: Film, i: int) -> void:
 	var sky = f.main.effects.lanterns
