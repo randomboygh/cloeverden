@@ -213,6 +213,11 @@ func _test_mods_closure() -> void:
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
 	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of %d), Plants" % Mods.bundles("animals").size() and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of %d)" % Mods.bundles("plants").size(), "a set is summed up by mods")
+	var leaving := Mods.leaving(Mods.all())
+	for b: String in ["resources/fiber", "resources/caves", "animals/wolf", "tools/kiln"]:
+		var left: Array = Mods.resolve(Mods.all().filter(func(o: String) -> bool: return o != b)).order
+		_check(leaving[b].size() == Mods.all().size() - left.size() and not left.any(func(o: String) -> bool: return leaving[b].has(o)),
+			"with %s go out the %d told" % [b, leaving[b].size()])
 
 
 ## Whether mod `mod` has as many bundles as folders with a bundle.yaml.
