@@ -147,6 +147,12 @@ var stamp := 0
 ## The weight as it was last summed, and the `stamp` it was summed at (carried).
 var _carried := 0.0
 var _carried_at := -1
+## A client's copy of a bag, filled anew by from_dict at every change of the server's: the stacks that came through
+## `_read` as they were are remembered (`_whole`, a stack -> true), so only what is new to the bag is looked over. A bag
+## of every thing (the test setting) took a phone 120 ms at each thing gathered (2026-12-30).
+var copied := false
+var _whole := {}
+var _whole_of: Dictionary
 
 
 func _init(n := SLOTS) -> void:
@@ -1649,8 +1655,9 @@ func weight() -> float:
 	var w := 0.0
 	for on: String in gear:
 		w += Items.weight(gear[on])
-	for i in slots.size():
-		w += slot_weight(i)
+	for s in slots:
+		if s != null:
+			w += stack_weight(s)
 	return w + (quiver.weight() if quiver != null else 0.0)
 
 
@@ -1663,9 +1670,11 @@ func slot_weight(i: int) -> float:
 static func stack_weight(s) -> float:
 	if s == null:
 		return 0.0
-	var w: float = Items.weight(s[0]) * s[1]
+	# (The record once: a bag of every thing is summed at each change of it.)
+	var it: Dictionary = Items.get_item(s[0])
+	var w: float = it.get("weight", 0.0) * s[1]
 	# A trophy fish weighs what it was caught at (its text, Fishing.trophy_text; the user's pick 2026-12-17).
-	if is_trophy(s):
+	if it.get("trophy", 0.0) > 0.0 and is_trophy(s):
 		w = trophy_grams(text_of(s)) / 1000.0 * s[1]
 	# What a bag or chest holds weighs with it, and what a bag in it holds too.
 	if held(s) != null:
@@ -1886,13 +1895,21 @@ func from_dict(d: Dictionary) -> void:
 	slots.resize(base + Items.bag_slots(gear.get("back", "")))
 	slots.fill(null)
 	var saved: Array = d.slots if d.get("slots") is Array else []
+	if not is_same(_whole_of, Items.BY_ID) or _whole.size() > 2 * slots.size():
+		# The mods were read anew, or most of what is remembered is long gone from the bag.
+		_whole = {}
+		_whole_of = Items.BY_ID
 	for i in mini(saved.size(), slots.size()):
 		var s = saved[i]
-		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and _number(s[1]) and int(s[1]) > 0:
+		if copied and _whole.has(s):
+			slots[i] = s.duplicate()
+		elif s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and _number(s[1]) and int(s[1]) > 0:
 			slots[i] = _read(Items.get_item(Items.canon(s[0])).id, s)
 			# A quiver keeps nothing but its arrows, whatever a save or a message says.
 			if not fits(slots[i][0]) or only != "" and held(slots[i]) != null:
 				slots[i] = null
+			elif copied and slots[i] == s:
+				_whole[s.duplicate(true)] = true
 	_read_quiver(d.get("quiver"))
 	works = {}
 	if d.get("works") is Array:
