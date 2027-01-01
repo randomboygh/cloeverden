@@ -21,7 +21,8 @@ One chain in `src/client/input/`; a part calls only itself and earlier parts. `C
 | `pilot_make.gd` | how a thing is come by (`_get_thing`): worked out anew each time from the bag, the recipes and `sources` |
 | `pilot_body.gd` | what the body needs, before any work (`_needs`): a beast, wounds, thirst, hunger, cold, the night, death and the sack |
 | `pilot_house.gd` | the first home: the smallest ready blueprint open from the start, laid near the camp and built `LOAD` blocks at a time |
-| `autopilot.gd` | the switch, a frame of it (`step`), what comes next (`_next`, `_aims`, `_book_aims`), the bag emptied, clothes put on |
+| `pilot_bag.gd` | what is worth carrying (`_worths`), the bag emptied (`_empties_bag`), what was thrown away and is not picked up again (`spurned`) |
+| `autopilot.gd` | the switch, a frame of it (`step`), what comes next (`_next`, `_aims`, `_book_aims`), the watch over getting nowhere (`_stuck`), clothes put on |
 
 ## What it goes for
 
@@ -30,16 +31,33 @@ One chain in `src/client/input/`; a part calls only itself and earlier parts. `C
 3. With nothing to be come by, a walk into new land.
 
 An aim that cannot be come nearer to is left for `AIM_LEFT_MS`, a place for `SKIP_MS`, a job goes on `JOB_MOST` seconds at the most: so
-it never stands at one thing for good. Things are asked for by what the content says of them, no item is named in the code.
+it never stands at one thing for good. An aim has `AIM_MOST` seconds before the next has its turn (a house as long as it grows), and when
+nothing comes of anything for `STUCK_MOST` seconds about one place (`_stuck`) it leaves what it was at and goes elsewhere. Things are asked for by what the content says of them, no item is named in the code.
+
+The bag: under `FREE_SLOTS` free slots it is emptied up to `FREE_WANTED`. What an aim takes (`_uses_now`), the best tool of a kind, the
+best `FOODS` kinds of food, a bed and a station are of use; the rest goes into a chest by the camp or on the ground. Junk thrown away is
+kept from the pickup (`Gathering.update` sends it with «Не подбирать»), and nothing is taken by hand by the heap, as a hand takes all
+that lies close together.
+
+Thirst: fresh water is looked for `WATER_FAR` cells round; with none there it goes back to where it last drank or on into new land, `LEGS`
+legs at the most (`for_water` marks such a walk, which the thirst does not break off), then works on for a while. A bank not come to
+rules out the water `BANK_NEAR` cells round it.
 
 The stick or the action button takes the body over; it goes on `YIELDS` seconds after they are let go. The panel
 (`src/client/ui/hud/pilot_panel.gd`) tells what it does and what for; its cross ends it.
 
 ## Pitfalls
 
+- A field of an item has the schema's default, not an empty one: `prop` is «none», `bedding` 1.0. Asked as `!= ""` or `> 0` every thing is
+  a station and a bed.
+- The walk comes nearer than asked (`TapWalk.NEAR`) and a thick trunk takes the cells beside it: under 3 cells (`BY_TRUNK`) there is no way
+  to it on open ground.
+
 - `TapWalk` measures its reach from the middle of the body: a place on the ground is given with `HANDS_UP`, else it is
   never reached.
 - The first look into `NearestSteps` and the tables of `sources` take up to 0.1 s on a PC: both are made in `turn`.
+- Out of a pit (`_run_climb`): a step that looks a cell high may be too steep to get up (the ground slopes to its neighbours), and a wall over 3
+  cells is out of the hands' reach at its top: the one is cut away, in the other a niche is cut first.
 - A house is built from two cells off its walls (`_stand_by`): a block does not go where a body stands.
 - The land a server keeps round its start (`Peace`) is no one's to dig or build on: `_on_open_land`.
 

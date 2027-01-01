@@ -9,6 +9,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## writer or whoever may build there. the cross or Escape closes it. `game` is the Main node; it stands in
 ## Hud.sign_window.
 
+const TextBox := preload("res://src/client/ui/kit/text_box.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -145,7 +146,7 @@ func _reading() -> void:
 
 ## The box of the words, its letters counted, and the signature it will have.
 func _writing() -> void:
-	_body = TextEdit.new()
+	_body = TextBox.new(Notes.letters(_note_item()))
 	_body.text = Notes.read(text).body
 	_body.placeholder_text = Lang.t("[note_hint]")
 	_body.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY

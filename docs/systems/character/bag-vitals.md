@@ -105,7 +105,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   request `lie_in` (`Character.lie_in`: fall asleep and lie on it, `Placed.lying_spot`, to the client —
   `TELEPORT`; one who does not want to sleep, `Vitals.sleepy`, is told so; a bed that is furniture, the
   wooden bed, is a bed before a part of the house, `Gathering.gather`); in
-  the bag it does not work. On screen the sleeper lies on their side with closed eyes (the sheet's frame
+  the bag it does not work. A bed with posts (the canopy bed) is solid only up to its mattress (`PlacedStore._mattress`)
+  and asks for the room of its whole height where it is set down (`highs`). On screen the sleeper lies on their side with closed eyes (the sheet's frame
   `sleep`, `Figure._lay_down`: its own column, drawn standing with the eyes shut and the legs pressed
   together, turned on its side; in a bed it lies along it, its head to the bed's head, `Placed.head_of`, a row
   of the column for each way: on its side head west or east, upright head north, upside down head south;

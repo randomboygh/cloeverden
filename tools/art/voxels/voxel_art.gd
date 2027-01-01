@@ -14,6 +14,7 @@ const HuntArt := preload("res://tools/art/voxels/voxel_hunt_art.gd")
 const YardArt := preload("res://tools/art/voxels/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxels/voxel_wool_art.gd")
 const MilkArt := preload("res://tools/art/voxels/voxel_milk_art.gd")
+const PieArt := preload("res://tools/art/voxels/voxel_pie_art.gd")
 const HorseArt := preload("res://tools/art/voxels/voxel_horse_art.gd")
 const CartArt := preload("res://tools/art/voxels/voxel_cart_art.gd")
 const FlockArt := preload("res://tools/art/voxels/voxel_flock_art.gd")
@@ -336,6 +337,9 @@ static func drop(model: String) -> VoxelModel:
 	var dairy = MilkArt.drop(model)
 	if dairy != null:
 		return dairy
+	var pie = PieArt.thing(model)
+	if pie != null:
+		return pie
 	var tack = HorseArt.drop(model)
 	if tack != null:
 		return tack

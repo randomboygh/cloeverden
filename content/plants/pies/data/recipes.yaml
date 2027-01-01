@@ -1,0 +1,46 @@
+# Pies of flour ("Ears"), fat or butter (`frying`) and a filling, baked in the oven ("Tools"); the sweet ones take honey
+# ("Beekeeping"). Late dishes of comfort (decision 407): nothing needs them.
+- id: apple_pie
+  title: "[plants.recipes.apple_pie]"
+  makes: apple_pie
+  count: 2
+  skill: cook
+  level: 7
+  needs: {flour: 4, apple: 3, honey: 1}
+  any: {frying: 1}
+  at: tools:kiln
+  process: cook
+  time: 10
+- id: berry_pie
+  title: "[plants.recipes.berry_pie]"
+  makes: berry_pie
+  count: 2
+  skill: cook
+  level: 7
+  needs: {flour: 4, honey: 1}
+  any: {frying: 1, berries: 4}
+  at: tools:kiln
+  process: cook
+  time: 10
+- id: fish_pie
+  title: "[plants.recipes.fish_pie]"
+  makes: fish_pie
+  count: 2
+  skill: cook
+  level: 8
+  needs: {flour: 4}
+  any: {frying: 1, fish: 2}
+  at: tools:kiln
+  process: cook
+  time: 10
+- id: mushroom_pie
+  title: "[plants.recipes.mushroom_pie]"
+  makes: mushroom_pie
+  count: 2
+  skill: cook
+  level: 8
+  needs: {flour: 4}
+  any: {frying: 1, mushrooms: 6}
+  at: tools:kiln
+  process: cook
+  time: 10

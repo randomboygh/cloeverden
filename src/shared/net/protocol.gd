@@ -79,7 +79,8 @@ extends RefCounted
 ## 59: a dog is told to drive the herd home ("drive" of TEND).
 ## 60: what waits at home (HOME_CHORES, STARVING).
 ## 61: a hedge trimmed (HEDGE_TRIM).
-const VERSION := 61
+## 62: what the team needs (ERRAND_ASK, ERRAND_SAY, ERRAND_TICK, ERRAND_DROP, ERRANDS).
+const VERSION := 62
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -278,6 +279,14 @@ const THANK := "thank"
 const THANKS_READ := "thanks_read"
 ## What waits for the player at home: [] (HomeChores.list; [] when they have none).
 const HOME_CHORES := "home_chores"
+## Asks the team, or a player alone their own list, for things: [[[item, how many in the chests]…]] (Errands.ask).
+const ERRAND_ASK := "errand_ask"
+## Puts an errand in words on that list: [text] (Errands.say).
+const ERRAND_SAY := "errand_say"
+## Ticks an errand in words off or takes the tick back: [its number, on] (Errands.tick).
+const ERRAND_TICK := "errand_tick"
+## Takes a line off the list: [its number] (Errands.drop).
+const ERRAND_DROP := "errand_drop"
 ## Names the mountain, lake or island the player is at (PlaceNames.name_it): [kind, its middle (Vector2i), name].
 const NAME_PLACE := "name_place"
 ## Takes a name of the land off, the server's host's right (Requests.may_host): [kind, its middle] (PlaceNames.take_off).
@@ -869,6 +878,9 @@ const ZIP := "zip"
 const THANKS := "thanks"
 ## How many of the player's animals die of hunger soon: [how many] (Yard.dying); when it changes.
 const STARVING := "starving"
+## What the player's team needs, or they alone (Errands.view): [[[number, item, text, [[player, name, how many]…], in the
+## chests, done]…]]; on joining and when it changes.
+const ERRANDS := "errands"
 ## The names given to the land, all on joining, then those that change: [[PlaceNames.told]…, whether these are all].
 const PLACE_NAMES := "place_names"
 ## The forms the player is at, when it changes: [[PlaceNames.here_of]…, whether they may take names off].
@@ -1026,28 +1038,10 @@ static func reply(seq: int, value: Variant) -> Array:
 	return [seq, value]
 
 
-## Text a player typed (a name, a line of chat, a team's name), made safe to show and to
-## log: control characters (a new line too) become spaces, the marks that turn text
-## around or hide it go, runs of spaces are one, the ends trimmed, at most `most` letters.
+## Text a player typed (a name, a line of chat, a team's name), made safe to show and to log, at most `most` letters
+## (TypedText.clean: control characters, what shows as nothing or turns the text around, heaps of accents).
 static func clean_text(text: String, most: int) -> String:
-	var src := text.left(most * 4)
-	var out := ""
-	var space := false
-	for i in src.length():
-		var c := src.unicode_at(i)
-		if c < 32 or c == 127 or c == 0x2028 or c == 0x2029 or (c >= 0x80 and c < 0xA0) or c == 0x3000:
-			c = 32
-		elif c == 0xAD or c == 0x180E or (c >= 0x200B and c <= 0x200F) or (c >= 0x202A and c <= 0x202E) \
-				or (c >= 0x2060 and c <= 0x206F) or c == 0xFEFF or (c >= 0xFFF9 and c <= 0xFFFB):
-			continue
-		if c == 32:
-			space = true
-			continue
-		if space and out != "":
-			out += " "
-		space = false
-		out += char(c)
-	return out.left(most)
+	return load("res://src/shared/net/typed_text.gd").clean(text, most)
 
 
 ## A message as bytes for the wire.

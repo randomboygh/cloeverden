@@ -297,7 +297,7 @@ func _test_motd_field() -> void:
 func _test_text_box() -> void:
 	var list := ScrollContainer.new()
 	list.add_child(DragScroll.new())
-	var b := Kit.text_box("hint", 200.0, 80.0)
+	var b := Kit.text_box("hint", 200.0, 80.0, 300)
 	list.add_child(b)
 	var covers := b.get_children(true).filter(func(c: Node) -> bool: return c is Button)
 	_check(covers.size() == 1 and covers[0].visible, "a box not edited is under a cover acting at the lift")
