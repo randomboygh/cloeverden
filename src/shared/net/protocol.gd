@@ -80,7 +80,8 @@ extends RefCounted
 ## 60: what waits at home (HOME_CHORES, STARVING).
 ## 61: a hedge trimmed (HEDGE_TRIM).
 ## 62: what the team needs (ERRAND_ASK, ERRAND_SAY, ERRAND_TICK, ERRAND_DROP, ERRANDS).
-const VERSION := 62
+## 63: bots at draughts and chess (the rival in BOARD_BEGIN).
+const VERSION := 63
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -252,7 +253,7 @@ const PROP_OPEN := "prop_open"
 ## Rings a bell: [cell] (Placed.ring).
 const PROP_RING := "prop_ring"
 ## Draughts and chess at a board set down (BoardGames), each by [the thing's cell, the board's place on it, …]: sits down
-## and waits for a rival [game, minutes, side], takes the empty seat [], moves [the move's number, the move] and says
+## and waits for a rival [game, minutes, side, a bot of BoardParty.BOTS (only for who may cheat here) or -1 for whoever comes], takes the empty seat [], moves [the move's number, the move] and says
 ## [one of BoardGames.SAYS].
 const BOARD_BEGIN := "board_begin"
 const BOARD_JOIN := "board_join"
@@ -929,9 +930,9 @@ const SPORES := "spores"
 const FIRES := "fires"
 ## Lightning struck within the screen's reach (Wildfire, ActionsNature.struck): [at].
 const STRIKE := "strike"
-## A bell rang within its `bell_reach` of the player (Placed.ring): [where (world units, the bell's
+## A bell rang within its `bell.reach` of the player (Placed.ring): [where (world units, the bell's
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
-## `bell_call` when the player or a teammate rang it, 0 when another did, its `bell_sound`].
+## `bell.call` when the player or a teammate rang it, 0 when another did, its `bell.sound`].
 const RANG := "rang"
 ## A shield met a blow (Guards.blocked): [whose (the number of a player seen, 0 the player's own), the shield's item id,
 ## where the blow came from (world units), whether it is held up still: one nobody has the strength for goes down].

@@ -16,17 +16,18 @@
   category: stations
   storage: 6
   keeps: 0.0
-  hive: 0.5
-  hive_holds: 4
-  hive_reach: 16
-  hive_settle: 1.5
-  hive_bloom: 0.12
-  hive_comb: honeycomb
-  hive_bees: bee_colony
-  hive_sting: 0.6
-  hive_stung: bee_stings
-  hive_crop: 0.25
-  hive_fruit: 0.5
+  hive:
+    days: 0.5
+    holds: 4
+    reach: 16
+    settle: 1.5
+    bloom: 0.12
+    comb: honeycomb
+    bees: bee_colony
+    sting: 0.6
+    stung: bee_stings
+    crop: 0.25
+    fruit: 0.5
 - id: frame_hive
   title: "[plants.items.frame_hive]"
   description: "[plants.items.frame_hive.about]"
@@ -38,17 +39,18 @@
   category: stations
   storage: 10
   keeps: 0.0
-  hive: 1.0
-  hive_holds: 8
-  hive_reach: 16
-  hive_settle: 1.5
-  hive_bloom: 0.12
-  hive_comb: honeycomb
-  hive_bees: bee_colony
-  hive_sting: 0.6
-  hive_stung: bee_stings
-  hive_crop: 0.25
-  hive_fruit: 0.5
+  hive:
+    days: 1.0
+    holds: 8
+    reach: 16
+    settle: 1.5
+    bloom: 0.12
+    comb: honeycomb
+    bees: bee_colony
+    sting: 0.6
+    stung: bee_stings
+    crop: 0.25
+    fruit: 0.5
 - id: bee_colony
   title: "[plants.items.bee_colony]"
   description: "[plants.items.bee_colony.about]"
@@ -76,7 +78,7 @@
   icon: honey
   model: honey
   anim: eat
-  pot: core:honey
+  pot: {kind: core:honey}
 - id: beeswax
   title: "[plants.items.beeswax]"
   description: "[plants.items.beeswax.about]"
@@ -221,8 +223,7 @@
   stack: 5
   spoils: 2
   rots_to: core:rot
-  ferments: 3
-  ferments_to: mead
+  ferments: {days: 3, to: mead}
   model: mead_wort
   icon: mead_wort
 - id: mead

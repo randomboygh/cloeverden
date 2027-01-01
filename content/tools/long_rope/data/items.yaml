@@ -1,5 +1,5 @@
 # Item of the "Long rope" bundle (decision 401, the user's pick 6А): a rope with an iron hook, four times as long as the one
-# with a grappling hook (tools/grapple). Its hook is laid over the edge one stands on (`rope_down`: never thrown up) and it
+# with a grappling hook (tools/grapple). Its hook is laid over the edge one stands on (`rope.down`: never thrown up) and it
 # hangs down the cliff at most `rope` cells (Ropes); down it one slides fast. Fields are as for the core items.
 - id: long_rope
   title: "[tools.items.long_rope]"
@@ -11,6 +11,4 @@
   icon: long_rope
   sprite: long_rope_coil
   anim: reach
-  rope: 16
-  rope_reach: 3.0
-  rope_down: true
+  rope: {length: 16, reach: 3.0, down: true}

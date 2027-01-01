@@ -152,7 +152,7 @@ func phase_of(id: int) -> float:
 ## the vessel `item` goes, `speed` cells a second, against its own pace, smoothed over
 ## STROKE_EASE; setting off, they start at once at that pace.
 static func stroke_pace(one: Dictionary, item: String, speed: float, rowed: bool, delta: float) -> float:
-	var own := Body.SPEED * float(Items.get_item(item).get("vessel", 0.0)) if Items.has(item) else 0.0
+	var own := Body.SPEED * float(Items.get_item(item).get("vessel", {}).get("speed", 0.0)) if Items.has(item) else 0.0
 	var want := clampf(speed / own, STROKE_LEAST, STROKE_MOST) if own > 0.0 else 1.0
 	if not one.rowed:
 		one.pace = want
@@ -164,7 +164,7 @@ static func stroke_pace(one: Dictionary, item: String, speed: float, rowed: bool
 ## How a vessel of item `item` is rowed (its `oars`): 2 a pair at its oarlocks, 1 one oar
 ## paddled, 0 none.
 static func oars_of(item: String) -> int:
-	return int(Items.get_item(item).get("oars", 0)) if item != "" and Items.has(item) else 0
+	return int(Items.get_item(item).get("vessel", {}).get("oars", 0)) if item != "" and Items.has(item) else 0
 
 
 ## Whether a body at `at` (world units) sits at the oars of a vessel: at its middle.

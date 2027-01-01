@@ -1,22 +1,22 @@
 extends RefCounted
 ## Beehives (decision 210, backlog 2в.11): a thing set down whose item has `hive` is a store
 ## bees settle in and fill with honeycombs. Empty, in spring and summer, a swarm settles in it
-## by itself on average in its item's `hive_settle` days where the flowers round it come to at
-## least its `hive_bloom` (its `hive_bees`, the colony, put in a slot of it; a colony carried
-## to another hive lives there). Settled, it fills with its `hive_comb`: `hive` a day in full
+## by itself on average in its item's `hive.settle` days where the flowers round it come to at
+## least its `hive.bloom` (its `hive.bees`, the colony, put in a slot of it; a colony carried
+## to another hive lives there). Settled, it fills with its `hive.comb`: `hive` a day in full
 ## bloom, by the bloom round it and the season's share (SEASON_BLOOM: none in winter), up to
-## `hive_holds`; what is not yet a whole comb waits in the thing's `honey` (saved).
+## `hive.holds`; what is not yet a whole comb waits in the thing's `honey` (saved).
 ## The bloom (0..1, the thing's `bloom`, saved) is how much of the ground within its
-## `hive_reach` cells feeds bees: the cells sampled every SAMPLE cells, each by the most
+## `hive.reach` cells feeds bees: the cells sampled every SAMPLE cells, each by the most
 ## `nectar` of the plants growing on it (Grass.plants_on), and the trees within that reach by
 ## their species' `nectar`, each as TREE_CELLS cells; FULL of the cells in flower is full
 ## bloom. It is measured anew once a game day, a few rows of samples a step (the phone is
 ## slow), and kept where the land round it is not in memory.
 ## One who takes from a settled hive outside winter without something that `calms_bees` in
-## a hand (a smoker; a torch only burning) is stung at its `hive_sting` of the times, once in
-## STING_GAP seconds at most: a little health and its `hive_stung` illness.
-## The bees of a settled hive pollinate what grows within its `hive_reach` cells (backlog 2и.6):
-## a bed reaped there gives its `hive_crop` share more, a fruit tree there gives its `hive_fruit`
+## a hand (a smoker; a torch only burning) is stung at its `hive.sting` of the times, once in
+## STING_GAP seconds at most: a little health and its `hive.stung` illness.
+## The bees of a settled hive pollinate what grows within its `hive.reach` cells (backlog 2и.6):
+## a bed reaped there gives its `hive.crop` share more, a fruit tree there gives its `hive.fruit`
 ## share more of each fruit shaken or fallen off it (pollen_at; the hives round each chunk are
 ## indexed at each look, so a reap or a fall looks only at a few).
 ## A rule of the server: it takes the one acting as `who` and tells what changed by its signals.
@@ -69,14 +69,14 @@ var _pollen := {}
 
 ## Whether thing `e` is a beehive (its item's `hive`).
 static func is_hive(e: Dictionary) -> bool:
-	return e.get("items") != null and float(Items.get_item(e.get("item", "")).get("hive", 0.0)) > 0.0
+	return e.get("items") != null and float(Items.get_item(e.get("item", "")).get("hive", {}).get("days", 0.0)) > 0.0
 
 
-## Whether bees live in hive `e` (its item's `hive_bees` in it).
+## Whether bees live in hive `e` (its item's `hive.bees` in it).
 static func settled_in(e: Dictionary) -> bool:
 	if not is_hive(e):
 		return false
-	var bees: String = Items.get_item(e.item).get("hive_bees", "")
+	var bees: String = Items.get_item(e.item).get("hive", {}).get("bees", "")
 	return bees != "" and e.items.count(bees) > 0
 
 
@@ -105,23 +105,23 @@ func grow(e: Dictionary, days: float, share: float) -> bool:
 	var rec := Items.get_item(e.item)
 	var bloom := float(e.get("bloom", 0.0))
 	if not settled_in(e):
-		if share < 1.0 or bloom < float(rec.get("hive_bloom", 0.0)) or rec.get("hive_bees", "") == "":
+		if share < 1.0 or bloom < float(rec.get("hive", {}).get("bloom", 0.0)) or rec.get("hive", {}).get("bees", "") == "":
 			return false
-		if _rng.randf() >= 1.0 - exp(-days / float(rec.get("hive_settle", 1.0))):
+		if _rng.randf() >= 1.0 - exp(-days / float(rec.get("hive", {}).get("settle", 1.0))):
 			return false
-		if e.items.add(rec.hive_bees, 1) < 1:
+		if e.items.add(rec.hive.bees, 1) < 1:
 			return false
 		settled.emit(e)
 		return true
-	var comb: String = rec.get("hive_comb", "")
-	var most := int(rec.get("hive_holds", 4))
+	var comb: String = rec.get("hive", {}).get("comb", "")
+	var most := int(rec.get("hive", {}).get("holds", 4))
 	if comb == "":
 		return false
 	var combs: int = e.items.count(comb)
 	if combs >= most:
 		e.honey = 0.0
 		return false
-	e.honey = float(e.get("honey", 0.0)) + days * float(rec.hive) * bloom * share
+	e.honey = float(e.get("honey", 0.0)) + days * float(rec.hive.days) * bloom * share
 	var made := false
 	while e.honey >= 1.0 and combs < most:
 		if e.items.add(comb, 1) < 1:
@@ -133,17 +133,17 @@ func grow(e: Dictionary, days: float, share: float) -> bool:
 	return made
 
 
-## Indexes the settled hives that pollinate (their `hive_crop` or `hive_fruit`) by the chunks
-## their `hive_reach` comes into (pollen_at).
+## Indexes the settled hives that pollinate (their `hive.crop` or `hive.fruit`) by the chunks
+## their `hive.reach` comes into (pollen_at).
 func index_pollen() -> void:
 	_pollen = {}
 	if placed == null:
 		return
 	for e: Dictionary in placed.hives:
 		var rec := Items.get_item(e.item)
-		if not settled_in(e) or float(rec.get("hive_crop", 0.0)) + float(rec.get("hive_fruit", 0.0)) <= 0.0:
+		if not settled_in(e) or float(rec.get("hive", {}).get("crop", 0.0)) + float(rec.get("hive", {}).get("fruit", 0.0)) <= 0.0:
 			continue
-		var reach := int(rec.get("hive_reach", 16))
+		var reach := int(rec.get("hive", {}).get("reach", 16))
 		var c: Vector3i = e.cell
 		var k0 := WorldData.chunk_key(c.x - reach, c.z - reach)
 		var k1 := WorldData.chunk_key(c.x + reach, c.z + reach)
@@ -157,17 +157,17 @@ func index_pollen() -> void:
 
 ## How much more column `col` (x, z) gives for the bees of the hives round it (index_pollen):
 ## x the share more of a bed's harvest, y of a fruit tree's fruit, each the most of the settled
-## hives within their `hive_reach`; zero where none is.
+## hives within their `hive.reach`; zero where none is.
 func pollen_at(col: Vector2i) -> Vector2:
 	var most := Vector2.ZERO
 	for e: Dictionary in _pollen.get(WorldData.chunk_key(col.x, col.y), []):
 		var rec := Items.get_item(e.item)
-		var reach := int(rec.get("hive_reach", 16))
+		var reach := int(rec.get("hive", {}).get("reach", 16))
 		var c: Vector3i = e.cell
 		if (Vector2i(c.x, c.z) - col).length_squared() > reach * reach:
 			continue
-		most.x = maxf(most.x, float(rec.get("hive_crop", 0.0)))
-		most.y = maxf(most.y, float(rec.get("hive_fruit", 0.0)))
+		most.x = maxf(most.x, float(rec.get("hive", {}).get("crop", 0.0)))
+		most.y = maxf(most.y, float(rec.get("hive", {}).get("fruit", 0.0)))
 	return most
 
 
@@ -177,13 +177,13 @@ func _measure_some(now: float) -> void:
 		_job = {}
 		for e: Dictionary in placed.hives:
 			if now - float(e.get("bloom_at", -INF)) >= BLOOM_DAYS:
-				var reach := int(Items.get_item(e.item).get("hive_reach", 16))
+				var reach := int(Items.get_item(e.item).get("hive", {}).get("reach", 16))
 				_job = {"e": e, "row": -reach, "sum": 0.0, "n": 0, "of": 0}
 				break
 	if _job.is_empty():
 		return
 	var e: Dictionary = _job.e
-	var reach := int(Items.get_item(e.item).get("hive_reach", 16))
+	var reach := int(Items.get_item(e.item).get("hive", {}).get("reach", 16))
 	for k in ROWS_A_LOOK:
 		if _job.row > reach:
 			break
@@ -200,7 +200,7 @@ func _measure_some(now: float) -> void:
 
 ## The bloom round hive `e` measured at once (a test, a shot).
 func measure(e: Dictionary) -> float:
-	var reach := int(Items.get_item(e.item).get("hive_reach", 16))
+	var reach := int(Items.get_item(e.item).get("hive", {}).get("reach", 16))
 	var job := {"sum": 0.0, "n": 0, "of": 0}
 	for dz in range(-reach, reach + 1, SAMPLE):
 		_row(e, dz, reach, job)
@@ -271,11 +271,11 @@ func disturb(who, e: Dictionary) -> bool:
 	if t - float(_stings.get(key, -INF)) < STING_GAP:
 		return false
 	_stings[key] = t
-	if _rng.randf() >= float(rec.get("hive_sting", 0.0)):
+	if _rng.randf() >= float(rec.get("hive", {}).get("sting", 0.0)):
 		return false
 	if "vitals" in who:
 		who.vitals.wound(STING_HURT, "bees")
-		var ill := Illnesses.get_record(rec.get("hive_stung", ""))
+		var ill := Illnesses.get_record(rec.get("hive", {}).get("stung", ""))
 		if not ill.is_empty():
 			who.vitals.fall_ill(ill.id, float(ill.time), float(ill.hunger), float(ill.effort))
 	who.say("[bees_stung]")

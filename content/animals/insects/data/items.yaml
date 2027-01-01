@@ -1,8 +1,8 @@
 # Items of the "Insects" bundle of the "Animals" mod (backlog 2г item 12, decision 213): the net, the insects caught
 # with it and the cases they are pinned in on a wall. The net (`tool: net`) swung at a butterfly in front catches it
-# into the bag as the insect of its tint (`insect_of`, `insect_tint`: the order of the butterfly's `tints`); swept over
-# tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly there (`insect_in`, in its
-# `insect_seasons` and `insect_time`, with the chance `insect_chance` a sweep). Held, the action button lets an insect
+# into the bag as the insect of its tint (`insect.of`, `insect.tint`: the order of the butterfly's `tints`); swept over
+# tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly there (`insect.where`, in its
+# `insect.seasons` and `insect.time`, with the chance `insect.chance` a sweep). Held, the action button lets an insect
 # go (a butterfly flies off again); a tap with it on a case (`pins` places, `pins_across` in a row) pins it in the
 # first empty place, a tap with anything else takes the last pinned back (src/shared/game/hands/actions_catch.gd,
 # Placed.tap_pin). Insects do not spoil. The knowledge book's article «Insects» marks the ones caught.
@@ -29,9 +29,7 @@
   stack: 20
   icon: butterfly_white
   model: butterfly_white
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 0
+  insect: {here: true, of: animals:butterfly, tint: 0}
 - id: butterfly_yellow
   title: "[animals.items.butterfly_yellow]"
   description: "[animals.items.butterfly_yellow.about]"
@@ -40,9 +38,7 @@
   stack: 20
   icon: butterfly_yellow
   model: butterfly_yellow
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 1
+  insect: {here: true, of: animals:butterfly, tint: 1}
 - id: butterfly_orange
   title: "[animals.items.butterfly_orange]"
   description: "[animals.items.butterfly_orange.about]"
@@ -51,9 +47,7 @@
   stack: 20
   icon: butterfly_orange
   model: butterfly_orange
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 2
+  insect: {here: true, of: animals:butterfly, tint: 2}
 - id: butterfly_blue
   title: "[animals.items.butterfly_blue]"
   description: "[animals.items.butterfly_blue.about]"
@@ -62,9 +56,7 @@
   stack: 20
   icon: butterfly_blue
   model: butterfly_blue
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 3
+  insect: {here: true, of: animals:butterfly, tint: 3}
 - id: butterfly_purple
   title: "[animals.items.butterfly_purple]"
   description: "[animals.items.butterfly_purple.about]"
@@ -73,9 +65,7 @@
   stack: 20
   icon: butterfly_purple
   model: butterfly_purple
-  insect: true
-  insect_of: animals:butterfly
-  insect_tint: 4
+  insect: {here: true, of: animals:butterfly, tint: 4}
 - id: ladybird
   title: "[animals.items.ladybird]"
   description: "[animals.items.ladybird.about]"
@@ -84,10 +74,7 @@
   stack: 20
   icon: ladybird
   model: ladybird
-  insect: true
-  insect_in: grass
-  insect_seasons: [spring, summer, autumn]
-  insect_chance: 0.12
+  insect: {here: true, where: grass, seasons: [spring, summer, autumn], chance: 0.12}
 - id: stag_beetle
   title: "[animals.items.stag_beetle]"
   description: "[animals.items.stag_beetle.about]"
@@ -96,11 +83,7 @@
   stack: 20
   icon: stag_beetle
   model: stag_beetle
-  insect: true
-  insect_in: grass
-  insect_seasons: [summer]
-  insect_time: any
-  insect_chance: 0.04
+  insect: {here: true, where: grass, seasons: [summer], time: any, chance: 0.04}
 - id: rose_chafer
   title: "[animals.items.rose_chafer]"
   description: "[animals.items.rose_chafer.about]"
@@ -109,10 +92,7 @@
   stack: 20
   icon: rose_chafer
   model: rose_chafer
-  insect: true
-  insect_in: flowers
-  insect_seasons: [spring, summer]
-  insect_chance: 0.12
+  insect: {here: true, where: flowers, seasons: [spring, summer], chance: 0.12}
 - id: grasshopper
   title: "[animals.items.grasshopper]"
   description: "[animals.items.grasshopper.about]"
@@ -121,10 +101,7 @@
   stack: 20
   icon: grasshopper
   model: grasshopper
-  insect: true
-  insect_in: grass
-  insect_seasons: [summer, autumn]
-  insect_chance: 0.15
+  insect: {here: true, where: grass, seasons: [summer, autumn], chance: 0.15}
 - id: dragonfly
   title: "[animals.items.dragonfly]"
   description: "[animals.items.dragonfly.about]"
@@ -133,10 +110,7 @@
   stack: 20
   icon: dragonfly
   model: dragonfly
-  insect: true
-  insect_in: water
-  insect_seasons: [summer]
-  insect_chance: 0.2
+  insect: {here: true, where: water, seasons: [summer], chance: 0.2}
 - id: insect_case
   title: "[animals.items.insect_case]"
   description: "[animals.items.insect_case.about]"

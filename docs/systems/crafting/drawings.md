@@ -6,7 +6,7 @@ walls and floors: signs, arrows, pictures (decision 401, line 8).
 ## Rules (`src/shared/game/placed/drawings.gd`, the server)
 
 - A drawing lies on faces of cells: `Vector4i(cell, way)`, the ways of `WAYS` (four walls and the top). A face is 8 by 8 points
-  of two bits: empty or one of three inks. The ink is an item's `ink` (1..3) with its `ink_tones`; `ink_points` points use a
+  of two bits: empty or one of three inks. The ink is an item's `ink` (1..3) with its `ink.tones`; `ink.points` points use a
   piece up, what is gone of the one begun is kept with the player (`Character.inks`).
 - A material takes drawings when its record has `draws: true` (stone and its ores, basalt, brick, cut stone, whitewash, boards,
   logs, paving). The block is whole (no slope, no cut corner, no form) and the cell before it is air (`takes`).

@@ -512,7 +512,7 @@ func blow_now() -> void:
 
 ## The ink in the hand in use (chalk, charcoal, ochre: an item's `ink`), 0 for none.
 func ink_held() -> int:
-	return int(Items.get_item(held()).get("ink", 0)) if held() != "" else 0
+	return int(Items.get_item(held()).get("ink", {}).get("amount", 0)) if held() != "" else 0
 
 
 ## Whether the ink in the hand draws on the face `normal` of `cell`, however far (Drawings.takes).

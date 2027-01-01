@@ -141,12 +141,12 @@ static func fuel_in(inv, fire := "") -> String:
 
 
 ## True when item `id` is fuel (`fuel`) fire `fire` burns (an item id; "" any fire): a fire
-## with `hot_fuel` (a forge) burns only hot fuel (`hot`: charcoal), any while no loaded
+## with `fire.hot` (a forge) burns only hot fuel (`hot`: charcoal), any while no loaded
 ## item is hot.
 static func feeds(id: String, fire := "") -> bool:
 	if not BY_ID.has(id) or not BY_ID[id].fuel:
 		return false
-	if fire == "" or BY_ID[id].hot or not get_item(fire).get("hot_fuel", false):
+	if fire == "" or BY_ID[id].hot or not get_item(fire).get("fire", {}).get("hot", false):
 		return true
 	for other in IDS:
 		if BY_ID[other].fuel and BY_ID[other].hot:
@@ -237,8 +237,8 @@ static func in_group(g: String) -> Array:
 static func by_track() -> Dictionary:
 	var out := {}
 	for id: String in IDS:
-		var t: String = BY_ID[id].get("instrument", "")
-		if t != "" and BY_ID[id].get("note_sound", "") != "" and (not out.has(t) or id.get_slice(":", 1) == t):
+		var t: String = BY_ID[id].get("instrument", {}).get("kind", "")
+		if t != "" and BY_ID[id].get("instrument", {}).get("sound", "") != "" and (not out.has(t) or id.get_slice(":", 1) == t):
 			out[t] = id
 	return out
 
@@ -282,7 +282,7 @@ static func quick(id: String) -> bool:
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
 ## (`alone`), a barrel that ferments and a cheese press, a hive, a trap or a snare, a trap in the water, a box
 ## anyone opens, a feeder, a nest or a coop of the yard.
-const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder", "nest",
+const MORE_THAN_CHEST := ["alone", "brews", "hive.days", "trap", "fish_trap.chance", "night_catch.item", "open_to_all", "feeder", "nest",
 	"coop"]
 
 
@@ -292,7 +292,7 @@ const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_
 static func is_chest(id: String) -> bool:
 	var item := get_item(id)
 	for field: String in MORE_THAN_CHEST:
-		if item.get(field):
+		if Content.value(item, field):
 			return false
 	return item.get("prop", "none") != "none" and int(item.get("storage", 0)) > 0
 
@@ -487,22 +487,22 @@ static func strong(id: String) -> float:
 ## Game days item `id` takes to ferment in a store that `brews` (Inventory.ferment), 0 for
 ## what does not ferment; what it turns into then.
 static func ferments(id: String) -> float:
-	return get_item(id).get("ferments", 0.0) if get_item(id).get("ferments_to", "") != "" else 0.0
+	return get_item(id).get("ferments", {}).get("days", 0.0) if get_item(id).get("ferments", {}).get("to", "") != "" else 0.0
 
 
 ## Game days item `id` takes to ferment in store item `store`, 0 when it does not there: what names a store of
-## its own (`ferments_in`: a young cheese its press) goes on in that one alone, a store that is `brews_picky` works on
+## its own (`ferments.inside`: a young cheese its press) goes on in that one alone, a store that is `brews_picky` works on
 ## nothing but what names it, and any other that `brews` on the rest.
 static func ferments_at(store: String, id: String) -> float:
 	var s := get_item(store)
 	if not s.get("brews", false):
 		return 0.0
-	var own: String = get_item(id).get("ferments_in", "")
+	var own: String = get_item(id).get("ferments", {}).get("inside", "")
 	return ferments(id) if own == s.id or own == "" and not s.get("brews_picky", false) else 0.0
 
 
 static func ferments_to(id: String) -> String:
-	return get_item(id).get("ferments_to", "")
+	return get_item(id).get("ferments", {}).get("to", "")
 
 
 ## Whether item `id` comes out of store item `store`: something ferments into it there (a cheese out of its press).
@@ -735,11 +735,11 @@ static func check() -> PackedStringArray:
 		if place != "" and Mat.index(place) >= 0 and placed_by[Mat.index(place)] != id:
 			out.append("items: `%s` and `%s` both place `%s`" % [placed_by[Mat.index(place)], id, place])
 		if item.prop == "none":
-			for flag: String in ["storage", "alone", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame", "smoke"]:
+			for flag: String in ["storage", "alone", "fire.here", "repairs", "serves", "place_tool", "claims", "fire.most", "fire.start", "fire.hot", "flame", "fire.smoke"]:
 				# A bottle sent by sea holds its note and thing in the bag alone (SeaPost), a sky lantern its note (SkyLanterns).
-				if flag == "storage" and (item.casts_to != "" or item.sky_lantern != ""):
+				if flag == "storage" and (item.casts_to != "" or item.sky_lantern.kind != ""):
 					continue
-				if item[flag] != Content.schema("items")[flag].default:
+				if Content.value(item, flag) != Content.default_of("items", flag):
 					out.append("items: `%s`.%s: only a thing set down in the world (a `prop`) has it" % [id, flag])
 		for s: String in item.serves:
 			if not is_station(s) or s == id:
@@ -752,12 +752,12 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.warmth: only clothes (`wear_on` head, neck, body, legs, feet) warm" % id)
 		if item.alone > 0.0 and item.storage <= 0:
 			out.append("items: `%s`.alone: a station that works by itself keeps what it makes in its `storage`" % id)
-		if item.hot_fuel and not item.fire:
-			out.append("items: `%s`.hot_fuel: only a fire (`fire`) burns fuel" % id)
+		if item.fire.hot and not item.fire.here:
+			out.append("items: `%s`.fire.hot: only a fire (`fire.here`) burns fuel" % id)
 		if item.hot and not item.fuel:
 			out.append("items: `%s`.hot: only fuel (`fuel`) is hot" % id)
-		if item.fuel_start > item.fuel_max:
-			out.append("items: `%s`.fuel_start: a fire holds no more than `fuel_max`" % id)
+		if item.fire.start > item.fire.most:
+			out.append("items: `%s`.fire.start: a fire holds no more than `fire.most`" % id)
 		if item.light > 0.0 and item.durability > 0:
 			out.append("items: `%s`: a light burns down (`burns`, seconds), it does not wear (`durability`)" % id)
 		if item.flame_tint != null and not flame(id):

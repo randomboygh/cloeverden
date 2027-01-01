@@ -2,7 +2,7 @@ extends RefCounted
 ## Drawings in chalk, charcoal and ochre (backlog 2аг item 8, decision 401): what players drew on the walls and the floors
 ## of the world. A face of a cell holds DOTS by DOTS points, each empty or of one of the three inks (an item's `ink`), two
 ## bits a point; only a material with `draws` takes them, on a whole face with open air before it. A piece of ink lasts
-## for `ink_points` new points, erasing is free. Who may build at the wall may draw there and erase. Three rains wash a
+## for `ink.points` new points, erasing is free. Who may build at the wall may draw there and erase. Three rains wash a
 ## drawing under the open sky off, one under a roof or in a cave stays; it goes with its wall. The server holds the rules;
 ## a client keeps a copy (take), its look is DrawingsView's.
 
@@ -116,8 +116,8 @@ static func cost(was: Variant, stage: int, now: PackedByteArray) -> PackedInt32A
 ## The item of ink `ink` (1..INKS): {"id", "points"}, empty when no mod has it.
 static func ink_item(ink: int) -> Dictionary:
 	for id: String in Items.IDS:
-		if int(Items.get_item(id).get("ink", 0)) == ink:
-			return {"id": id, "points": maxi(1, int(Items.get_item(id).ink_points))}
+		if int(Items.get_item(id).get("ink", {}).get("amount", 0)) == ink:
+			return {"id": id, "points": maxi(1, int(Items.get_item(id).ink.points))}
 	return {}
 
 

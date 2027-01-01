@@ -101,7 +101,7 @@ func facts() -> String:
 
 ## How long fire `e` burns on, or that it is out, and why it cannot be fed now; "" for one that burns for ever.
 func _fire_words(e: Dictionary) -> String:
-	var most: float = Items.get_item(e.item).fuel_max
+	var most: float = Items.get_item(e.item).fire.most
 	if e.lit and most <= 0.0:
 		return ""
 	var left := roundi(e.fuel)
@@ -191,9 +191,9 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		out.append(["spread", "[spread_the_bag]", game.hud.may_spread()])
 	if Placed.is_fire(e):
 		if not e.lit:
-			out.append(["light", "[light_it_charcoal]" if item.get("hot_fuel", false) else "[light_it_a_branch_or]", _has_fuel(e)])
-		elif item.fuel_max > 0.0:
-			out.append(["feed", "[add_fuel]", _has_fuel(e) and item.fuel_max - e.fuel >= Placed.FUEL_ROOM])
+			out.append(["light", "[light_it_charcoal]" if item.get("fire", {}).get("hot", false) else "[light_it_a_branch_or]", _has_fuel(e)])
+		elif item.fire.most > 0.0:
+			out.append(["feed", "[add_fuel]", _has_fuel(e) and item.fire.most - e.fuel >= Placed.FUEL_ROOM])
 		if e.lit and builds:
 			out.append(["put_out", "[put_out_the_fire]", true])
 	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
@@ -208,7 +208,7 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 	if Placed.is_lair(e):
 		# Nobody carries it: an empty one is dug away with a shovel (Placed.take_up says why not).
 		if builds:
-			out.append(["take", "[clear_the_web]" if float(Items.get_item(e.item).get("web", 0.0)) > 0.0 else "[dig_it_away]", true])
+			out.append(["take", "[clear_the_web]" if float(Items.get_item(e.item).get("web", {}).get("share", 0.0)) > 0.0 else "[dig_it_away]", true])
 		return
 	if e.get("sprung", false) and Placed.is_pit(e):
 		if builds:

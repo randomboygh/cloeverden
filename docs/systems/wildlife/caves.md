@@ -37,7 +37,7 @@ In a world of the usual kind halls lie under about a fifth of the land.
 - *The lurker* (`_strong_enough`, `_fire_near`): a match for anyone with nothing lit, keeps `LIGHT_KEEPS` from a light.
 
 **The web** is a thing of the spider's (`animals:spider_web`, a `lair` with `web`: the share of the pace left in it,
-`character_hazards.gd` `web_pace`). «Clear the web away»: a knife in hand cuts it into `web_gives`, a burning light burns it, with
+`character_hazards.gd` `web_pace`). «Clear the web away»: a knife in hand cuts it into `web.gives`, a burning light burns it, with
 neither it stays (`placed_build.gd` `_clear_web`). Two threads of silk are spun into one of linen's.
 
 **On the screen.** `creatures.gd` shows the frames of the cry over the `peek`; a bat flies by its walk frames; `voices.gd` lets nobody

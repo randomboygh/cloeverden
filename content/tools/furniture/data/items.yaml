@@ -92,10 +92,11 @@
   prop: rug
   furniture: true
   hangs_as: rug_hung
-  canvas_width: 16
-  canvas_height: 16
-  canvas_fringe: "#dcd0b0"
-  canvas_picture: "plants:dye_red,plants:dye_blue;.................22222222222222..55555555555555..22.22222.22222..2.22222.22222....22222.22222.2..22222.22222.22..2222.22222.222..222.22222.2222..22.22222.22222..2.22222.22222....22222.22222.2..22222.22222.22..55555555555555..22222222222222................."
+  canvas:
+    width: 16
+    height: 16
+    fringe: "#dcd0b0"
+    picture: "plants:dye_red,plants:dye_blue;.................22222222222222..55555555555555..22.22222.22222..2.22222.22222....22222.22222.2..22222.22222.22..2222.22222.222..222.22222.2222..22.22222.22222..2.22222.22222....22222.22222.2..22222.22222.22..55555555555555..22222222222222................."
 # The rug is a woven rug of the "Woven rugs" bundle's kind (backlog 2г item 25, user's pick 5Б): painted at a tap
 # (Picture), it comes with its old red pattern; an old one (dyed in a vat or not) gets that pattern in its dye
 # (Picture.clean). Hung on a wall it is its `hangs_as`.
@@ -110,10 +111,7 @@
   furniture: true
   wall: true
   lies_as: rug
-  canvas_width: 16
-  canvas_height: 16
-  canvas_at: 4
-  canvas_fringe: "#dcd0b0"
+  canvas: {width: 16, height: 16, at: 4, fringe: "#dcd0b0"}
 # A floor cushion of cloth stuffed with feathers (backlog 2х item 10: what the hens shed is for this too), dyed in a vat.
 - id: pillow
   title: "[tools.items.pillow]"
@@ -270,10 +268,8 @@
   model: brick_stove
   prop: brick_stove
   weathers: [iron]
-  fire: true
+  fire: {here: true, most: 3600, start: 0}
   scares: 3.0
-  fuel_max: 3600
-  fuel_start: 0
 # A wreath of fir twigs with red berries and a bow (2026-11-23): held in the hand, a tap on a door hangs it on the
 # door (wreath, Placed.hang_wreath); it swings with the door and comes back with the door taken up.
 - id: door_wreath

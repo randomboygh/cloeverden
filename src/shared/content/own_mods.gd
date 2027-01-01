@@ -105,10 +105,10 @@ static func patch(mod: String, kind: String, id: String, fields: Dictionary) -> 
 	var rec := {"id": id, "patch": true}
 	var at := _find(records(mod, kind), id)
 	if at >= 0:
-		rec = records(mod, kind)[at]
+		rec = Content.grouped(records(mod, kind)[at], kind)
 	for key: String in fields:
 		if key != "id" and key != "patch":
-			rec[key] = fields[key]
+			Content.put_value(rec, key, fields[key])
 	return put(mod, kind, rec)
 
 
