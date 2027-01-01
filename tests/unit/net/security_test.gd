@@ -670,6 +670,7 @@ func _test_requests() -> void:
 	_test_requests_carry()
 	_test_requests_zip()
 	_test_requests_home_chores()
+	_test_requests_errands()
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_cards()
@@ -1871,6 +1872,33 @@ func _test_requests_home_chores() -> void:
 	s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
 	var told: Variant = p[1]._rule(Protocol.HOME_CHORES, [])
 	_check(told is Array and told.size() == 1 and told[0].id == "animals:egg", "the land's own player is: %s" % [told])
+
+
+## The list of what a team needs (Errands): an ask of another shape is refused, one said over and over is spared, and a
+## stranger neither ticks nor takes off a line by its number; nor does a line's number tell what another's chests hold.
+func _test_requests_errands() -> void:
+	for bad: Array in [[Protocol.ERRAND_ASK, []], [Protocol.ERRAND_ASK, ["x"]], [Protocol.ERRAND_SAY, [4]], [Protocol.ERRAND_TICK, [1]],
+			[Protocol.ERRAND_TICK, ["1", true]], [Protocol.ERRAND_DROP, [1.0]], [Protocol.ERRAND_DROP, []]]:
+		_check(req._rule(bad[0], bad[1]) == null, "no ask of needs is %s" % [bad])
+	for kind: String in [Protocol.ERRAND_ASK, Protocol.ERRAND_SAY, Protocol.ERRAND_TICK, Protocol.ERRAND_DROP]:
+		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared" % kind)
+	var p := _by_a_border()
+	var s: Session = p[0]
+	# (One with no number in the world has no list.)
+	p[2].id = 5
+	var chest := ""
+	for id: String in Items.IDS:
+		if chest == "" and Items.is_chest(id):
+			chest = id
+	var e: Dictionary = s.placed.put(chest, Vector3i(20, 2, 20), {"by": p[3]})
+	e.items.add("materials:planks", 30)
+	_check(p[1]._rule(Protocol.ERRAND_ASK, [[["materials:planks", 9999]]]) == true and s.errands.view(p[2].id)[0][4] == 0,
+		"what a stranger's chest holds is not told: %s" % [s.errands.view(p[2].id)])
+	_check(p[1]._rule(Protocol.ERRAND_SAY, ["a\nb" + "x".repeat(500)]) == true and not s.errands.view(p[2].id)[1][2].contains("\n")
+		and s.errands.view(p[2].id)[1][2].length() <= s.errands.WORDS, "an errand's words are cleaned and cut")
+	s.errands.lists[-p[3]] = [{"id": 900, "item": "", "text": "theirs", "asks": [[p[3], "", 0]], "have": 0, "done": false}]
+	_check(p[1]._rule(Protocol.ERRAND_TICK, [900, true]) == false and p[1]._rule(Protocol.ERRAND_DROP, [900]) == false
+		and s.errands.lists[-p[3]].size() == 1, "another's line is neither ticked nor taken off")
 
 
 ## A thanks for another's thing (Thanks): said once, in the hand's reach, for no thing of one's own, nobody's or none; only

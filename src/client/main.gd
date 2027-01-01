@@ -127,6 +127,7 @@ func _make_input_and_settings() -> void:
 	zip = ZipRide.new(self)
 	thanks = Thanks.new(self)
 	home_chores = HomeChores.new(self)
+	errands = Errands.new(self)
 	place_names = PlaceNames.new(self)
 	board_play = BoardPlay.new(self)
 	horseback = Horseback.new(self)

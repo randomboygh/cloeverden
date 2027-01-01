@@ -1,7 +1,7 @@
 # Chores at home
 
-Part of [Teams and territory](../territory.md). The page «Chores at home» of the bag window: what waits for the player at
-home, in one list (backlog 2аг item 22; the user's picks 2026-12-30: 1А 2А 3А 4А 5А).
+Part of [Teams and territory](../territory.md). The tab «Chores» of the bag window: what waits for the player at
+home, in one list, under [what the team needs](errands.md) (backlog 2аг item 22; the user's picks 2026-12-30: 1А 2А 3А 4А 5А).
 
 - **The list** (`HomeChores.list`, `src/shared/game/people/home_chores.gd`) is worked out by the server from the world as it is
   when the player asks; nothing of it is kept or saved. A client knows only what is near it, so it cannot make the list itself.
@@ -19,7 +19,7 @@ home, in one list (backlog 2аг item 22; the user's picks 2026-12-30: 1А 2А 3
 - **The protocol.** `home_chores` [] asks for the lines (`SPARING`; it looks over a whole land), `starving` [how many].
 - **The client.** `src/client/game/home_chores.gd` (`game.home_chores`) checks each line, keeps them and the one led to.
   `src/client/ui/people/home_page.gd` (`HomePage`) is the tab, always there; it asks when it opens and every `ASK_EVERY` 5 s while it
-  shows. On a wide screen what can be taken stands beside the rest. A red dot on the bag's button and on the tab says only that
+  shows. On a wide screen what can be taken stands beside the rest, or all of it beside the needs while there are any. A red dot on the bag's button and on the tab says only that
   an animal dies soon, till it was seen on the page.
 - **The mark.** A tap on a line closes the window and puts one mark on the screen (`src/client/ui/map/chore_way.gd`, `ChoreWay`;
   [../ui/hud.md](../ui/hud.md)), whose card walks there or puts it away. It follows an animal the game knows, and is
