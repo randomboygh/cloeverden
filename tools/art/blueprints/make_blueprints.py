@@ -781,7 +781,7 @@ B.append(from_demo('church', 'yard', 8, 'church', 3)); B[-1].title = 'Церко
 B.append(from_demo('hall', 'yard', 9, 'hall', 0)); B[-1].title = 'Пиршественный зал'
 
 out = ["# The ready blueprints (decision 231), written by tools/art/blueprints/make_blueprints.py: do not edit by hand.",
-       "# Fields: content_schema.gd «blueprints». Layers bottom up, rows north to south, letters west to east; ' ' leaves",
+       "# Fields: blueprints_schema.gd. Layers bottom up, rows north to south, letters west to east; ' ' leaves",
        "# the cell as it is, '.' must be empty; a legend entry is \"<part or id> [ramp|upper|stairs|hip|notch n|e|s|w] [down]\"."]
 for b in B: b.emit(out)
 open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..',

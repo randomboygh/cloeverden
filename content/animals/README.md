@@ -137,7 +137,7 @@ content/animals/
   with one base. Dependencies are generally read from references: a hard reference (a recipe, an item of a material)
   to a bundle that is not in the set switches the bundle off with a reason; a soft one (`likes`, `seed`, `fruit`) is simply
   dropped — a sparrow without "Plants" lives, but looks for nothing. The field schema (`SCHEMAS` in
-  `src/shared/content/content_schema.gd`) says which references are soft (`soft`).
+  `src/shared/content/schema/`) says which references are soft (`soft`).
 - The pictures are pixel PNGs with a transparent background, frames of one size: a row for each side
   (`views`: 1 — side only, 3 — side, front and back; from the side the beast looks right, the game mirrors it to the left
   by itself, and picks the side by where the beast goes on the screen), in a row `frames` frames:

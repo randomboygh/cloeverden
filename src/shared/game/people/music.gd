@@ -1,6 +1,6 @@
 extends RefCounted
 ## Music (decision 210, queue 2в item 2): a player with an instrument in the hand (an item
-## with `instrument`, content_schema.gd) plays its keys live (`note`) or one of their
+## with `instrument`, items_schema.gd) plays its keys live (`note`) or one of their
 ## melodies (`play`, Melody), and everyone within HEARD cells hears it (PlayerLink tells
 ## them: Protocol.MUSIC, MUSIC_NOTE, MUSIC_STOP). Someone near with an instrument joins
 ## (`join`): they play the same melody from where it is now, on their instrument's own

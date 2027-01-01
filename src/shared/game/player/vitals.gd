@@ -107,7 +107,7 @@ const CALM_MAX := 600.0
 ## The longest the scent that hides one from beasts (an item with `masks`) lasts, seconds.
 const MASKED_MOST := 4800.0
 ## The most a tea's warmth (degrees), its strength (a share) and their time (seconds) can be,
-## as the item fields `warms`, `vigor` and their `_time` allow (content_schema.gd).
+## as the item fields `warms`, `vigor` and their `_time` allow (items_schema.gd).
 const TEA_MOST := 30.0
 const VIGOR_MOST := 0.9
 const TEA_TIME_MOST := 1800.0

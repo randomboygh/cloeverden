@@ -2,7 +2,7 @@ extends RefCounted
 ## The players' music as this player hears it (decision 210, Music on the server): the
 ## melodies played within Music.HEARD (Protocol.MUSIC, MUSIC_STOP, the player's own too),
 ## the live notes (MUSIC_NOTE) and a melody listened to in the editor (`listen`, heard only
-## here). Each note is its instrument's sample (an item's `note_*`, content_schema.gd) at
+## here). Each note is its instrument's sample (an item's `note_*`, items_schema.gd) at
 ## the note's pitch, from where the player stands, quieter with the distance; a pipe's
 ## note is cut at its end (CUT of its length, faded over FADE), the others ring out.
 ## The player's own melodies (Protocol.MELODIES) are kept here for the music window.
