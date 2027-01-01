@@ -343,6 +343,7 @@ def tuft(root, d, sc, deep, cen, rx, ry):
     """A frond lit by its cushion's ball (export_p3d.vertices' pine)."""
     e = unit(np.cross(d, UP)); o = [int(np.clip(round(float(x)), -128, 127)) for x in np.linalg.solve(np.stack([d, e, UP], 1), cen - root)]
     return [*root, *d, sc, deep, int(round(2 * rx)), int(round(2 * ry)), *o]
+PINE = [1.0, 1.0]
 def pine(s, v):
     """A tall bare trunk, crooked boughs from its upper half, each ending in a few flat cushions of needle brushes."""
     H, W, rf = MEASURES['pine'][s]; rng = random.Random(733 + 19 * v + int(s * 100)); t = Tree(); r = rf / 1.34
@@ -350,7 +351,7 @@ def pine(s, v):
     tr = Limb([0, -2, 0], UP + az(a0, 0) * .03, H * .93, r, r * .22, rng, lift=.03, wander=.008, taper=.9, kind='trunk', wave=22)
     flare(tr, .30, 5 * s + 1); t.limbs.append(tr); t.limbs += roots(6 if big else 4, r * 1.15, r * 1.6 + 2, rng)
     pads = []
-    n = 17 if big else (13 if s > .5 else 9); b0 = .52 if s > .5 else .34
+    n = 17 if big else (13 if s > .5 else 9); n = max(3, int(n * PINE[0])); b0 = .52 if s > .5 else .34
     for i in range(n + 1):
         f = i / n; q = b0 + (1 - b0) * f ** .85; h = f
         L = W * (.55 + 1.5 * h * (1 - h)) * (1 - .55 * h ** 2.5) * rng.uniform(.6, .95) if i < n else 5
@@ -363,7 +364,7 @@ def pine(s, v):
             pads.append((x.at(1), x, .85))      # its twig hidden in its needles
     for p, b, w in pads:
         # a flat cushion: a ring of sprays round its rim, looking out and up, and one on its top
-        k = w * (1 if big else .8); m = 6 if w > .9 else 5; a1 = rng.uniform(0, 6.28); R = 12.5 * k
+        k = w * (1 if big else .8) * PINE[1]; m = (6 if w > .9 else 5) if PINE[1] > .9 else 4; a1 = rng.uniform(0, 6.28); R = 12.5 * k
         for j in range(m):
             a = a1 + math.tau * (j + rng.uniform(-.15, .15)) / m
             cards.append([*(p + az(a, 0) * R + UP * rng.uniform(-2.5, .5)), *az(a, rng.uniform(.45, .65)), rng.randrange(8), .06])
