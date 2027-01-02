@@ -198,6 +198,7 @@ func _take_claim(claim: Vector3, jumped_told: bool) -> void:
 	var leap: bool = claim.y > _sim.y + BodyScript.STEP_UP * CELL and body.on_ground and not on_ladder
 	# Under the water when told there: down as far as told, up again by itself.
 	body.dives = body.depth_at(claim) > BodyScript.SWIM_DEPTH + 0.05 and claim.y <= _sim.y + 0.05 * CELL
+	body.sinks = clampf((_sim.y - claim.y) / CELL / (BodyScript.DIVE_SPEED * dt), 0.0, 1.0) if dt > 0.0 else 0.0
 	var got: Vector3 = body.step(_sim, dt, jump) if dt > 0.0 else _sim
 	# The jumps counted and paid for (Character.update) are the client's, and those its
 	# body made without saying so (2026-11-27 audit NET-18).

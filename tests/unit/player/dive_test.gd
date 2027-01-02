@@ -24,6 +24,8 @@ class Diver extends Who:
 
 func run() -> void:
 	_test_down_and_up()
+	_test_hanging()
+	_test_buttons()
 	_test_over_a_step()
 	_test_no_dive()
 	_test_breath()
@@ -82,6 +84,81 @@ func _test_down_and_up() -> void:
 	_check(b.swimming and not b.under() and p.y > TOP - 0.5, "it comes up again (%s)" % p)
 
 
+## Going down no more (`sinks` 0) it hangs at that depth, and goes up over a wall it swims against there too.
+func _test_hanging() -> void:
+	var b := _body(_pool())
+	var p := _go(b, MID, 1.0)
+	b.dives = true
+	p = _go(b, p, 1.0)
+	b.sinks = 0.0
+	var q := _go(b, p, 2.0)
+	_check(b.under() and b.dives and is_equal_approx(p.y, q.y), "let go, it hangs where it is (%s, %s)" % [p, q])
+	b.move_input = Vector2(-1.0, 0.0)
+	q = _go(b, q, 8.0)
+	b.move_input = Vector2.ZERO
+	q = _go(b, q, 1.0)
+	_check(not b.dives and not b.under(), "come up along a bank, it dives no more (%s)" % q)
+
+
+## The swimmer's buttons as Controls.dive takes them, without the keys of the machine.
+func _test_buttons() -> void:
+	var c := _Buttons.new(_Swim.new())
+	var b := _body(_pool())
+	c.game.player.body = b
+	var me: Dictionary = {"at": _go(b, MID, 1.0)}
+	var hold := func(secs: float) -> void:
+		for i in roundi(secs / FRAME):
+			c.game.player.position = me.at * CELL
+			var leaps: bool = c.dive(c.jump_held, true)
+			me.at = b.step(me.at * CELL, FRAME, leaps) / CELL
+			me.leapt = me.get("leapt", false) or b.jumped
+	var top: float = me.at.y
+	c.jump_held = true
+	hold.call(0.5)
+	_check(is_equal_approx(me.at.y, top) and not b.dives, "at the surface the jump does nothing")
+	c.jump_held = false
+	c.down_held = true
+	hold.call(1.0)
+	c.down_held = false
+	var low: float = me.at.y
+	hold.call(1.0)
+	_check(low < top - 1.5 and is_equal_approx(me.at.y, low), "held, down; let go, it hangs there (%s, %s)" % [low, me.at.y])
+	c.jump_held = true
+	hold.call(0.2)
+	c.jump_held = false
+	var mid: float = me.at.y
+	hold.call(1.0)
+	_check(mid > low + 0.4 and b.under() and is_equal_approx(me.at.y, mid), "up a little, and it hangs again (%s, %s)" % [mid, me.at.y])
+	b.air_jumps = true
+	c.jump_held = true
+	hold.call(2.0)
+	_check(is_equal_approx(me.at.y, top) and not me.leapt, "the press that brought it up does not leap (%s)" % me.at.y)
+	c.jump_held = false
+	hold.call(0.1)
+	for i in 3:
+		c.jump_held = true
+		hold.call(0.1)
+		c.jump_held = false
+		hold.call(0.05)
+	_check(me.leapt and me.at.y > top + 1.5, "with jumps in the air it leaps out of the water, press after press (%s)" % me.at.y)
+
+
+class _Swim:
+	var player := {"body": null, "position": Vector3.ZERO}
+	var character := {"riding": "", "steed": 0}
+
+
+class _Buttons extends "res://src/client/input/controls_acts.gd":
+	func _init(g) -> void:
+		game = g
+
+	func swims() -> bool:
+		return game.player.body.swimming
+
+	func _typing() -> bool:
+		return true
+
+
 func _test_over_a_step() -> void:
 	var b := _body(_pool())
 	var p := _go(b, MID, 1.0)
@@ -137,14 +214,19 @@ func _test_server() -> void:
 	p.at = at
 	mine.dives = true
 	mine.move_input = Vector2(0.0, 0.5)
-	for i in 300:
-		if i == 170:
+	var hung := 0.0
+	for i in 400:
+		mine.sinks = 0.0 if i > 60 and i < 120 else 1.0
+		if i == 270:
 			mine.dives = false
 		at = mine.step(at, FRAME, false)
 		p._claim_at = Time.get_ticks_msec() / 1000.0 - FRAME
 		p.take_input([at, Vector3i((at / CELL).floor()), Vector2i(0, 1), ["", ""], 0, 0, true, mine.swimming, false, false,
 			Vector3.INF, Vector2(1.0, 0.0), Vector2(8.0, 5.0), false, "", 0.0, 0, Vector3.INF, 0.5])
-		if i == 160:
+		if i == 119:
+			hung = p.at.distance_to(at)
+			_check(at.y / CELL > DEEP + 2.0 and hung < 0.1 and absf(p._sim.y - at.y) < 0.1, "the server's body hangs where the client's does (%s, %s)" % [p._sim / CELL, at / CELL])
+		if i == 260:
 			_check(p.body.under() and p.at.distance_to(at) < 0.3, "the server's body is down where the client's is (%s, %s)" % [p.at, at])
 	_check(p.refused_moves == 0 and not p.body.under(), "every claim of a dive is taken, and it is up again after (%d, %s, %s)" % [p.refused_moves, p.at / CELL, p._sim / CELL])
 

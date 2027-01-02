@@ -268,9 +268,11 @@ var velocity_y := 0.0
 var on_ground := false
 var swimming := false
 ## Whether the body wants to be under the water (docs/systems/character/body.md «Diving»): set by its owner, the client by
-## the jump button (Player.dive), the server from where the client says the body is (Player._take_claim). Let go by the
+## the swimmer's buttons (Controls.dive), the server from where the client says the body is (Player._take_claim). Let go by the
 ## body itself where the water got too shallow.
 var dives := false
+## How fast a diver goes down, a share of DIVE_SPEED: 1 to the bed, 0 hanging where it is; set by its owner too.
+var sinks := 1.0
 ## How murky the water the body is in is (WorldData.murk): 0 clear or out of water,
 ## 1 a swamp's, 2 a bog's, which is waded slower (see MIRE).
 var murk := 0

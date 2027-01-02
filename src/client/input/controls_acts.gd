@@ -21,6 +21,12 @@ var jump_held := false:
 ## The jump button was pressed since the last frame, be it let go already (dive: on a slow phone a short tap is over within
 ## a frame).
 var _jump_tapped := false
+## The same for the button over it, which takes a swimmer down.
+var down_held := false:
+	set(on):
+		_down_tapped = _down_tapped or on and not down_held
+		down_held = on
+var _down_tapped := false
 ## Whether the action button, held, has done something since it was pressed: held on so
 ## it does not take a beast's body (front_body), which wants a press of its own.
 var held_on := false
@@ -234,34 +240,80 @@ func jump() -> bool:
 	return _own_jump() or tap_walk.jump()
 
 
-## The jump button of a swimmer: a press of it dives, the next one comes up (the user's pick 2026-12-27), and it does not
-## jump there. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing`
-## false) nothing changes: the breath still goes. A horse under its rider does not dive.
+## A swimmer's two buttons (the user's picks 2027-01-02): held, the one over the jump takes the body down and the jump takes
+## it up; let go, it hangs where it is. At the surface the jump does nothing, but with the playtest's jumps in the air it
+## leaps out of the water. Of the keys «dive» goes down; the jump's goes up, and from the surface down, where it has no leap
+## to make. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing` false)
+## the body hangs and the breath still goes.
 func dive(jump: bool, playing: bool) -> bool:
-	var pressed := _own_jump() and playing
-	var fresh := (pressed or _jump_tapped and playing) and not _dive_was
+	var key := Keys.held("jump") and not _typing()
+	var up := (_own_jump() or _jump_tapped) and playing
+	var down := (_down_tapped or _own_dive()) and playing
 	_jump_tapped = false
-	_dive_was = pressed
+	_down_tapped = false
 	var body = game.player.body
-	if not body.swimming or game.character.riding != "" or game.character.steed != 0:
+	if not swims():
+		_pulls = 0
+		_up_was = up
+		_down_was = down
 		return jump
-	if fresh:
-		if body.dives:
+	var was := _pulls
+	if up and not _up_was:
+		# (One who still floats up is under the water too.)
+		var below: bool = body.dives or body.under()
+		_pulls = UP if below else (DOWN if key and not body.air_jumps else 0)
+		_leaps = not below and _pulls == 0
+	elif down and not _down_was:
+		_pulls = DOWN
+	elif was == UP and not up or was == DOWN and not down and not up:
+		_pulls = 0
+	_up_was = up
+	_down_was = down
+	match _pulls:
+		DOWN:
+			if not body.dives and (was != DOWN or body.can_dive(game.player.position)):
+				_go_under()
+			body.sinks = 1.0
+		UP:
 			body.dives = false
-		elif body.can_dive(game.player.position):
-			body.dives = true
-		elif body.floats_up > 0.0:
-			game.character.nag("dive", "[the_vest_keeps_you_up]")
-		else:
-			game.character.nag("dive", "[too_shallow_to_dive]")
-	return false
+		_:
+			body.sinks = 0.0
+			if was == UP or was == DOWN:
+				# Let go of right under the surface, it floats up again.
+				body.dives = body.under()
+	return up and _leaps and body.air_jumps
 
-var _dive_was := false
+enum {UP = 1, DOWN = 2}
+## Which way the buttons take the swimmer now: UP, DOWN or 0; whether the press of the jump held now began at the surface.
+var _pulls := 0
+var _leaps := false
+var _up_was := false
+var _down_was := false
+
+
+## Whether the body swims by itself, so that it may dive: a horse under its rider does not.
+func swims() -> bool:
+	return game.player.swimming() and game.character.riding == "" and game.character.steed == 0
+
+
+func _go_under() -> void:
+	var body = game.player.body
+	if body.can_dive(game.player.position):
+		body.dives = true
+	elif body.floats_up > 0.0:
+		game.character.nag("dive", "[the_vest_keeps_you_up]")
+	else:
+		game.character.nag("dive", "[too_shallow_to_dive]")
 
 
 ## Whether the player's own jump key or button is held (not the walk to a tap's).
 func _own_jump() -> bool:
 	return (Keys.held("jump") and not _typing()) or jump_held
+
+
+## The same of the button and the key that take a swimmer down.
+func _own_dive() -> bool:
+	return (Keys.held("dive") and not _typing()) or down_held
 
 
 ## The hands struck bits of `stuff` off at `at` (world units; last_works).

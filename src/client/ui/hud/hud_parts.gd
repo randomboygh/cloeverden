@@ -296,8 +296,8 @@ var action_button: Button
 ## The lock on it: its work goes on by itself (WorkLock).
 var lock_mark: LockMark
 var _jump: Button
-## Whether the jump button dives now (a swimmer's).
-var _jump_dives := false
+## Takes a swimmer down (Controls.dive), in the dash's place over the jump: nobody dashes in the water.
+var dive_button: Button
 ## Holds the shield up (Shield), over the action button, with an enemy near only.
 var shield_button: Button
 ## Whether a shield is in a hand, so that the button's place is kept.

@@ -589,6 +589,13 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
+	dive_button = TouchButton.new()
+	dive_button.icon = UiStyle.icon("down")
+	dive_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_octagon_look(dive_button, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
+	dive_button.visible = false
+	dive_button.held.connect(func(on: bool) -> void: game.controls.down_held = on)
+	add_child(dive_button)
 	shield_button = TouchButton.new()
 	shield_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shield_button.expand_icon = true
@@ -607,7 +614,7 @@ func _build_touch() -> void:
 			var dash = game.controls.dash
 			dash.press())
 	add_child(dash_button)
-	for b: Button in [_jump, shield_button, dash_button]:
+	for b: Button in [_jump, dive_button, shield_button, dash_button]:
 		for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
 			var box: StyleBox = b.get_theme_stylebox(state)
 			# (A picture of 24 pixels fits a button a cell low, HudLayout._place_buttons.)
@@ -993,11 +1000,21 @@ func _show_shield() -> void:
 	shield_button.visible = on
 
 
+## The button that takes a swimmer down comes in the water and goes out of it.
+func _show_dive() -> void:
+	var on: bool = touch and game.controls != null and game.player != null and game.controls.swims()
+	if on == dive_button.visible:
+		return
+	if not on:
+		dive_button.let_go()
+	dive_button.visible = on
+
+
 ## The dash's button comes and goes so too, where the setting asks for it (Dash.offered).
 func _show_dash() -> void:
 	var dash = game.controls.dash if game.controls != null else null
 	# (In a duel its place in the block of buttons is always filled, whatever the setting.)
-	var on: bool = touch and dash != null and (dash.offered() or dueling) and not game.build.on and not game.farm.on
+	var on: bool = touch and dash != null and (dash.offered() or dueling) and not dive_button.visible and not game.build.on and not game.farm.on
 	if on != dash_button.visible:
 		dash_button.visible = on
 
@@ -1022,12 +1039,8 @@ func update_state(all := false) -> void:
 	if action_button.latched != _action_latched():
 		_update_hands()
 	sleep.update(get_process_delta_time())
-	# The jump button of a swimmer dives and comes up (Controls.dive).
-	var dives: bool = game.player != null and game.player.swimming() and not game.player.diving()
-	if _jump_dives != dives:
-		_jump_dives = dives
-		_jump.icon = UiStyle.icon("down" if dives else "up")
 	_show_shield()
+	_show_dive()
 	_show_dash()
 	# The map turns with the camera smoothly, every frame.
 	minimap.set_view_up(PixelView.up)
