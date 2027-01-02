@@ -1,0 +1,13 @@
+{
+  "about": "The themed video «Together» of 2027-01-01 (PRs #1992-#2082): a picture on a wall, dances in time with the music, chess and sky lanterns over a lake; the dance steps fall on the melody's beat",
+  "week": ["2026-12-28", "2027-01-01"],
+  "scenes": [
+    {"shot": "together-draw", "seconds": 9.5, "kind": "new", "title": "Draw on the walls", "prs": [2055], "caption_y": 0.07},
+    {"shot": "together-dance", "seconds": 8.5, "kind": "new", "title": "Dance to the music", "prs": [2047], "caption_y": 0.1},
+    {"shot": "together-chess", "seconds": 7.5, "kind": "new", "title": "Play chess", "prs": [2062], "caption_y": 0.042},
+    {"shot": "together-lanterns", "seconds": 12.0, "kind": "new", "title": "Send up sky lanterns", "prs": [2066], "caption_y": 0.12}
+  ],
+  "music": {"score": "tools/promo/weekly/2027-01-01-together.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Better together", "line": "January 2027"},
+  "fps": 24
+}

@@ -13,8 +13,8 @@
   var PREFIX = 'cloeverden_draft:', FORMAT = 1;
   // As much as is tried: more never fits.
   var MOST = 5200000;
-  // The maps' regions, the logs and the caches: left out of a draft that does not fit with them.
-  var EXTRA = /\/(map|maps|logs|journal|[^/]*cache[^/]*)\//;
+  // The maps' regions, the copies kept of the worlds, the logs and the caches: left out of a draft that does not fit with them.
+  var EXTRA = /\/(map|maps|backups|logs|journal|[^/]*cache[^/]*)\//;
   // Characters made of bytes in one call.
   var PIECE = 8192;
   // This page's draft: two pages of the game do not write over each other's.

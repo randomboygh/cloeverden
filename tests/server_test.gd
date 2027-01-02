@@ -1058,6 +1058,24 @@ func _run_owner_tab() -> void:
 	main.link.hosted = server
 	var window = HostScreen.new(main)
 	main.hud.add_child(window)
+	# «Настройки» while it runs: the rules as «Тестирование» has switched them, one setting changed and no other; the name.
+	window.show_tab(1)
+	var rules = server.session.rules
+	var wore: bool = rules.tool_wear
+	var called: String = server.config.title
+	rules.tool_wear = not wore
+	_check(await _until(func() -> bool: return window._set.rules.tool_wear == not wore), "the window shows a rule switched elsewhere")
+	window._put("duels", not rules.duels)
+	window._title.text = " Новое имя "
+	window._title.focus_exited.emit()
+	_check(server.config.title == "Новое имя" and window._title.text == "Новое имя" and rules.tool_wear == not wore
+		and rules.duels == window._set.rules.duels and server.config.password == PASSWORD, "what is changed there goes alone, the name too")
+	window._title.text = ""
+	window._title.focus_exited.emit()
+	_check(server.config.title == "Новое имя" and window._title.text == "Новое имя", "an empty name is none")
+	window._put("duels", not rules.duels)
+	window._put("title", called)
+	rules.tool_wear = wore
 	window.show_tab(2)
 	await _frames(3)
 	# With nobody to give the role to, and with a row for one: a row wider than the page would widen the window, and it
@@ -1950,6 +1968,27 @@ func _hosted() -> void:
 		"settings changed while it runs take effect at once")
 	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all"
 		and cfg.get_value("rules", "death_loss") == "all", "and go into its settings file")
+	# «Тестирование» switched some otherwise: a change of another setting leaves that as it is.
+	node.session.rules.animal_attacks = false
+	node.session.rules.instant_craft = true
+	node.session.clock.time_speed *= 10.0
+	node.apply_settings({"season_days": 6.0, "rules": {"duels": false}})
+	_check(not node.session.rules.animal_attacks and node.session.rules.instant_craft and not node.session.rules.duels
+		and node.config.rules.get("animal_attacks", true) and is_equal_approx(node.session.clock.time_speed, node.config.day_speed() * 10.0),
+		"what the testing page changed stays as another setting changes")
+	node.apply_settings({"day_minutes": 40.0, "rules": {"animal_attacks": true}})
+	_check(node.session.rules.animal_attacks and node.session.rules.instant_craft
+		and is_equal_approx(node.session.clock.time_speed, node.config.day_speed() * 10.0), "till the window changes that very one")
+	node.session.rules.instant_craft = false
+	node.apply_settings({"day_minutes": 80.0})
+	node.session.clock.time_speed = node.config.day_speed()
+	node.apply_settings({"title": "  Дача у реки ", "password": "тайна"})
+	_check(node.config.title == "Дача у реки" and node.config.password == "тайна" and node.server.facts().name == "Дача у реки"
+		and node.server.facts().pw and cfg.load(Config.file) == OK and cfg.get_value("server", "title") == "Дача у реки"
+		and cfg.get_value("server", "password") == "тайна", "the name and the password change while it runs, and are written")
+	node.apply_settings({"title": " "})
+	_check(node.config.title == "Дача у реки", "a server always has a name")
+	node.apply_settings({"title": "Дача", "password": ""})
 	_check(node.config.cheats == "off" and node.command("cheats all").begins_with("cheats: all")
 		and cfg.load(Config.file) == OK and cfg.get_value("server", "cheats") == "all" and cfg.get_value("server", "players") == 16
 		and LocalHost.server_settings().cheats == "all", "who may cheat too, by the command; the window reads it there")

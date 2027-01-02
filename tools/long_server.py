@@ -36,6 +36,8 @@ STAGES = [4, 8, 16]
 # The number of players whose laps are many, for what grows; the others live one each.
 GROWN = 8
 TELL = 10.0
+# A tick this long, ms, is told of with what the server's thread did in it.
+TOLD_MS = 150
 # The longest waits, seconds: for the server to listen, for the players to come in at a stage, for the goodbyes.
 START_MOST = 120
 COME_MOST = 180
@@ -93,6 +95,7 @@ def read_load(told):
         "sent": number(r"sent ([\d.]+) KB/s", besides), "got": number(r"got ([\d.]+) KB/s", besides),
         "chunks": number(r"chunks (\d+)", besides), "animals": number(r"animals (\d+)", besides),
         "things": number(r"things (\d+)", besides), "homes": number(r"homes of beasts (\d+)", besides), "save": number(r"the last (\d+) ms", besides),
+        "held": number(r"held by the game (\d+) MB", besides),
     }
 
 
@@ -100,6 +103,61 @@ def memory_of(pid):
     """The memory process `pid` holds of its own, MB: not the files it has mapped, which come and go with the system."""
     with open(f"/proc/{pid}/status", encoding="utf-8") as f:
         return number(r"RssAnon:\s+(\d+)", f.read()) / 1024
+
+
+class Watch:
+    """Looks at the server's main thread LOOK seconds apart: how much of the machine's time it got, what it waited for, and how
+    late the look itself came. A long tick in which the thread worked all along is the server's; one in which it got nothing,
+    the looks late too, is the machine's, which stood still or gave its time to another (GitHub's do now and then)."""
+    LOOK = 0.1
+    KEEP = 600
+
+    def __init__(self, pid):
+        self.pid = pid
+        self.looks = []
+        self.late = 0.0
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def run(self):
+        was = time.monotonic()
+        while True:
+            time.sleep(self.LOOK)
+            now = time.monotonic()
+            late = max(0.0, now - was - self.LOOK)
+            self.late = max(self.late, late)
+            was = now
+            try:
+                with open(f"/proc/{self.pid}/task/{self.pid}/stat", encoding="utf-8") as f:
+                    stat = f.read().rsplit(")", 1)[1].split()
+                wchan = ""
+                if stat[0] != "R":
+                    with open(f"/proc/{self.pid}/task/{self.pid}/wchan", encoding="utf-8") as f:
+                        wchan = f.read()
+            except OSError:
+                return
+            cpu = (int(stat[11]) + int(stat[12])) / os.sysconf("SC_CLK_TCK")
+            self.looks.append((now, cpu, int(stat[12]), stat[0] + ("" if wchan in ("", "0") else ":" + wchan), late))
+            del self.looks[:-self.KEEP]
+
+    def tick(self, ms):
+        """What the thread did in the tick of `ms` just told of."""
+        now = time.monotonic()
+        seen = [look for look in self.looks if look[0] > now - ms / 1000.0 - 2 * self.LOOK]
+        if len(seen) < 2:
+            return "not looked at: the machine stood still"
+        states = sorted({look[3] for look in seen})
+        return (f"worked {(seen[-1][1] - seen[0][1]) * 1000.0:.0f} ms, {(seen[-1][2] - seen[0][2]) * 10} of them in the kernel; "
+                f"the machine {max(look[4] for look in seen) * 1000.0:.0f} ms late; {' '.join(states)}")
+
+    def row(self):
+        """The machine since the last row: its time taken by others (all its cores' seconds so far), the longest it was late."""
+        late, self.late = self.late, 0.0
+        with open("/proc/stat", encoding="utf-8") as f:
+            stolen = int(f.readline().split()[8]) / os.sysconf("SC_CLK_TCK")
+        with open(f"/proc/{self.pid}/smaps_rollup", encoding="utf-8") as f:
+            maps = f.read()
+        return {"late": round(late * 1000.0), "stolen": stolen, "huge": number(r"AnonHugePages:\s+(\d+)", maps) / 1024,
+                "swapped": number(r"Swap:\s+(\d+)", maps) / 1024, "cpu": self.looks[-1][1] if self.looks else float("nan")}
 
 
 class Run:
@@ -114,6 +172,9 @@ class Run:
         self.told = []
         self.slow = 0
         self.longest = []
+        # Ticks of TOLD_MS and more, with what the server's thread did in them (Watch).
+        self.pauses = []
+        self.watch = None
         self.stage = 0
         self.stage_at = 0.0
         self.bots = {}
@@ -129,7 +190,11 @@ class Run:
             self.told.append(line)
         if "slow tick: " in line:
             self.slow += 1
-            self.longest.append((number(r"slow tick: (\d+) ms", line), self.stage, line.split("slow tick: ")[1]))
+            ms = number(r"slow tick: (\d+) ms", line)
+            what = line.split("slow tick: ")[1]
+            if ms >= TOLD_MS and self.watch is not None:
+                self.pauses.append(f"minute {(time.monotonic() - BEGAN) / 60:.1f}, {what}: {self.watch.tick(ms)}")
+            self.longest.append((ms, self.stage, what))
         more = re.search(r"slow ticks: (\d+) more", line)
         if more:
             self.slow += int(more.group(1))
@@ -165,6 +230,7 @@ class Run:
         server, server_read = self.start("server", [
             "--", "--server", "--port", str(PORT), "--players", str(STAGES[-1]), "--seed", str(SEED), "--no-lan",
             "--config", os.path.abspath(settings), "--day-minutes", str(LAP / 60)], self.take_server, stdin=subprocess.PIPE)
+        self.watch = Watch(server.pid)
         bots = None
         try:
             till = time.monotonic() + START_MOST
@@ -224,7 +290,7 @@ class Run:
             return
         now = time.monotonic()
         row = {"at": round(now - BEGAN, 1), "players": self.stage, "into": round(now - self.stage_at, 1), **read_load(told),
-               "memory": memory_of(server.pid), "slow": self.slow, "bots": self.bots}
+               "memory": memory_of(server.pid), "slow": self.slow, "bots": self.bots, **self.watch.row()}
         self.slow = 0
         row["work"] = sum(row["steps"].get(step, 0.0) for step in STEPS) * 10.0 / max(row["ticks"], 1.0)
         self.rows.append(row)
@@ -260,11 +326,17 @@ class Run:
             out += ["", f"Too short to say what grows: that takes three laps of {GROWN} players."]
         longest = sorted(self.longest, reverse=True)[:8]
         out += ["", "The longest ticks: " + ("; ".join(f"{what} with {players} players" for _, players, what in longest) or "none over 50 ms") + "."]
+        if self.pauses:
+            out += ["", f"What the server's thread did in the ticks over {TOLD_MS} ms:", "", *[f"- {pause}" for pause in self.pauses[:30]]]
         head = ["minute", "players", "load, %", "ticks", "work, ms", "world, ms", "long ticks", "sent, KB/s", "memory, MB", "chunks", "animals", "things", "homes"]
         every = [[f"{r['at'] / 60:.1f}", r["players"], f"{r['load']:.0f}", f"{r['ticks']:.0f}", f"{r['work']:.1f}",
                   f"{r['steps'].get('world', 0.0) * 10.0 / max(r['ticks'], 1.0):.1f}", r["slow"], f"{r['sent']:.0f}", f"{r['memory']:.0f}",
                   f"{r['chunks']:.0f}", f"{r['animals']:.0f}", f"{r['things']:.0f}", f"{r['homes']:.0f}"] for r in self.rows[::3]]
         out += ["", "<details><summary>Every half a minute</summary>", "", row_of(head), row_of(["--:"] * len(head)), *map(row_of, every), "", "</details>", ""]
+        head = ["minute", "memory, MB", "held by the game, MB", "in huge pages, MB", "swapped, MB", "the thread worked, s", "stolen from the machine, s", "the machine late, ms"]
+        every = [[f"{r['at'] / 60:.1f}", f"{r['memory']:.0f}", f"{r['held']:.0f}", f"{r['huge']:.0f}", f"{r['swapped']:.0f}", f"{r['cpu']:.1f}",
+                  f"{r['stolen']:.1f}", r["late"]] for r in self.rows]
+        out += ["<details><summary>The machine, every ten seconds</summary>", "", row_of(head), row_of(["--:"] * len(head)), *map(row_of, every), "", "</details>", ""]
         title = "something is wrong" if self.wrong else "it keeps up and nothing grows"
         return "\n".join([f"## The server with {', '.join(map(str, STAGES))} players: {title}", "", *[f"- **{w}**" for w in self.wrong], "", *out, ""])
 

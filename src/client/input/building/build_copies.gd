@@ -36,3 +36,16 @@ static func write(copies: Array, path := PATH) -> void:
 		Journal.warn("build", "the copies of buildings could not be written: %s" % path)
 		return
 	f.store_string(JSON.stringify(plain))
+
+
+## The copies of the file at `file` and after them those of another such file, `bytes`, that are not here (a device's saves
+## taken in, SavesFile), at most MOST, together as a file.
+static func joined(file: String, bytes: PackedByteArray) -> PackedByteArray:
+	var all: Array = []
+	for text: String in [FileAccess.get_file_as_string(file) if FileAccess.file_exists(file) else "", bytes.get_string_from_utf8()]:
+		var json := JSON.new()
+		if json.parse(text) == OK and json.data is Array:
+			for copy: Variant in json.data:
+				if copy is Dictionary and not all.has(copy):
+					all.append(copy)
+	return JSON.stringify(all.slice(0, MOST)).to_utf8_buffer()

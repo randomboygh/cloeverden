@@ -954,7 +954,23 @@ func cheat_players() -> Array:
 func apply_host_settings(values: Dictionary) -> void:
 	var node := made_here()
 	if node != null and node.has_method("apply_settings"):
+		if values.has("password") and mine() != null:
+			# The host comes in again by the new one.
+			join_password = str(values.password)
+			if not join.is_empty():
+				join.password = join_password
 		node.apply_settings(values)
+
+
+## The rules (Rules.to_dict) the server made here plays by now: those of its settings but for what «Тестирование» has
+## switched meanwhile. {} while they are not known.
+func host_rules() -> Dictionary:
+	var node := made_here()
+	if node == null:
+		return {}
+	if node == apart():
+		return node.told.get("rules", {})
+	return node.session.rules.to_dict() if node.session != null else {}
 
 
 ## The server made here reads the mods again with this game (Server.mods_reread).

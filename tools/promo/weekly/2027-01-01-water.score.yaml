@@ -1,0 +1,73 @@
+# The music of the video «Water» (2027-01-01-water.json), written out note by note and played with the game's own
+# notes by tools/music_preview.gd --score. A section a scene, 8 steps a second, the end card over the last section. D major.
+#  1 the net: a lilting tune; a run flies up as the net is thrown, a splash as it falls, three pulls, a sparkle
+#  2 the dive: two calm bars, a run down into the water, a held choir with bubbles; the chest opens on a bright chord
+#  3 the hot spring: cold lone bells, then warm broad strums as the bather goes in
+#  4 the aquarium: a small kalimba waltz at home, a skip upward for each fish let in
+#  5 the open sea: the first tune rows along, falls silent; low drums and a held tone from below, bubbles, no answer
+step: 0.125
+key: 2
+lead: 0.0
+tail: 3.0
+echo: [0.375, 0.24]
+sections: [48, 56, 48, 52, 76]
+tracks:
+  - sound: note_flute
+    loud: 0.52
+    cut: true
+    notes:
+      - "4:4 5:2 -:10 7:4 6:2 4:4 5:4 6:2 7:6 9:10"
+      - "8:6 7:4 -:22 4?:2 5?:2 7:4 9:4 11:6 9:6"
+      - "-:16 4:6 5:2 7:8 6:4 5:4 4:8"
+      - "-:20 9:3 7:3 8:6 -:4 11:3 9:3 7:10"
+      - "4:4 5:2 7:6 6:4 4:6 -:54"
+  - sound: note_kalimba
+    loud: 0.46
+    notes:
+      - "0:2 4:2 2:2 5!:1 7!:1 9!:1 11!:1 12!:1 14!:3 0:2 4:2 7:2 4:2 1:2 5:2 8:2 5:2 2:2 6:2 9:2 6:2 4:2 7:2 11:2 7:2 -:2"
+      - "0?:4 4?:4 2?:4 14!:1 12:1 11:1 9:1 7:1 5:1 4:1 2:1 0:2 -:3 7?:1 9?:1 12?:3 -:3 8?:1 11?:1 13?:2 0:2 4:2 7:2 9:2 2:2 4:2 7:2 11:2 4:2 7:1"
+      - "-:48"
+      - "0:2 4:2 7:2 4:2 2:2 5:2 9:2 5:2 7:1 9:1 11:1 14!:3 1:2 5:2 8:2 5:2 2:2 6:2 9:2 8:1 11:1 12:1 16!:3 0:2 4:2 7:2 4:2 7:2"
+      - "0:2 4:2 7:2 4:2 1:2 5:2 8:2 5:2 0?:2 4?:2 -:56"
+  - sound: note_bell
+    loud: 0.38
+    notes:
+      - "-:14 7?:4 -:20 14:1 16:1 18:1 21:7"
+      - "-:33 11:2 14:2 18:5 -:8 16:1 18:1 21:4"
+      - "14:5 11?:5 16:6 -:24 14?:8"
+      - "-:16 14:2 18?:3 -:16 16:2 21?:3 -:10"
+      - "-:27 14?:5 11?:5 16?:4 9?:9 -:12 12??:6 -:8"
+  - sound: gusli_note
+    loud: 0.36
+    notes:
+      - "0+2+4:6 -:8 0+4:6 1+3+5:8 2+4+6:8 0+2+4+7:12"
+      - "3+5+7:12 -:21 0+2+4+7:8 3+5+7:8 0+2+4+7:7"
+      - "-:16 0+2+4+7:8 3+5+7+9:8 2+4+6+9:8 0+2+4+7:8"
+      - "0+4:4 2+4:4 3+5:4 5+9:4 1+5:4 4+8:4 3+7:4 5+8:4 1+5:4 4+8:4 0+4:4 2+4:4 0+4+7:4"
+      - "0+2+4:8 3+5+7:12 -:56"
+  - sound: note_pluck
+    loud: 0.42
+    notes:
+      - "-7:8 -3:6 -:7 -3!:5 -4!:4 -5!:5 -3:5 -7:8"
+      - "-4:6 -3:6 -:21 -7:8 -4:8 -7:7"
+      - "-:16 -7:8 -4:8 -5:8 -7:8"
+      - "-7:8 -4:8 -6:8 -4:8 -6:8 -3:4 -7:8"
+      - "-7:8 -4:12 -:56"
+  - sound: pad
+    held: true
+    loud: 0.24
+    notes:
+      - "-:48"
+      - "-:12 -2+2:20 0+4:8 3+7:8 0+4:8"
+      - "-:12 0+4:12 3+7:8 2+6:8 0+4:8"
+      - "-:52"
+      - "-:24 -2+2:16 -4+0:16 -2+2:20"
+  - sound: drum_boom
+    loud: 0.5
+    bend: 0.333
+    notes:
+      - "0?:8 -:6 0!:7 0?:5 0?:4 0?:5 0?:13"
+      - "-:12 0!:21 0?:16 0?:7"
+      - "-:16 0?:16 0?:16"
+      - "-:52"
+      - "-:25 0?:8 0!:9 0?:8 0!:10 0?:16"

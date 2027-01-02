@@ -957,9 +957,7 @@ func cabin(w, at: Vector3, front := 4, size := Vector2i(9, 7)) -> Vector3:
 		p.put(g[0], c, {"turn": g[2], "open": g[0] == "tools:door"})
 	if home:
 		level_bumps(w, Rect2i(best.x - 20, best.z - 8, 41, 40))
-		for dz in range(-8, 33, 8):
-			for dx in range(-24, 25, 8):
-				main.chunks.on_cell_changed(best + Vector3i(dx, 0, dz))
+		redraw(best)
 		return (Vector3(best.x, h, r.end.y - 5) + Vector3(0.5, 0.0, 0.5)) * CELL
 	var inside := Vector3i(r.position.x + 1, h, r.position.y + 1)
 	p.put("tools:wooden_bed", inside)
@@ -969,10 +967,21 @@ func cabin(w, at: Vector3, front := 4, size := Vector2i(9, 7)) -> Vector3:
 	p.put_light("tools:lantern", door + Vector3i(-1, 0, 1))
 	# The yard and the ground the view shows before the cabin trodden level: no lone bumps.
 	level_bumps(w, Rect2i(best.x - 20, best.z - 8, 41, 40))
+	redraw(best)
+	return (Vector3(door) + Vector3(0.5, 0.0, 0.5 + front)) * CELL
+
+
+## The ground round a house just laid at `best` drawn anew, whole chunks of it: a changed cell alone
+## has only the columns beside it built again, and a wall's column by the door was left as grass.
+func redraw(best: Vector3i) -> void:
 	for dz in range(-8, 33, 8):
 		for dx in range(-24, 25, 8):
 			main.chunks.on_cell_changed(best + Vector3i(dx, 0, dz))
-	return (Vector3(door) + Vector3(0.5, 0.0, 0.5 + front)) * CELL
+	var low := WorldData.chunk_key(best.x - 24, best.z - 8)
+	var high := WorldData.chunk_key(best.x + 24, best.z + 32)
+	for z in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			main.chunks.on_chunk_changed(Vector2i(x, z))
 
 
 ## A kitchen garden by a house (the always-on screen's shots): three wet beds of carrots `rows` long, a cell apart,

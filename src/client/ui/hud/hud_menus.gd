@@ -691,7 +691,10 @@ func _process(delta: float) -> void:
 		# Or held on by «Эффекты экрана» (CameraRig.held).
 		_menu_seen = (system_menu_open() and not (menu != null and menu.hides_world())) or view.held.has("menu_blur")
 		if _stall > 0 and cards.free_now() and not cards.busy():
-			_show_stall_card()
+			if game.settings.asks_freezes():
+				_show_stall_card()
+			else:
+				_stall = 0
 	if view.menu_blur == 0.0 and not _menu_seen:
 		return
 	# The shades over the world (the pause's, a window's) follow it.
@@ -1208,9 +1211,10 @@ func _build_menu() -> void:
 ## told of it. By a card with the button the first time; once a card was closed or left alone (`freeze_quiet`), by a line;
 ## by a card again after a report sent (the user's pick 2026-12-23). A world still loading (its first frames too, behind
 ## the menu's landscape), a benchmark or a browser drawing without the graphics card stands still by itself: nothing is told.
+## Nor is one who takes no part in the testing (Settings.asks_freezes).
 func offer_report(seconds: int) -> void:
 	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open and not pause_open()
-	if coming or game.benchmark != null and game.benchmark.running or GlWatch.software():
+	if coming or not game.settings.asks_freezes() or game.benchmark != null and game.benchmark.running or GlWatch.software():
 		return
 	froze = maxi(froze, seconds)
 	if pause_open() and game.menu.page_now == "top" and game.menu.setup_screen == null:

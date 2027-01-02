@@ -56,8 +56,16 @@ func _take_counted(peer: Peer, bytes: PackedByteArray) -> void:
 		_count_work(peer, (Time.get_ticks_usec() - t) / 1000000.0)
 
 func _take(peer: Peer, bytes: PackedByteArray) -> void:
-	var open := peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN
+	var t := Time.get_ticks_usec()
 	var msg := Protocol.decode(bytes)
+	_take_message(peer, msg, bytes)
+	t = Time.get_ticks_usec() - t
+	if t > slowest[1]:
+		slowest = [msg[0].left(KIND_MOST).c_escape() if not msg.is_empty() and msg[0] is String else "?", t]
+
+## Does message `msg` of `peer`, made of `bytes`.
+func _take_message(peer: Peer, msg: Array, bytes: PackedByteArray) -> void:
+	var open := peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN
 	if peer.account == null:
 		# One refused, kicked or gone elsewhere says nothing more.
 		if not open or peer.close_code != 0:

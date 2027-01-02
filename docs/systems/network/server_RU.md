@@ -343,7 +343,7 @@
   только с `github.com/cloudflare/cloudflared/releases/download/`, остаётся, только если его SHA-256 тот, что назвал
   GitHub; заново, когда копии больше 180 дней (Cloudflare поддерживает версию год). Windows и Linux; на Android —
   ничего (правила Google Play).
-- `src/server/world_backups.gd` (`WorldBackups`, `ServerStore.backups`) — **Копии мира** (бэклог 2п пункт 3, решение
+- `src/shared/world/world_backups.gd` (`WorldBackups`, `ServerStore.backups`) — **Копии мира** (бэклог 2п пункт 3, решение
   227): по папке на копию в собственной `backups/` мира, названной по времени создания (UTC), с `world.json`,
   изменёнными чанками, записями игроков и `access.json`, какими они лежат на диске, и `backup.json` (когда, почему,
   день мира, `Clock.ran`, байты). Исследованная карта не входит: это память игрока, а не мир. Папка, а не zip:
