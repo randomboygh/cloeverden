@@ -254,7 +254,7 @@ class Main extends RefCounted:
 	var config := Config.new()
 	var store := {"dir": DIR}
 	var runner := {"waiting": true}
-	var session := {"fight_log": FightLog.new()}
+	var session := {"fight_log": FightLog.new(), "rules": Rules.of({"tool_wear": false})}
 	var saves: Variant = Saves.new()
 	var seed_value := 7
 	var mods := ["core"]
@@ -322,6 +322,7 @@ func _test_host_door() -> void:
 	_check(whole.settings.title == "Дача" and whole.log == ["one"] and whole.access.listed_only and not whole.has("tunnel")
 		and whole.players[1] == {"id": 4, "name": "Боря", "key": "h:b", "here": true, "bot": false, "host": true},
 		"all of it for its window: %s" % [whole.players])
+	_check(whole.rules.tool_wear == false and whole.settings.rules.tool_wear, "the rules as they work now beside those of its settings")
 	_check(whole.fights.size() == 2 and not door.answer({"ask": Door.LOOK, "all": true, "stamp": whole.stamp}).has("fights"),
 		"the journal of the fights only when it is another")
 	_check(door.answer({"ask": Door.RUN, "line": "say hi"}).done and m.ran == ["say hi"]

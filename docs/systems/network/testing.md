@@ -61,7 +61,8 @@ may and go once nobody may (`Cheats.put_world_back`: the rules, pace, air, wind,
 them, no rare phenomenon held; «Defaults» on a server asks for the same by `world_back`). Several who may cheat do not undo each other: a game
 sends only what differs from what the server has (`Settings.send_cheats`, `_cheats_known`), and the switches that are
 everyone's (`Settings.SHARED`) are taken from the server's rules and clock as they come (`take_shared`), so the page
-shows them as they are. Tests: `security_test` `_test_cheats_setting`, `_test_cheats_told`, `_test_cheats_kept`,
+shows them as they are; so does «Settings» of the server's window, whose change of one setting leaves the others as
+«Testing» has them (`ServerMain.apply_settings`). Tests: `security_test` `_test_cheats_setting`, `_test_cheats_told`, `_test_cheats_kept`,
 `server_test` `_run_game_cheats`. Shots `host-cheats-*`, `cheats-*` (shot key `on_server`).
 
 The page's switches take effect one way only: they go to the

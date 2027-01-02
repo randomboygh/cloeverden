@@ -4506,6 +4506,7 @@
 "[players]": "Players"
 "[command_help_the_list]": "command: help — the list"
 "[port_after_restart]": "The port changes when the server starts again"
+"[password_while_it_runs]": "Asked of whoever comes in from now on; those who play stay"
 "[play]": "Play"
 "[stop_the_server]": "Stop the server"
 "[list_only]": "List only"
