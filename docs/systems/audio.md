@@ -20,7 +20,12 @@ voices, steps, quiet music from notes.
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
   A meteorite's booms (`meteor_boom` far off, `meteor_strike` near by, played by `MeteorView`, [phenomena.md](phenomena.md)) are built from
   how loud each band of a recorded salute among hills is from moment to moment (`tools/sound/blast_bands.py` → `blast_bands.gd`).
-- `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
+- The steps, the splashes, the strokes and the work (`chop`, `hit_stone`, `dig`) are built from free recordings measured by
+  `tools/sound/step_sounds.py` → `step_sounds.gd`: how loud each narrow band is every 4 ms. `make_sounds.gd` `_heard_step`
+  builds one again out of noise, `step_tame` (1.0, the user's pick 2027-01-02: 0.5 was still too real) makes it simpler and
+  softer than the recording, `_as_step` brings all to one loudness. A stroke is mostly a soft swell with a little real
+  lapping in it. Six variants a surface; `play` never repeats the variant heard last of three and more.
+- `src/client/audio/steps.gd` — steps by what the feet stand on, softer at a slower pace (`CREEP`), a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of its cry
   (`call`: a rooster, a sheep, a cow, a wolf) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`), and
   so calls on the screen only as it stands in peace (not in a state of `BUSY`). A songbird (`sings`) calls `DAWN_SONG` 5 times as often as the day breaks. One that `crows` (a rooster)

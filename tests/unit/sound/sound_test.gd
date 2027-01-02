@@ -13,6 +13,7 @@ func run() -> void:
 	_test_sound()
 	_test_cry()
 	_test_echo()
+	_test_no_stutter()
 
 
 ## What the voices ask of the game's sound and its drawing of the animals (_test_cry): what was heard, who
@@ -317,6 +318,22 @@ class Walker:
 
 	func level() -> int:
 		return 5
+
+
+## No variant of three and more is heard twice in a row; all of them are heard, and of two either may come again.
+func _test_no_stutter() -> void:
+	var s := SoundScript.new(null)
+	var seen := {}
+	var last := -1
+	var again := false
+	for i in 200:
+		var v: int = s._any_of("step", 6)
+		again = again or v == last
+		seen[v] = true
+		last = v
+	_check(not again and seen.size() == 6, "six variants: all heard, none twice in a row: %s" % [seen])
+	_check(s._any_of("step", 1) == 0, "a sound with fewer variants since plays one it has")
+	s.free()
 
 
 ## A sound of the world echoes in a cave, shortly in a grotto and long in a hall, not in a house nor under the sky; the

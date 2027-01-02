@@ -4,27 +4,27 @@
 # sounds/<id>_N.wav (tools/make_sounds.gd).
 - id: step_grass
   title: "[sounds.sounds.step_grass]"
-  variants: 4
+  variants: 6
   volume: 0.4
 - id: step_dirt
   title: "[sounds.sounds.step_dirt]"
-  variants: 4
+  variants: 6
   volume: 0.4
 - id: step_stone
   title: "[sounds.sounds.step_stone]"
-  variants: 4
-  volume: 0.5
+  variants: 6
+  volume: 0.4
 - id: step_snow
   title: "[sounds.sounds.step_snow]"
-  variants: 4
+  variants: 6
   volume: 0.4
 - id: step_water
   title: "[sounds.sounds.step_water]"
-  variants: 3
+  variants: 6
   volume: 0.5
 - id: swim
   title: "[sounds.sounds.swim]"
-  variants: 3
+  variants: 6
   volume: 0.45
 - id: jump
   title: "[sounds.sounds.jump]"
@@ -48,7 +48,7 @@
   volume: 0.7
 - id: splash
   title: "[sounds.sounds.splash]"
-  variants: 2
+  variants: 3
   volume: 0.8
 - id: dig
   title: "[sounds.sounds.dig]"
@@ -56,7 +56,7 @@
   volume: 0.8
 - id: hit_stone
   title: "[sounds.sounds.hit_stone]"
-  variants: 3
+  variants: 4
   volume: 0.8
 - id: place
   title: "[sounds.sounds.place]"

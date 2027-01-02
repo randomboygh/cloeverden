@@ -689,28 +689,6 @@ func _owl(v: int) -> PackedFloat32Array:
 
 # --- The player --------------------------------------------------------------
 
-## A step: a low thud and a band of crunch.
-func _step(thud_hz: float, crunch_hz: float, crunch: float, length: float, grain_rate: float) -> PackedFloat32Array:
-	var thud := Synth.env(Synth.lowpass(Synth.white(length, rng), thud_hz), 0.003, length * 0.2)
-	var grit := Synth.grains(length, grain_rate, 0.01, crunch_hz, 1.2, rng, 1.5)
-	grit = Synth.env(grit, 0.005, length * 0.35)
-	return Synth.normalize(Synth.mix(Synth.normalize(thud, 1.0), Synth.normalize(grit, 1.0), crunch), 0.6)
-
-
-## A soft step on earth: a muffled thump of the foot that rises gently rather than
-## knocks, and a hush of what is pressed under it (`lo`..`hi` Hz) a little behind it,
-## with a few quiet grains (`grit`) of soil or grass blades.
-func _soft_step(length: float, thump_hz: float, lo: float, hi: float, hush: float, grit_hz: float, grit: float) -> PackedFloat32Array:
-	var thump := Synth.lowpass(Synth.lowpass(Synth.white(length, rng), thump_hz), thump_hz)
-	thump = Synth.shape(Synth.normalize(thump, 1.0), func(t: float, l: float) -> float: return smoothstep(0.0, 0.02, t) * exp(-t / (l * 0.2)))
-	var press := Synth.lowpass(Synth.lowpass(Synth.highpass(Synth.white(length, rng), lo), hi), hi)
-	press = Synth.shape(Synth.normalize(press, 1.0), func(t: float, l: float) -> float: return smoothstep(0.0, l * 0.25, t) * smoothstep(l, l * 0.3, t))
-	var grains := Synth.grains(length, 90.0, 0.008, grit_hz, 0.9, rng, 2.5)
-	grains = Synth.shape(Synth.normalize(grains, 1.0), func(t: float, l: float) -> float: return smoothstep(0.0, l * 0.2, t) * smoothstep(l, l * 0.4, t))
-	var b := Synth.mix(thump, press, hush)
-	return Synth.normalize(Synth.lowpass(Synth.mix(b, grains, grit), hi), 0.35)
-
-
 ## A step, a splash or a blow built again from sound `i` of `kind` as it was measured (StepSounds): the noise of each band as
 ## loud as it was from moment to moment, `pitch` times higher, `slow` times longer. `step_tame` keeps it simpler and softer
 ## than the recording: the high bands fade, the sudden rises are rounded and what is faint in it grows fainter still.

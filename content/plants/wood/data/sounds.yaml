@@ -1,7 +1,7 @@
 # Sounds of timber: a strike on a trunk, the rustle of leaves, a step on a log (sounds/<id>_N.wav, tools/make_sounds.gd).
 - id: chop
   title: "[plants.sounds.chop]"
-  variants: 3
+  variants: 4
   volume: 0.8
 - id: rustle
   title: "[plants.sounds.rustle]"
@@ -9,5 +9,5 @@
   volume: 0.6
 - id: step_wood
   title: "[plants.sounds.step_wood]"
-  variants: 4
-  volume: 0.45
+  variants: 6
+  volume: 0.4
