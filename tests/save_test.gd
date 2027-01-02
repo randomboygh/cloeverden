@@ -10753,11 +10753,22 @@ func _run_freeze() -> void:
 	main.perf.stalled.emit(30)
 	main.benchmark.running = false
 	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
+	# Only one who takes part in the testing is told (Settings.asks_freezes).
+	var agreed: Array = [s.improve, s.testing_unlocked]
+	s.improve = false
+	s.testing_unlocked = false
+	main.perf.stalled.emit(30)
+	_check(hud.froze == 0 and await _stall_card(false) == null, "without «Помощь в улучшении» no freeze is told of")
+	s.improve = true
 	# Under the pause the card waits.
 	hud.toggle_menu()
 	main.perf.stalled.emit(7)
 	await _wait_ms(300)
 	_check(main.menu.buttons.has("froze") and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
+	s.improve = false
+	main.menu.fill_page("top")
+	_check(not main.menu.buttons.has("froze"), "the consent taken back, the button is gone")
+	s.improve = true
 	hud.toggle_menu()
 	var card = await _stall_card(true)
 	_check(card != null and card.head().text == Lang.f("[froze_card]", [7]) and s.value("freeze_quiet"),
@@ -10817,6 +10828,8 @@ func _run_freeze() -> void:
 	await _try_report()
 	hud.froze = 0
 	s.keep("freeze_quiet", kept)
+	s.improve = agreed[0]
+	s.testing_unlocked = agreed[1]
 	root.size = was_size
 	await _frames(2)
 
@@ -10869,6 +10882,9 @@ func _line_aside() -> void:
 	main.perf.stalled.emit(6)
 	await _notices_come(hud)
 	var alone: Rect2 = line.call()
+	# A notice of the game's own may come beside it at any time: the line's own size is judged, and where the list begins.
+	var told: Control = hud.toasts.get_child(0)
+	var wide := told.get_combined_minimum_size()
 	hud.open_report()
 	await _frames(3)
 	var window = _report_window(hud)
@@ -10878,7 +10894,8 @@ func _line_aside() -> void:
 	# The menu is back, the interface hidden under it: it is laid out as it shows again.
 	hud.toggle_menu()
 	await _frames(2)
-	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	_check(line.call().position.is_equal_approx(alone.position) and is_instance_valid(told)
+		and told.get_combined_minimum_size().is_equal_approx(wide), "and back in its place: %s, it was %s" % [line.call(), alone])
 	hud.toggle_menu()
 	hud.toasts.clear()
 	main.controls.set_touch(touch)

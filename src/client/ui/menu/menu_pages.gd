@@ -138,7 +138,7 @@ func fill_page(page: String) -> void:
 			var resume: bool = _entered and settled
 			if resume:
 				_add_button(_box, "resume", "[continue]", close)
-				if game.hud.froze > 0:
+				if game.hud.froze > 0 and game.settings.asks_freezes():
 					_add_button(_box, "froze", "[send_report]", game.hud.open_report)
 				if game.link.mine() != null:
 					_add_button(_box, "own", "[server_name]", open_host)

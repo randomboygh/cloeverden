@@ -29,6 +29,12 @@ func testing_here() -> bool:
 	return testing_unlocked or (game.link.join_url != "" and may_cheat())
 
 
+## Whether this player is asked for the report of a long freeze (HudMenus.offer_report): only one who takes part in the
+## testing, by «Помощь в улучшении» or the developer mode (the user's pick 2027-01-02).
+func asks_freezes() -> bool:
+	return improve or testing_unlocked
+
+
 ## The playtest switch `field` (TEST_SAVED) as it works now: as the game comes where the
 ## player may not cheat, whatever the page keeps.
 func in_effect(field: String) -> Variant:
