@@ -1306,7 +1306,9 @@ func _show_gesture(at: Vector3) -> void:
 		return
 	gesture_icon.texture = UiStyle.icon_alone("g_" + gesture)
 	gesture_icon.modulate.a = clampf((Gestures.ICON_TIME - t) / 0.4, 0.0, 1.0)
-	gesture_icon.position = PixelView.shear(at + PixelView.up_drawn(HEIGHT * CELL + gesture_icon_high))
+	# Its lower edge where that of an icon of the interface's size is: a gesture's is larger and would cover the hair.
+	var lift := (gesture_icon.texture.get_height() - UiStyle.ICON_SIDE) * 0.5 / PixelView.PIXELS_PER_UNIT
+	gesture_icon.position = PixelView.shear(at + PixelView.up_drawn(HEIGHT * CELL + gesture_icon_high + lift))
 
 
 ## The figure thinks something over at this moment (`thought`), the day as light as `day` (Clock.daylight): asked again each

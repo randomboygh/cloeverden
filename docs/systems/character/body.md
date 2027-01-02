@@ -185,7 +185,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the deck of a raft (`Boats.bench_high`, the top of the vessel's model at the seat). Other
   furniture that stores nothing does nothing at a tap; it is taken up in the build mode. The figure (`player.gd`, `set_gesture`) plays its animation
   standing, above the head — the icon `UiStyle.icon("g_<name>")` for the first `Gestures.ICON_TIME` 2.5 s
-  (for others — above the name); movement or work interrupt it. The gestures' frames are poses
+  (for others — above the name), its lower edge where that of a 12 by 12 icon would be; movement or work interrupt it. The gestures' frames are poses
   of `tools/art/player/player_moves_art.gd` (`_gesture`; [figure.md](figure.md)): the wave a hand up by the head, a pixel out and back;
   the nod the head a pixel down; the shake the head turned one way and the other; the point and the beckon a hand out
   beside the body, only the round hand, never an arm; the bow the head down with the eyes shut; the clap the hands together

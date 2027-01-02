@@ -220,13 +220,13 @@ func _test_icons_alike() -> void:
 	for table: Dictionary in [UiStyle.ICONS, load(UiStyle.LATER).ICONS]:
 		for name: String in table:
 			var rows: Array = table[name]
-			var side := UiStyle.ICON_SIDE
+			var side := UiStyle.GESTURE_SIDE if name.begins_with("g_") else UiStyle.ICON_SIDE
 			if name not in ICONS_APART and (rows.size() != side or UiStyle.icon(name).get_size() != Vector2(side, side)):
 				other.append("%s: size" % name)
 			for row: String in rows:
 				if row.length() != rows[0].length() or Array(row.split("")).any(func(c: String) -> bool: return c != "." and not UiStyle.PALETTE.has(c)):
 					other.append("%s: %s" % [name, row])
-	_check(other.is_empty(), "the interface's icons are 12 by 12, in the palette's letters: %s" % [other])
+	_check(other.is_empty(), "the interface's icons are 12 by 12 (a gesture's 16), in the palette's letters: %s" % [other])
 
 
 ## The bag's main button shows what it does with the thing: each act has a drawn picture, and one act never wears another's.
