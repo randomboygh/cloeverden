@@ -21,6 +21,12 @@ var jump_held := false:
 ## The jump button was pressed since the last frame, be it let go already (dive: on a slow phone a short tap is over within
 ## a frame).
 var _jump_tapped := false
+## The same for the button over it, which takes a swimmer down (dive).
+var down_held := false:
+	set(on):
+		_down_tapped = _down_tapped or on and not down_held
+		down_held = on
+var _down_tapped := false
 ## Whether the action button, held, has done something since it was pressed: held on so
 ## it does not take a beast's body (front_body), which wants a press of its own.
 var held_on := false
@@ -232,29 +238,52 @@ func jump() -> bool:
 	return _own_jump() or tap_walk.jump()
 
 
-## The jump button of a swimmer: a press of it dives, the next one comes up (the user's pick 2026-12-27), and it does not
-## jump there. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing`
-## false) nothing changes: the breath still goes. A horse under its rider does not dive.
+## A swimmer's two buttons: a press of the one over the jump dives, a press of the jump comes up (the user's pick
+## 2027-01-02). At the surface the jump does nothing, but with the playtest's jumps in the air it leaps out of the water.
+## The jump key does both: it dives where it has nothing else to do. `jump`: what the body would be told; returns what it is
+## told now. Under a window or the menu (`playing` false) nothing changes: the breath still goes.
 func dive(jump: bool, playing: bool) -> bool:
-	var pressed := _own_jump() and playing
-	var fresh := (pressed or _jump_tapped and playing) and not _dive_was
+	var up := (_own_jump() or _jump_tapped) and playing
+	var down := (down_held or _down_tapped) and playing
+	var up_fresh := up and not _up_was
+	var down_fresh := down and not _down_was
+	var key := Keys.held("jump") and not _typing()
 	_jump_tapped = false
-	_dive_was = pressed
-	var body = game.player.body
-	if not body.swimming or game.character.riding != "" or game.character.steed != 0:
+	_down_tapped = false
+	_up_was = _own_jump() and playing
+	_down_was = down_held and playing
+	if not up:
+		_coming_up = false
+	if not swims():
 		return jump
-	if fresh:
-		if body.dives:
-			body.dives = false
-		elif body.can_dive(game.player.position):
-			body.dives = true
-		elif body.floats_up > 0.0:
-			game.character.nag("dive", "[the_vest_keeps_you_up]")
-		else:
-			game.character.nag("dive", "[too_shallow_to_dive]")
-	return false
+	var body = game.player.body
+	if up_fresh and body.dives:
+		body.dives = false
+		_coming_up = true
+	elif down_fresh or up_fresh and key and not body.air_jumps:
+		if not body.dives:
+			_go_under()
+	# The press that brought the body up does not throw it out of the water as well.
+	return up and body.air_jumps and not body.dives and not _coming_up
 
-var _dive_was := false
+var _up_was := false
+var _down_was := false
+var _coming_up := false
+
+
+## Whether the body swims by itself, so that it may dive: a horse under its rider does not.
+func swims() -> bool:
+	return game.player.body.swimming and game.character.riding == "" and game.character.steed == 0
+
+
+func _go_under() -> void:
+	var body = game.player.body
+	if body.can_dive(game.player.position):
+		body.dives = true
+	elif body.floats_up > 0.0:
+		game.character.nag("dive", "[the_vest_keeps_you_up]")
+	else:
+		game.character.nag("dive", "[too_shallow_to_dive]")
 
 
 ## Whether the player's own jump key or button is held (not the walk to a tap's).

@@ -382,7 +382,7 @@ func cards_top(from: float, to: float) -> float:
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
 	for c: Control in [vitals, pinned, pinned_errands, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
-			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button, dash_button]:
+			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, dive_button, shield_button, dash_button]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)
 	return out
@@ -519,16 +519,16 @@ func _button_size(across: int, down: int) -> Vector2:
 
 ## The touch screen's buttons in one block three cells tall, as the stick is (the user's grid, 2026-12-29): the action
 ## button 3 by 2 in the corner, beside it the jump and over that the dash, over the action button the shield, each 2 by 1
-## with its picture alone. Each keeps its place while another is hidden. At scale `k` of the controls, less where the block
+## with its picture alone; in the water the dive takes the dash's place. Each keeps its place while another is hidden. At scale `k` of the controls, less where the block
 ## would reach the stick.
 func _place_buttons(k: float) -> void:
 	action_button.custom_minimum_size = _button_size(3, 2)
 	action_button.size = action_button.custom_minimum_size
-	for b: Button in [_jump, dash_button, shield_button]:
+	for b: Button in [_jump, dive_button, dash_button, shield_button]:
 		b.size = _button_size(2, 1)
 	var block := _button_size(5, 3)
 	k = minf(k, (size.x - 2 * MARGIN - 4 - stick.size.x * stick.scale.x - 8) / block.x)
-	for b: Button in [action_button, _jump, dash_button, shield_button]:
+	for b: Button in [action_button, _jump, dive_button, dash_button, shield_button]:
 		b.scale = Vector2(k, k)
 	var step := (_button_size(1, 1).y + BUTTON_GAP) * k
 	var corner := Vector2(MARGIN if left_handed else size.x - MARGIN - block.x * k, size.y - MARGIN - block.y * k)
@@ -536,6 +536,7 @@ func _place_buttons(k: float) -> void:
 	action_button.position = corner + Vector2(0.0 if left_handed else 2.0, 1.0) * step
 	shield_button.position = corner + Vector2(0.0 if left_handed else 3.0, 0.0) * step
 	dash_button.position = corner + Vector2(3.0 if left_handed else 0.0, 1.0) * step
+	dive_button.position = dash_button.position
 	_jump.position = corner + Vector2(3.0 if left_handed else 0.0, 2.0) * step
 
 
