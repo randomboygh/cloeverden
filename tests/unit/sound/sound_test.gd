@@ -6,6 +6,8 @@ const Volumes := preload("res://src/client/common/volumes.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const Score := preload("res://src/client/audio/music_score.gd")
 const CaveEcho := preload("res://src/client/audio/cave_echo.gd")
+const Steps := preload("res://src/client/audio/steps.gd")
+const RoofMap := preload("res://src/client/world/roof_map.gd")
 const Voices := preload("res://src/client/audio/voices.gd")
 
 
@@ -14,6 +16,7 @@ func run() -> void:
 	_test_cry()
 	_test_echo()
 	_test_no_stutter()
+	_test_underfoot()
 
 
 ## What the voices ask of the game's sound and its drawing of the animals (_test_cry): what was heard, who
@@ -371,3 +374,41 @@ func _test_echo() -> void:
 	echo.update()
 	_check(echo.bus == "", "nor does the open air")
 	s.free()
+
+
+## What the feet stand on is heard by the ground and the weather: scree and peat by themselves, leaves where they lie
+## under a crown, mud on bare earth after rain, neither under a roof, in a cave or under deep snow.
+func _test_underfoot() -> void:
+	var w := WorldData.new(6, Vector2i(16, 16))
+	for i in 256:
+		w.set_cell(i % 16, 0, i / 16, Mat.DIRT)
+	w.set_cell(1, 0, 1, Mat.SCREE)
+	w.set_cell(3, 0, 1, Mat.PEAT)
+	w.set_cell(5, 0, 1, Mat.GRASS)
+	w.set_cell(9, 3, 9, Mat.STONE)
+	var roof := RoofMap.new()
+	roof.prepare()
+	roof.fill_chunk(w, Vector2i.ZERO)
+	# A crown that sheds its leaves over two columns, one of them under a roof.
+	for at: Vector2i in [Vector2i(5, 1), Vector2i(9, 9)]:
+		var px := roof.image.get_pixel(at.x, at.y)
+		px.g8 = RoofMap.CROWN * 7 + RoofMap.NO_PUDDLE
+		roof.image.set_pixel(at.x, at.y, px)
+	var game := {"world": w, "roof": roof, "sky": {"litter": 0.0}, "chunks": {"indoor": false},
+		"clock": {"snow": 0.0, "wet": 0.0, "puddles": 0.0, "season": Clock.AUTUMN}}
+	var steps := Steps.new(game)
+	var on := func(x: int, z: int) -> String: return steps._underfoot(Vector3(x + 0.5, 1.0, z + 0.5) * WorldData.CELL, false)
+	_check([on.call(1, 1), on.call(3, 1), on.call(5, 1), on.call(7, 7)] == ["step_gravel", "step_mud", "step_grass", "step_dirt"],
+		"scree, peat, grass and dry earth are heard apart")
+	game.sky.litter = 1.0
+	_check(on.call(5, 1) == "step_leaves" and on.call(7, 7) == "step_dirt" and on.call(9, 9) == "step_dirt",
+		"fallen leaves rustle under a crown alone, not under a roof")
+	game.clock.puddles = 1.0
+	_check(on.call(7, 7) == "step_mud" and on.call(5, 1) == "step_leaves" and on.call(1, 1) == "step_gravel", "bare earth is mud after rain")
+	game.chunks.indoor = true
+	_check(on.call(7, 7) == "step_dirt" and on.call(5, 1) == "step_grass", "a room stays dry and bare")
+	game.chunks.indoor = false
+	game.clock.season = Clock.WINTER
+	_check(on.call(7, 7) == "step_dirt", "frozen puddles are no mud")
+	game.clock.snow = 1.0
+	_check(on.call(5, 1) == "step_snow" and on.call(3, 1) == "step_snow", "deep snow lies over leaves and peat")

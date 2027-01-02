@@ -317,6 +317,8 @@ var _rain_clock := 0.0
 ## never where they are (as cloud_pos times the wind did, jerking them in storms). Kept
 ## within HAZE_WRAP, where both layers of its noise repeat.
 var haze_drift := Vector2.ZERO
+## How thick the fallen leaves lie under the crowns, 0..1 (world.gdshader `leaf_litter`); the feet rustle in them (Steps).
+var litter := 0.0
 ## 1 while it rains, fading to 0 over AFTER_RAIN_DAYS once it stops.
 var after_rain := 0.0
 ## The haze held on by the developer's «Эффекты и явления» window (ScreenEffects), whatever the
@@ -1566,7 +1568,7 @@ func _slow_weather(delta: float) -> void:
 	_global(&"leaf_amount", leaf_amount)
 	# Fallen leaves lie under the crowns as the trees lose them, under the snow in
 	# winter, and are gone as the trees leaf out again.
-	var litter := clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0)
+	litter = clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0)
 	if season == Clock.AUTUMN:
 		# They gather as they fall: hardly any on its first days (LeafFall drops them one by one).
 		litter *= lerpf(0.1, 1.0, smoothstep(0.0, LITTER_FULL, clock.season_part()))

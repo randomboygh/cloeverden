@@ -1,0 +1,5 @@
+# A step on scree (sounds/step_gravel_N.wav, tools/make_sounds.gd); the material names it in step.
+- id: step_gravel
+  title: "[resources.sounds.step_gravel]"
+  variants: 6
+  volume: 0.4

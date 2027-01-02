@@ -2043,7 +2043,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 7 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 203)
+## Sounds (`sounds`, 206)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2123,9 +2123,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `music:drone` | Low drone |  |  | `music` | 0 / 0 | ok |
 | `plants:wasps` | Wasps buzzing |  |  | `plants/wasp_nest` | 0 / 0 | ok |
 | `resources:step_sand` | Step on sand |  |  | `resources/soil` | 0 / 0 | ok |
+| `resources:step_mud` | Step in mud |  |  | `resources/soil` | 0 / 0 | ok |
+| `resources:step_gravel` | Step on scree |  |  | `resources/stone` | 0 / 0 | ok |
 | `plants:chop` | Hit on wood |  |  | `plants/wood` | 0 / 0 | ok |
 | `plants:rustle` | Rustle of leaves |  |  | `plants/wood` | 0 / 0 | ok |
 | `plants:step_wood` | Step on wood |  |  | `plants/wood` | 0 / 0 | ok |
+| `plants:step_leaves` | Step in fallen leaves |  |  | `plants/wood` | 0 / 0 | ok |
 | `sounds:wind` | Wind |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:rain` | Rain |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:hail` | Hail |  |  | `sounds/nature` | 0 / 0 | ok |

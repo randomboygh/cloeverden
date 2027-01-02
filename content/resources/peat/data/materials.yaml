@@ -15,5 +15,5 @@
   item: peat
   dig: shovel
   toughness: 2
-  step: step_dirt
+  step: step_mud
   hit: dig

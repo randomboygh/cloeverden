@@ -13,3 +13,6 @@
 "[resources.materials.scree]": "Осыпь"
 "[resources.materials.meteorite]": "Метеорит"
 "[resources.materials.meteorite_hot]": "Раскалённый метеорит"
+
+# content/resources/stone/data/sounds.yaml
+"[resources.sounds.step_gravel]": "Шаг по осыпи"
