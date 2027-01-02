@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Measures steps and splashes in free recordings (RECORDINGS) and writes tools/sound/step_sounds.gd, what
-tools/make_sounds.gd builds the player's steps, strokes and splashes from (_heard_step). Only these measurements go into
+"""Measures steps, splashes and blows of tools in free recordings (RECORDINGS) and writes tools/sound/step_sounds.gd, what
+tools/make_sounds.gd builds the player's steps, strokes, splashes and work from (_heard_step). Only these measurements go into
 the repository, not the recordings.
 
   python3 tools/sound/step_sounds.py <folder with the recordings, named as in CUTS, as mono 22050 Hz WAV>
@@ -30,6 +30,10 @@ RECORDINGS = {
     "sand": 'opengameart.org, "Water Splash and sand footsteps", sand_footsteps, CC0',
     "snow_*": 'opengameart.org, "42 Snow and Gravel Footsteps", CC0',
     "splash_*": 'opengameart.org, "40 CC0 water / splash / slime SFX", splash_NN, CC0',
+    "hit_*": 'opengameart.org, "75 CC0 breaking / falling / hit SFX", CC0',
+    "tree": 'opengameart.org, "Tree chop, fall, thud", CC0',
+    "rock_break": 'opengameart.org, "Breaking rock", CC0',
+    "shovel": 'opengameart.org, "Shovel sound", CC0',
     "bathtub": "commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg, public domain",
 }
 
@@ -43,6 +47,11 @@ CUTS = {
     "wood": [DRY] + [["tiny_wood01", 0, 0, 75], ["tiny_wood02", 0, 0, 75], ["tiny_wood03", 0, 0, 75],
                      ["sfx_wood_01", 0, 0, 75], ["sfx_wood_02", 0, 0, 75], ["sfx_wood_04", 0, 0, 75]],
     "wade": [WET] + [["splash_" + n, 0, 0.5, 110] for n in ("02", "03", "08", "12", "13", "14")],
+    "chop": [DRY, ["tree", 0, 0.5, 75], ["hit_wood_hit_01", 0, 0, 75], ["hit_wood_hit_03", 0, 0, 75], ["hit_wood_hit_02", 0, 0, 75]],
+    "rock": [DRY, ["rock_break", 0, 0, 90], ["hit_hit_08", 0, 0, 75], ["hit_rock_hit_01", 0, 0, 75], ["hit_hit_03", 0, 0, 75]],
+    "chips": [DRY] + [["hit_rock_falling_" + n, 0, 0, 150] for n in ("04", "06", "07", "08")],
+    "shovel": [DRY, ["shovel", 0, 0.28, 160]],
+    "soil": [DRY] + [["hit_" + n, 0, 0.45, 75] for n in ("falling_06", "breaking_03", "misc_03")],
     "water": [WET] + [["bathtub", t, 1.25, 110] for t in (3.48, 6.56, 12.28, 20.86, 25.0, 30.26, 37.5, 42.08)],
 }
 
@@ -70,9 +79,9 @@ def loudness(x, edges):
 
 def main():
     out = ["extends RefCounted",
-           "## Made by tools/sound/step_sounds.py from free recordings of steps and splashes: how loud each band between two EDGES (Hz)",
+           "## Made by tools/sound/step_sounds.py from free recordings of steps, splashes and blows: how loud each band between two EDGES (Hz)",
            "## is every HOP seconds, a letter of LEVELS each (a dB a letter, the last is the loudest moment of the sound).",
-           "## tools/make_sounds.gd builds the steps, the strokes and the splashes from it (_heard_step).",
+           "## tools/make_sounds.gd builds the steps, the strokes, the splashes and the work from it (_heard_step).",
            "", "const HOP := %s" % HOP, "const EDGES := {"]
     for kind, (spec, *_) in CUTS.items():
         out.append('\t"%s": [%s],' % (kind, ", ".join("%d" % e for e in bands(spec))))

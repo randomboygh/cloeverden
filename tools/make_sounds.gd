@@ -77,9 +77,9 @@ const SOUNDS := {
 	"skate": ["tools/skates", 4, false],
 	"tool_break": ["sounds/player", 2, false],
 	# Work.
-	"chop": ["plants/wood", 3, false],
+	"chop": ["plants/wood", 4, false],
 	"dig": ["sounds/player", 3, false],
-	"hit_stone": ["sounds/player", 3, false],
+	"hit_stone": ["sounds/player", 4, false],
 	"rustle": ["plants/wood", 3, false],
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
@@ -263,8 +263,8 @@ const SOUNDS := {
 	"drum_tap": ["tools/instruments", 2, false],
 }
 
-## How much softer than their recordings the steps and the splashes are (_heard_step), 0 as real as measured.
-var step_tame := 0.5
+## How much softer than their recordings the steps, the splashes and the work are (_heard_step), 0 as real as measured.
+var step_tame := 1.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -711,9 +711,9 @@ func _soft_step(length: float, thump_hz: float, lo: float, hi: float, hush: floa
 	return Synth.normalize(Synth.lowpass(Synth.mix(b, grains, grit), hi), 0.35)
 
 
-## A step or a splash built again from sound `i` of `kind` as it was measured (StepSounds): the noise of each band as loud as
-## it was from moment to moment, `pitch` times higher, `slow` times longer. `step_tame` keeps it softer than the recording:
-## the highest bands fade and the foot comes down a little rounder.
+## A step, a splash or a blow built again from sound `i` of `kind` as it was measured (StepSounds): the noise of each band as
+## loud as it was from moment to moment, `pitch` times higher, `slow` times longer. `step_tame` keeps it simpler and softer
+## than the recording: the high bands fade, the sudden rises are rounded and what is faint in it grows fainter still.
 func _heard_step(kind: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat32Array:
 	var rows: Array = StepSounds.SOUNDS[kind][i]
 	var edges: Array = StepSounds.EDGES[kind]
@@ -726,11 +726,9 @@ func _heard_step(kind: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat
 		var mid := sqrt(lo * hi)
 		if mid > Synth.RATE * 0.45:
 			break
-		var loud := _loudness(rows[k])
-		if step_tame > 0.0:
-			loud = _rounder(loud, step_tame)
+		var loud := _rounder(_loudness(rows[k]), step_tame)
 		var noise := _band_noise(b.size(), lo, hi)
-		var gain := 1.0 / (1.0 + step_tame * pow(mid / 3000.0, 2.0))
+		var gain := 1.0 / (1.0 + step_tame * pow(mid / 2500.0, 2.0))
 		for s in b.size():
 			var m := mini(int(s / hop), last)
 			b[s] += noise[s] * gain * lerpf(loud[m], loud[mini(m + 1, last)], clampf(s / hop - m, 0.0, 1.0))
@@ -738,14 +736,15 @@ func _heard_step(kind: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat
 	return Synth.shape(b, func(t: float, l: float) -> float: return smoothstep(l, l * 0.6, t))
 
 
-## A measured row with its sudden rises and falls rounded, by `soft` 0..1 towards the mean of five moments.
+## A measured row made simpler by `soft`: each moment the mean of those near it, the faint ones fainter.
 static func _rounder(loud: PackedFloat32Array, soft: float) -> PackedFloat32Array:
+	var reach := int(round(soft * 4.0))
 	var out := loud.duplicate()
 	for m in loud.size():
 		var sum := 0.0
-		for d in range(-2, 3):
+		for d in range(-reach, reach + 1):
 			sum += loud[clampi(m + d, 0, loud.size() - 1)]
-		out[m] = lerpf(loud[m], sum / 5.0, soft)
+		out[m] = pow(sum / (2 * reach + 1), 1.0 + 0.3 * soft)
 	return out
 
 
@@ -755,6 +754,17 @@ static func _as_step(b: PackedFloat32Array, more := 0.0) -> PackedFloat32Array:
 	for x in b:
 		peak = maxf(peak, absf(x))
 	return Synth.gain(b, minf(db_to_linear(STEP_LOUD + more - Synth.heard(b)), PEAK / maxf(peak, 1e-6)))
+
+
+## Sound `b` without the faint moments before it: from where it first comes to a quarter of its peak.
+static func _at_once(b: PackedFloat32Array) -> PackedFloat32Array:
+	var peak := 0.0
+	for x in b:
+		peak = maxf(peak, absf(x))
+	for s in b.size():
+		if absf(b[s]) > peak * 0.25:
+			return b.slice(maxi(s - int(0.01 * Synth.RATE), 0))
+	return b
 
 
 ## The weight of the body on the foot: a low thump, felt more than heard, as loud at its peak as `level` of `b`'s.
@@ -810,12 +820,23 @@ func _step_water(v: int) -> PackedFloat32Array:
 	return _as_step(_weighed(_heard_step("wade", v, 0.85), 220.0, 0.25), 4.0)
 
 
-## A stroke: an arm going through the water, a splash heard softly as from the water itself, its spray taken off.
+## A stroke: water pushed aside by the arms, a soft whoosh that swells and sinks, with a little of a real splash's
+## lapping in it, the less the more `step_tame`, and a low gurgle or two after.
 func _swim(v: int) -> PackedFloat32Array:
-	var b := _heard_step("water", v + 1, 0.8, 0.9)
-	b = Synth.lowpass(b, 2400.0)
-	b = Synth.shape(b, func(t: float, l: float) -> float: return smoothstep(0.0, 0.14, t) * smoothstep(l, l * 0.55, t))
-	return _as_step(b, 4.0)
+	var length := 0.95
+	var hz := rng.randf_range(520.0, 680.0)
+	var push := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hz * (1.0 - 0.45 * t / length), 0.8)
+	push = Synth.shape(Synth.normalize(Synth.lowpass(push, 1100.0), 1.0),
+		func(t: float, l: float) -> float: return smoothstep(0.0, 0.3, t) * pow(smoothstep(l, 0.3, t), 1.5))
+	var lap := Synth.lowpass(Synth.lowpass(_heard_step("water", v + 1, 0.7, 0.85), 1300.0), 1300.0)
+	lap = Synth.shape(Synth.normalize(lap, 1.0), func(t: float, l: float) -> float: return smoothstep(0.0, 0.2, t) * smoothstep(l, l * 0.5, t))
+	var b := Synth.mix(push, lap, maxf(1.1 - 0.47 * step_tame, 0.0))
+	for i in rng.randi_range(1, 2):
+		var f := rng.randf_range(260.0, 420.0)
+		var bubble := Synth.tone(0.14, func(t: float) -> float: return f * (1.0 + t * 1.2))
+		bubble = Synth.shape(bubble, func(t: float, _l: float) -> float: return minf(t / 0.02, 1.0) * exp(-t / 0.04))
+		b = _add(b, bubble, rng.randf_range(0.06, 0.12), rng.randf_range(0.35, 0.65))
+	return _as_step(b, 2.0)
 
 
 func _jump(_v: int) -> PackedFloat32Array:
@@ -843,7 +864,7 @@ func _land_snow(_v: int) -> PackedFloat32Array:
 
 func _splash(v: int) -> PackedFloat32Array:
 	# The whole body: a big splash, lower, over the deep plunge it makes.
-	return _as_step(_weighed(_heard_step("water", [4, 6, 1][v], 0.75, 1.1), 180.0, 0.6), 8.0)
+	return _as_step(_weighed(_at_once(_heard_step("water", [4, 6, 1][v], 0.75, 1.1)), 180.0, 0.6), 8.0)
 
 
 ## Thin ice cracking underfoot (Steps, WorldCells.thin_ice): a few sharp snaps close
@@ -898,29 +919,26 @@ func _wood_hit(hz: float, ring: float) -> PackedFloat32Array:
 	return Synth.normalize(Synth.mix(b, Synth.normalize(thunk, 1.0), 0.6), 0.75)
 
 
-func _chop(_v: int) -> PackedFloat32Array:
-	return _wood_hit(rng.randf_range(210.0, 280.0), 0.05)
+func _chop(v: int) -> PackedFloat32Array:
+	# The axe bites into the trunk: a short blow of wood, with the trunk's own low knock under it.
+	return _as_step(_weighed(_at_once(_heard_step("chop", v, 0.95)), 240.0, 0.4), -1.0)
 
 
 func _knock(_v: int) -> PackedFloat32Array:
 	return Synth.gain(_wood_hit(rng.randf_range(320.0, 420.0), 0.03), 0.8)
 
 
-func _dig(_v: int) -> PackedFloat32Array:
-	var thud := Synth.env(Synth.lowpass(Synth.white(0.3, rng), 500.0), 0.004, 0.06)
-	var grit := Synth.env(Synth.grains(0.3, 300.0, 0.01, 1400.0, 1.0, rng, 1.5), 0.01, 0.09)
-	var scrape := Synth.env(Synth.bandpass(Synth.white(0.3, rng), 2600.0, 6.0), 0.01, 0.05)
-	var b := Synth.mix(Synth.normalize(thud, 1.0), Synth.normalize(grit, 1.0), 0.7)
-	return Synth.normalize(Synth.mix(b, Synth.normalize(scrape, 1.0), 0.15), 0.7)
+func _dig(v: int) -> PackedFloat32Array:
+	# The blade goes in, and the soil it turns up crumbles off.
+	var blade := Synth.normalize(_heard_step("shovel", 0, rng.randf_range(0.72, 0.9)), 1.0)
+	var soil := Synth.lowpass(Synth.normalize(_heard_step("soil", v, 0.75), 1.0), 2200.0)
+	return _as_step(_weighed(Synth.mix(blade, soil, 0.6, 0.07), 160.0, 0.45), 4.0)
 
 
-func _hit_stone(_v: int) -> PackedFloat32Array:
-	var f := rng.randf_range(1500.0, 2100.0)
-	var ping := Synth.tone(0.5, f, [[1.0, 1.0, 0.09], [1.73, 0.6, 0.06], [2.62, 0.4, 0.04], [3.9, 0.2, 0.02]])
-	var click := Synth.env(Synth.highpass(Synth.white(0.05, rng), 2000.0), 0.0003, 0.004)
-	var gravel := Synth.env(Synth.grains(0.3, 120.0, 0.008, 2500.0, 1.5, rng, 2.0), 0.02, 0.08)
-	var b := Synth.mix(Synth.normalize(ping, 0.5), Synth.normalize(click, 1.0), 0.7)
-	return Synth.normalize(Synth.mix(b, Synth.normalize(gravel, 1.0), 0.4), 0.7)
+func _hit_stone(v: int) -> PackedFloat32Array:
+	# The blow on the rock, and a moment later the chips that fall from it.
+	var b := Synth.normalize(_heard_step("rock", v, 0.95), 1.0)
+	return _as_step(Synth.mix(b, Synth.normalize(_heard_step("chips", v, 0.8), 1.0), 0.35, 0.05), 4.0)
 
 
 func _rustle(_v: int) -> PackedFloat32Array:
