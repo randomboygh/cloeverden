@@ -822,6 +822,11 @@ func _test_rugs() -> void:
 		"an old rug dyed in a vat keeps its colour in the pattern: %s" % [Picture.dyes_used("tools:rug", green)])
 	_check(Picture.clean("tools:rug", ";" + ".".repeat(256)) == ";" and Picture.clean("tools:rug", ";") == ";"
 		and Picture.clean("tools:canvas_small", "") == "", "a rug woven bare keeps a \";\", a canvas stays empty")
+	var canvas: Dictionary = Items.get_item("tools:rug").canvas
+	var pattern: String = canvas.picture
+	canvas.picture = "plants:dye_nothing;" + "2".repeat(256)
+	_check(Picture.clean("tools:rug", "") == ";", "an old rug whose pattern's dyes are gone is bare")
+	canvas.picture = pattern
 	var w := _flat(32)
 	var placed := _placed(w)
 	var e: Dictionary = placed.put("tools:rug", Vector3i(10, 1, 10), {"text": "plants:dye_blue"})
