@@ -10965,7 +10965,8 @@ func _line_aside() -> void:
 	hud.toggle_menu()
 	await _frames(2)
 	_check(line.call().position.is_equal_approx(alone.position) and is_instance_valid(told)
-		and told.get_combined_minimum_size().is_equal_approx(wide), "and back in its place: %s, it was %s" % [line.call(), alone])
+		and told.get_combined_minimum_size().is_equal_approx(wide), "and back in its place: %s, it was %s; the line of the freeze %s, it was %s" % [line.call(), alone,
+			told.get_combined_minimum_size() if is_instance_valid(told) else "gone", wide])
 	hud.toggle_menu()
 	hud.toasts.clear()
 	main.controls.set_touch(touch)
