@@ -300,9 +300,13 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   record, saved and sent with the chunk), which tells its stump's size. Under the open sky a tree needs room only for its
   trunk and the lowest leaves over it (`open_height`, a look's `room`): the rest of a crown rises over the world's
   ceiling, drawn whole, with no cells there.
+  A wood is planted a quarter thinner than its biome's chance says (`WorldGen._crowded`, decision 455): of two trees
+  within 4 columns the one of the later roll is left out, the nearest places looked at first and only so many of them
+  (`CROWD_TREES`) that woods of any thickness lose about a quarter, the closest pairs first. It reads the columns' rolls alone, so
+  it comes out the same from any chunk.
   Undergrowth: near some 4 trees in 10, where there is ground for it, stands a sapling of their kind at one of its four
   stages (`WorldGen._undergrowth`, `_sprout`: an ordinary sapling's record with `Growth.UNDERGROWTH` for its third
-  field). Both come only in chunks made anew: a saved chunk keeps what it has. Test `tree_sizes_test`.
+  field). All three come only in chunks made anew: a saved chunk keeps what it has. Test `tree_sizes_test`.
   Pieces of wood lying in the woods (decision 5А of the trees' redraw): a log, a fallen trunk with its limbs, a broken
   trunk with a sprout (`Growth.PIECE_LOG` / `PIECE_FALLEN` / `PIECE_BROKEN`, TreeLooks `pieces`, drawn in 3D from
   the species' `volume.yaml`, `tools/art/trees/src/p3d_wood.py`). One place in each `Growth.PIECE_BLOCK` (8) square of

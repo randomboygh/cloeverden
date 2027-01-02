@@ -265,7 +265,7 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 	var cut: float = st.get("cut", FALL_CUT_3D) * TreeVolumes.grown_at(col)
 	var node := MeshInstance3D.new()
 	node.mesh = TreeVolumes.falling_mesh(species, i, foot, Growth.turn_of(col), TreeVolumes.own_step_at(col),
-		TreeVolumes.year_of(species, col))
+		TreeVolumes.year_of(species, col), TreeVolumes.limits_at(game.world, col, species, i, foot.y))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Lying, it reaches as far as it stood high; the shader lays it out sheared.
 	var r := 20.0
