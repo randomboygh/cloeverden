@@ -183,7 +183,8 @@ func _look() -> void:
 		show_deaths = bool(game.settings.value("death_words", true))
 	var reach := Placed.SIGN_READ * CELL
 	# A sign's window shows the text itself (and the panels would show over its shade).
-	var open: bool = game.hud.sign_window != null
+	# Nor over one's own body: the death screen says it all (DeathScreen).
+	var open: bool = game.hud.sign_window != null or game.get("character") != null and game.character.is_dead()
 	var nearest: Variant = null
 	var best := INF
 	if not open:
