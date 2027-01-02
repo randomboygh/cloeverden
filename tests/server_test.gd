@@ -18,6 +18,7 @@ const PlayerCode := preload("res://src/client/net/player_code.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Socket := preload("res://src/client/net/socket.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -63,6 +64,8 @@ const ServerNote := preload("res://src/shared/world/server_note.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 const ROOT := "user://test_saves/server"
+## The land of the test's world: round its start the ground is level, and the players here walk straight on at one height.
+const LEVEL_LAND := WorldOptions.DEFAULT_SETTINGS
 const PORT := 7791
 ## The port the saved world is opened at again: another address, as a tunnel's is at each start.
 const MOVED := PORT + 2
@@ -236,6 +239,7 @@ func _run_clean() -> void:
 	server.config.password = PASSWORD
 	server.config.console = false
 	server.config.seed_value = 5
+	server.config.settings = LEVEL_LAND.duplicate()
 	server.config.world = ""
 	server.quit_on_stop = false
 	server.config.autosave = 2.0
@@ -1603,6 +1607,7 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	server.config.password = PASSWORD
 	server.config.console = false
 	server.config.seed_value = 5
+	server.config.settings = LEVEL_LAND.duplicate()
 	server.config.world = ""
 	server.quit_on_stop = false
 	root.add_child(server)

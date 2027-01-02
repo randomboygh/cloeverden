@@ -11,7 +11,7 @@ extends RefCounted
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
 
-const WorldGen := preload("res://src/shared/world/world_gen.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Clock := preload("res://src/shared/game/nature/clock.gd")
@@ -44,8 +44,13 @@ var password := ""
 ## path; "" for the world of `seed_value` and `settings`.
 var world := ""
 var seed_value := 20261018
-## WorldGen's settings of a new world.
-var settings: Dictionary = WorldGen.DEFAULT_SETTINGS.duplicate()
+## WorldGen's settings of a new world, today's land where the file says nothing.
+var settings: Dictionary = WorldOptions.NEW_SETTINGS.duplicate():
+	set(v):
+		settings = v
+		_unnamed = []
+## Those of `settings` nobody named, neither the file nor the game's window (world_of).
+var _unnamed: Array = WorldOptions.SETTING_KEYS.duplicate()
 ## The bundles of a new world; empty for every bundle there is.
 var mods: Array = []
 ## The terminal is read for commands (not in tests, nor on a server the game starts apart from itself: LocalHost.launch).
@@ -155,6 +160,8 @@ func read(path := "") -> void:
 	world = str(cfg.get_value("world", "folder", world))
 	seed_value = int(cfg.get_value("world", "seed", seed_value))
 	for k: String in settings:
+		if cfg.has_section_key("world", k):
+			_unnamed.erase(k)
 		var v: Variant = cfg.get_value("world", k, settings[k])
 		# The biome the world starts in by its id, as a host writes it by hand («biomes:taiga»), or its number.
 		settings[k] = Biomes.number_of(v) if k == "start" and v is String and v.contains(":") else int(v)
@@ -448,10 +455,26 @@ func take(values: Dictionary) -> void:
 ## WorldStore.root; the folder of `seed_value` and `settings` when `world` is "".
 func world_path() -> String:
 	if world == "":
-		return WorldStore.world_dir(seed_value, settings)
+		return world_of(seed_value)
 	if world.contains("://") or world.begins_with("/"):
 		return world
 	return WorldStore.root + "/" + world
+
+
+## The folder of the world of `seed_number` and `settings`. A setting nobody named may have been another when the world was
+## made: none at all before NEW_SETTINGS, or not there yet in a version before this one. So with no world of today's
+## settings there the unnamed ones go back to the old land one by one, the newest first, till a saved world is found.
+func world_of(seed_number: int) -> String:
+	var today := WorldStore.world_dir(seed_number, settings)
+	var then := settings.duplicate()
+	var dir := today
+	for i in range(_unnamed.size() - 1, -2, -1):
+		if WorldStore.saved_in(dir):
+			return dir
+		if i >= 0:
+			then[_unnamed[i]] = WorldOptions.DEFAULT_SETTINGS[_unnamed[i]]
+			dir = WorldStore.world_dir(seed_number, then)
+	return today
 
 
 ## `m` if it is one of the modes of fighting (Rules.pvp), else "land".

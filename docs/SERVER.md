@@ -36,9 +36,6 @@ title="My server"
 password="change-me"
 ```
 
-A new world made with so short a file has the land of the game's first versions. For today's land (river systems,
-climate zones, canyons, grottos) take the section `[world]` of the full file too.
-
 **The full file**, [`server.example.cfg`](../assets/pc/server.example.cfg), lies beside the game: every setting with what
 it does, the values it takes and an example. The values in it are the defaults.
 
@@ -48,6 +45,7 @@ Worth knowing:
 - A line that begins with `;` is a note. Your notes stay when the server changes a setting itself (the commands `motd`
   and `cheats`).
 - A change of `seed` or of the land's settings in `[world]` starts another world. The old one stays on the disk.
+- A server without these lines makes a new world with today's land, and goes on with the world it already has.
 - Options of the command line win over the file: `./run-server.sh --config server.cfg --port 7778`.
 - Without `--config` the server reads `server.cfg` in the game's data folder. That one belongs to the window «Create a
   server», which writes it anew without your notes, so keep a file of your own.

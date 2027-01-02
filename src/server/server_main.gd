@@ -390,7 +390,7 @@ func renew(new_seed: int, folder := "") -> bool:
 	if server == null or server.stopping:
 		return false
 	# A save whose bundles are not all here is not opened: the server would stop.
-	var path := WorldStore.world_dir(new_seed, config.settings)
+	var path := config.world_of(new_seed)
 	if folder != "":
 		path = folder if folder.contains("://") or folder.begins_with("/") else WorldStore.root + "/" + folder
 	var opened := WorldStore.read_world(path)
