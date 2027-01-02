@@ -616,6 +616,8 @@ var _started := false
 var _kept_tame: Array = []
 ## What the made up for is still to do (_plan_refill): [kind, share, around, cells].
 var _refills: Array = []
+## The people round whom it is still to be noted (_plan_refill_of), one a frame.
+var _refill_round: Array = []
 
 ## A walker looks the floor up again after this much of a cell walked within one
 ## cell: a slope under its feet is followed a step late, less than a pixel.

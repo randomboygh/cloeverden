@@ -293,9 +293,9 @@ func _halls_here() -> bool:
 
 
 ## A flock that hangs is behind every mouth but one with another flock by it.
-func _families(kind: String, key: Vector2i, n: int) -> int:
+func _families(kind: String, key: Vector2i, n: int, groups: float) -> int:
 	if not _mouth_here or not AiRules.SPECIES[kind].hangs:
-		return super(kind, key, n)
+		return super(kind, key, n, groups)
 	var middle := (Vector2(key) + Vector2(0.5, 0.5)) * WorldData.CHUNK * CELL
 	for a in animals:
 		if a.kind == kind and Vector2(a.pos.x, a.pos.z).distance_to(middle) < FLOCKS_APART:

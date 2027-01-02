@@ -67,8 +67,11 @@ func update(delta: float) -> void:
 	respawn_timer += delta
 	if respawn_timer > RESPAWN_EVERY:
 		respawn_timer = 0.0
-		_plan_refill()
-	_refill_some(REFILL_MOST)
+		_refill_round.assign(people)
+	if _refills.is_empty() and not _refill_round.is_empty():
+		_plan_refill_of(_refill_round.pop_back())
+	else:
+		_refill_some(REFILL_MOST)
 	step_runs(delta)
 	step_flocks(delta)
 	step_homes(delta)

@@ -199,6 +199,8 @@ const CLOSE_SEAL := Protocol.CLOSE_SEAL
 ## Polls a close waits after the last message sent, so the message goes first: a close
 ## frame goes before the data queued (wslay sends control frames first).
 const CLOSE_AFTER := 2
+## The longest kind of a message told in the log (slowest): what a player sends may be any text.
+const KIND_MOST := 24
 
 
 ## A connection: a socket, and the player on it once welcomed.
@@ -352,6 +354,8 @@ var go_back: Callable
 ## Bytes that went out to everyone and came in from them (ServerLoad).
 var sent := 0
 var got := 0
+## The message of the last poll that took longest: its kind and microseconds (ServerLoad names it in a long tick).
+var slowest := ["", 0]
 ## Keeps a setting a command changed in the settings file: (key) -> bool (Config.keep, the
 ## server's scene; none in tests).
 var keep_setting: Callable

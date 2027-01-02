@@ -357,8 +357,17 @@ func _test_families() -> void:
 	var y: int = life.world.surface_y(40, 40)
 	var e := life.lay_home("animals:bear_den", Vector3i(40, y, 40))
 	var key := WorldData.chunk_key(40, 40)
-	_check(life._families(BEAR, key + Vector2i(1, 0), 2) == 0, "no other of its kind settles by it")
-	_check(life._families(WOLF, key, 1) == 1, "another kind does")
+	_check(life._families(BEAR, key + Vector2i(1, 0), 2, 2.0) == 0, "no other of its kind settles by it")
+	_check(life._families(WOLF, key, 1, 1.0) == 1, "another kind does")
+	# Whether a family comes goes by the chunk, not by the dice of each coming: as many as `count` has over many chunks.
+	var come := 0
+	var same := true
+	for i in 400:
+		var at := Vector2i(1000 + i % 20, 1000 + i / 20)
+		var n := life._families(WOLF, at, 0, 0.25)
+		come += n
+		same = same and life._families(WOLF, at, 1, 0.25) == n
+	_check(same and come > 70 and come < 130, "the same chunks have a family each time, a quarter of them (%d of 400)" % come)
 	life._populate_chunk(key)
 	_check(life.animals.size() == 1 and life.animals[0].kind == BEAR and life.animals[0].den == e.cell, "a bear comes back to its den with the land")
 	life._populate_chunk(key)
