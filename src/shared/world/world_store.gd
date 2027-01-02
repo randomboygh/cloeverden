@@ -301,12 +301,6 @@ func exists() -> bool:
 	return FileAccess.file_exists(dir + "/" + WORLD) or FileAccess.file_exists(dir + "/" + BACKUP)
 
 
-## Whether a world is saved in folder `path`, its going back to a copy cut off (mend) too; touches nothing there, as somebody
-## may be playing it.
-static func saved_in(path: String) -> bool:
-	return [WORLD, BACKUP, RESTORED + "/" + READY].any(func(f: String) -> bool: return FileAccess.file_exists(path + "/" + f))
-
-
 ## Whether `meta`, a world.json as read, is one this game opens: a format it reads (not
 ## one of a newer game) and a seed.
 static func usable(meta: Dictionary) -> bool:

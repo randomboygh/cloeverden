@@ -19,6 +19,11 @@ const Rules := preload("res://src/shared/game/rules.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 
+## What a new world is made with: as «New world» gives it (the client's `Settings.DEFAULTS`, `world_*`: server_config_test
+## compares), and what a server takes for the settings nobody named (world_of).
+const NEW_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1,
+	"climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+	"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "smooth": 1, "pools": 1, "nets": 1, "start": 0}
 const FILE := "user://server.cfg"
 ## Where read and write go when given no path: FILE, but server_test keeps its own.
 static var file := FILE
@@ -45,7 +50,7 @@ var password := ""
 var world := ""
 var seed_value := 20261018
 ## WorldGen's settings of a new world, today's land where the file says nothing.
-var settings: Dictionary = WorldOptions.NEW_SETTINGS.duplicate():
+var settings: Dictionary = NEW_SETTINGS.duplicate():
 	set(v):
 		settings = v
 		_unnamed = []
@@ -469,12 +474,19 @@ func world_of(seed_number: int) -> String:
 	var then := settings.duplicate()
 	var dir := today
 	for i in range(_unnamed.size() - 1, -2, -1):
-		if WorldStore.saved_in(dir):
+		if _saved_in(dir):
 			return dir
 		if i >= 0:
 			then[_unnamed[i]] = WorldOptions.DEFAULT_SETTINGS[_unnamed[i]]
 			dir = WorldStore.world_dir(seed_number, then)
 	return today
+
+
+## Whether a world is saved in folder `path`, its going back to a copy cut off (WorldStore.mend) too; touches nothing there,
+## as somebody may be playing it.
+static func _saved_in(path: String) -> bool:
+	return [WorldStore.WORLD, WorldStore.BACKUP, WorldStore.RESTORED + "/" + WorldStore.READY].any(func(f: String) -> bool:
+		return FileAccess.file_exists(path + "/" + f))
 
 
 ## `m` if it is one of the modes of fighting (Rules.pvp), else "land".

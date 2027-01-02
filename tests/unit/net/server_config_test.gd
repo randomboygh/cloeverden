@@ -63,7 +63,7 @@ func _test_example() -> void:
 	_check(example.load(EXAMPLE) == OK, "the example is read")
 	var c := Config.new()
 	c.rules = Rules.new().to_dict()
-	_check(WorldOptions.NEW_SETTINGS.keys() == WorldOptions.SETTING_KEYS, "every world setting has its value for a new world")
+	_check(Config.NEW_SETTINGS.keys() == WorldOptions.SETTING_KEYS, "every world setting has its value for a new world")
 	_check(WorldOptions.SETTING_KEYS.all(func(k: String) -> bool:
 		return c.settings[k] == int(SettingsBase.DEFAULTS["world_" + k])), "a server's new world is the one «New world» gives")
 	c.title = "My server"
@@ -92,25 +92,25 @@ func _test_worlds_found() -> void:
 	var was := WorldStore.root
 	WorldStore.root = "user://test_config_saves"
 	WorldStore.erase_dir(WorldStore.root)
-	var today := WorldStore.world_dir(7, WorldOptions.NEW_SETTINGS)
-	var before := WorldOptions.NEW_SETTINGS.merged({"pools": 0, "nets": 0}, true)
+	var today := WorldStore.world_dir(7, Config.NEW_SETTINGS)
+	var before := Config.NEW_SETTINGS.merged({"pools": 0, "nets": 0}, true)
 	var c := Config.new()
 	c.seed_value = 7
 	_check(c.world_path() == today, "with no world there a new one has today's land")
-	for made: Dictionary in [WorldOptions.DEFAULT_SETTINGS, before, WorldOptions.NEW_SETTINGS]:
+	for made: Dictionary in [WorldOptions.DEFAULT_SETTINGS, before, Config.NEW_SETTINGS]:
 		var dir := WorldStore.world_dir(7, made)
 		DirAccess.make_dir_recursive_absolute(dir)
 		FileAccess.open(dir + "/world.json", FileAccess.WRITE).store_string("{}")
 		_check(c.world_path() == dir, "the world made before is found: %s, not %s" % [dir, c.world_path()])
-	_check(c.world_of(8) == WorldStore.world_dir(8, WorldOptions.NEW_SETTINGS), "another seed is another world")
+	_check(c.world_of(8) == WorldStore.world_dir(8, Config.NEW_SETTINGS), "another seed is another world")
 	WorldStore.erase_dir(today)
-	c.settings = WorldOptions.NEW_SETTINGS.duplicate()
+	c.settings = Config.NEW_SETTINGS.duplicate()
 	_check(c.world_path() == today, "the settings the game's window gives are taken as they are")
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	f.store_string("[world]\nseed=7\nnets=1\nsize=2\n")
 	f.close()
 	c = Config.new()
 	c.read(FILE)
-	_check(c.world_path() == WorldStore.world_dir(7, WorldOptions.NEW_SETTINGS.merged({"size": 2}, true)), "what the file names stays")
+	_check(c.world_path() == WorldStore.world_dir(7, Config.NEW_SETTINGS.merged({"size": 2}, true)), "what the file names stays")
 	WorldStore.erase_dir(WorldStore.root)
 	WorldStore.root = was

@@ -325,7 +325,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   character ([apart.md](apart.md)).
 - `assets/pc/server.example.cfg` — every setting with what it does and its default, in both PC builds; a new setting goes
   there too (`server_config_test` compares). Its `[world]` is what «New world» gives (`Settings.DEFAULTS` `world_*`): a server
-  takes the same for what its file leaves out (`WorldOptions.NEW_SETTINGS`), and `Config.world_of` finds the world made
+  takes the same for what its file leaves out (`Config.NEW_SETTINGS`), and `Config.world_of` finds the world made
   before, when the settings left out meant the land of the first versions or were not there yet. `assets/pc/Dockerfile`, in the
   Linux build — the server in a container: commands through the pipe `/tmp/commands`, a signal (`docker stop`) becomes
   `stop`. The host's guide: [SERVER.md](../../SERVER.md).
