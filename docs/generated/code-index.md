@@ -1457,7 +1457,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icons/icon_nature_art.gd`: The pictures of what grows and what animals give: wood, stone, plants, fruit and berries, seeds, meat and fish, drawn by tools/art/icons/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 - `tools/art/icons/icon_north_art.gd`: The pictures of what the cold lands give (mammoth ivory, blue ice, cloudberries, golden root, soapstone) and of what is made of it, drawn by tools/art/icons/icon_art.gd (its GROUPS and RAMPS explain…
 - `tools/art/icons/icon_pie_art.gd`: The pictures of the pies (plants/pies): a part of the items' pictures (IconArt.PARTS, its format there).
-- `tools/art/icons/icon_pig_art.gd`: The pictures of what pigs give (backlog 2ав line 10): the carcass, the lard fresh, salted and smoked, the truffle they dig up and the roast made with it.
+- `tools/art/icons/icon_pig_art.gd`: The pictures of what pigs give (backlog 2ав line 10): the carcass, the lard fresh, salted and smoked, the truffle they dig up and the roast made with it, and the piglet held in the arms, one for each…
 - `tools/art/icons/icon_pole_art.gd`: The picture of the carved pole ("Tools", the "Carved pole" bundle), drawn by tools/art/icons/icon_art.gd (its GROUPS and RAMPS explain the letters).
 - `tools/art/icons/icon_shield_art.gd`: The items' pictures, the part of the shields (content/tools/shield/): see icon_art.gd for the letters.
 - `tools/art/icons/icon_statue_art.gd`: The picture of the stone statue ("Tools", the "Stone statue" bundle), drawn by tools/art/icons/icon_art.gd (its GROUPS and RAMPS explain the letters): a beast on its plinth.
