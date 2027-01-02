@@ -340,14 +340,15 @@ func _process(delta: float) -> void:
 		view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	else:
 		# Behind a card on the whole screen a world that goes on (a server's) keeps its last picture too.
-		_draw_view(hud.card_covers())
+		_draw_view(hud.card_covers() or fight_fx != null and fight_fx.still())
 	_step_warmup()
 	freeze_log.update()
 	t = perf.note("camera", t)
 	if ready_to_play:
 		hud.update_state()
 		death_screen.update()
-		death_fx.update(delta)
+		if fight_fx == null or not fight_fx.still():
+			death_fx.update(delta)
 		controls.update_tip(delta)
 		auto_quality.update()
 		_report_fps(delta)

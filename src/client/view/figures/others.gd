@@ -219,11 +219,18 @@ func take_gone(id: int) -> void:
 		return
 	people.erase(id)
 	var now := Time.get_ticks_msec() / 1000.0
-	one.gone = now - (1.0 - _shown(one, now)) * SHOW_TIME
+	one.gone = maxf(now - (1.0 - _shown(one, now)) * SHOW_TIME, one.get("falls", -INF))
 	one.figure.torch.visible = false
 	for flame: CPUParticles3D in one.flames:
 		flame.emitting = false
 	_leaving.append(one)
+
+
+## The blow that killed player `id` is on its way on the screen: their figure stands for `seconds` yet, though the server tells
+## them gone at once (HurtFx).
+func felled(id: int, seconds: float) -> void:
+	if people.has(id):
+		people[id].falls = Time.get_ticks_msec() / 1000.0 + seconds
 
 
 ## How much of `one` is in sight at `now` (seconds), 0..1: all of it SHOW_TIME seconds after it came, nothing as long

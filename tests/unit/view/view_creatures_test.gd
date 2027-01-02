@@ -4,11 +4,14 @@ extends "res://tests/unit/test_case.gd"
 const CreaturesView := preload("res://src/client/game/creatures.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const Flinch := preload("res://src/client/common/flinch.gd")
 const Incline := preload("res://src/client/game/incline.gd")
 
 
 func run() -> void:
 	_test_animal_flinch()
+	_test_ready_looks()
+	_test_taken_whole()
 	_test_boar_states()
 	_test_bear_states()
 	_test_drawn_states("animals:fox", "the fox")
@@ -55,7 +58,7 @@ func _test_animal_flinch() -> void:
 	var off := (sprite.position - rest) * PixelView.PIXELS_PER_UNIT
 	var away := signf(PixelView.screen_dir(Vector2(1.0, 0.0)).x)
 	var along := Vector2(off.x, off.z).dot(PixelView.right) * away
-	_check(roundf(off.y) == CreaturesView.FLINCH_UP and roundf(along) == CreaturesView.FLINCH_PX,
+	_check(roundf(off.y) == Flinch.UP and roundf(along) == Flinch.PX,
 		"as the blow lands it jerks up and away from the blow (%s)" % off)
 	_check(PixelView.sprite_flash(sprite) == PixelView.FLASH_STEPS, "and flashes wholly red")
 	# A fire's shadow on it meanwhile keeps the flash, and the flash the shade.
@@ -86,6 +89,54 @@ func _test_animal_flinch() -> void:
 	c._process(0.05)
 	_check(c._flinching.is_empty(), "one gone flinches no more")
 	c.free()
+
+
+## One making ready for a blow looks at the player only when it is after them: a cat crouched before a mouse looks at the mouse,
+## though the player stands behind it.
+func _test_ready_looks() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	c.wildlife = RemoteWildlife.new()
+	c.tracks = Focus.new()
+	var a := RemoteWildlife.Animal.new()
+	a.kind = "animals:house_cat"
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	c.wildlife.animals.append(a)
+	c._on_born(a)
+	c.tracks.focus = a.pos - Vector3(2.0, 0.0, 0.0)
+	var look = c._looks[a]
+	var east := signf(PixelView.screen_dir(Vector2(1.0, 0.0)).x)
+	a.state = "windup"
+	a.facing = 1.0
+	c._frame(a, look, 0.0, 1.0)
+	_check(look.view == CreaturesView.SIDE and look.side == east, "a cat ready for a mouse looks at it, its back to the player (%s)" % look.side)
+	a.after_me = true
+	c._frame(a, look, 0.0, 1.1)
+	_check(look.side == -east, "one after the player looks at them (%s)" % look.side)
+	c.free()
+
+
+## One swallowed or carried off is not seen any more at once; another that went waits for its body a moment.
+func _test_taken_whole() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	w.born.connect(c._on_born)
+	w.gone.connect(c._on_gone)
+	for id in [1, 2]:
+		w.take_born([id, "animals:mouse", 0, Vector3(10.0 + id, 3.0, 10.0)])
+	w.take_gone([1, true])
+	_check(c._fallen.is_empty() and w.animals.size() == 1, "a mouse a cat took leaves no picture of it")
+	w.take_gone([2])
+	_check(c._fallen.size() == 1 and w.animals.is_empty(), "one that went waits for its body")
+	c._bodies_step(INF)
+	c.free()
+
+
+class Focus:
+	extends RefCounted
+	var focus := Vector3.ZERO
 
 
 ## The boar (tools/art/animals/beasts.py): a row of 61 frames; it gallops as it flees, walks about, paws the ground as it warns, plays
@@ -145,9 +196,14 @@ func _test_boar_states() -> void:
 	c._on_gone(a)
 	_check(b.sprite == sprite and b.dies_at > now + 0.2 and c._dying.has(b), "it takes the beast's sprite, to fall as the blow lands")
 	var was_falling := waits_falling and c.falling(key, drop)
-	c._bodies_step(b.dies_at + CreaturesView.FLASH_HOLD * 0.5)
-	_check(b.frame == 0 and PixelView.sprite_flash(sprite) == PixelView.FLASH_STEPS,
-		"it flashes red as the blow that kills it lands, as a flinch does")
+	c._bodies_step(b.dies_at + Flinch.WHITE_TIME * 0.5)
+	_check(b.frame == 0 and PixelView.sprite_flash(sprite) == PixelView.FLASH_WHITE, "it is white as the blow that kills it lands")
+	c._bodies_step(b.dies_at + Flinch.WHITE_TIME * 1.1)
+	_check(PixelView.sprite_flash(sprite) == PixelView.FLASH_STEPS, "then red, as a flinch is")
+	b.dies_at = Time.get_ticks_msec() * 0.001
+	_check(c.finish(0.2), "one's own blow kills it")
+	c._bodies_step(b.dies_at - 0.1)
+	_check(b.dies_at > Time.get_ticks_msec() * 0.001 + 0.15 and PixelView.sprite_flash(sprite) == PixelView.FLASH_WHITE, "it stands white before it falls")
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
 	_check(b.frame == 1 and c._dying.has(b), "it falls through its frames of death")
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 3.5)

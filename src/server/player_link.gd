@@ -347,6 +347,8 @@ func _init(s) -> void:
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
 	session.guards.blocked.connect(_on_blocked)
+	session.fights.struck.connect(_on_struck_by_hand)
+	session.wildlife.mauled.connect(_on_mauled)
 	session.wildlife.howled.connect(_on_howled)
 	session.companions.warned.connect(_on_warned)
 	session.wildlife.spitted.connect(_on_spitted)
@@ -424,6 +426,8 @@ func leave() -> void:
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
 	session.guards.blocked.disconnect(_on_blocked)
+	session.fights.struck.disconnect(_on_struck_by_hand)
+	session.wildlife.mauled.disconnect(_on_mauled)
 	session.wildlife.howled.disconnect(_on_howled)
 	session.companions.warned.disconnect(_on_warned)
 	session.wildlife.spitted.disconnect(_on_spitted)
@@ -1635,9 +1639,10 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 				out.append(_event(Protocol.LIMP, [a.id, true]))
 			_mark_trail(a, 0)
 		var old: Variant = _snapped.get(a.id)
-		if old != null and (a.away != 0.0 or _same_snap(old, a)):
+		if old != null and (a.away != 0.0 or _same_snap(old, a, session.wildlife.after(a, who))):
 			continue
-		var s := [a.id, a.pos, a.lift, a.facing, a.flying, a.perched, a.moving, a.hop, a.left, a.near, a.state]
+		var s := [a.id, a.pos, a.lift, a.facing, a.flying, a.perched, a.moving, a.hop, a.left, a.near, a.state,
+			session.wildlife.after(a, who)]
 		if _snapped.get(a.id) != s:
 			_snapped[a.id] = s
 			snap.append(s)
@@ -1735,8 +1740,8 @@ static func _far(a, home: Vector2i, reach: int) -> bool:
 
 ## Whether animal `a` stands as entry `old` told: no Array is made for one that did
 ## not move (most stand still most frames, and over the loop this runs every frame).
-static func _same_snap(old: Array, a) -> bool:
-	return old[1] == a.pos and old[10] == a.state and old[3] == a.facing and old[6] == a.moving \
+static func _same_snap(old: Array, a, after: bool) -> bool:
+	return old[11] == after and old[1] == a.pos and old[10] == a.state and old[3] == a.facing and old[6] == a.moving \
 		and old[7] == a.hop and old[2] == a.lift and old[4] == a.flying and old[5] == a.perched \
 		and old[8] == a.left and old[9] == a.near
 
@@ -2185,6 +2190,24 @@ func _on_rang(e: Dictionary, by: int, item: String) -> void:
 	_push(Protocol.RANG, [at, reach, float(it.get("bell", {}).get("call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell", {}).get("sound", ""))])
 
 
+## A player was hit by another (Fights.struck).
+func _on_struck_by_hand(to, from: Vector3, damage: float, item: String) -> void:
+	_tell_hurt(to, from, damage, "player:" + item)
+
+
+func _on_mauled(a, to, damage: float) -> void:
+	_tell_hurt(to, a.pos, damage, "animal:" + a.kind)
+
+
+## `to`, this player or one they see, was hurt by `damage` points from `from` by `what` (Protocol.HURT).
+func _tell_hurt(to, from: Vector3, damage: float, what: String) -> void:
+	var last: bool = to.vitals.is_dead()
+	if to == who:
+		_push(Protocol.HURT, [0, from, ceili(damage), what, last])
+	elif "id" in to and _people.has(to.id):
+		_push(Protocol.HURT, [_number(to), from, ceili(damage), what, last])
+
+
 ## A shield took a blow (Guards.blocked): the player's own, or that of one they see.
 func _on_blocked(by, id: String, from: Vector3, up: bool) -> void:
 	if by == who:
@@ -2352,7 +2375,7 @@ func _on_gone(a) -> void:
 	_packs.erase(a.id)
 	_pack_told.erase(a.id)
 	if not send_world or _beasts.erase(a.id):
-		_push(Protocol.ANIMAL_GONE, [a.id])
+		_push(Protocol.ANIMAL_GONE, [a.id, true] if a.taken else [a.id])
 
 
 func _on_stepped(a, at: Vector3, dir: Vector2, left: bool, size: float) -> void:

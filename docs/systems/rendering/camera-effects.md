@@ -435,11 +435,23 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
     player or in a duel. A touch, a key, a beast or the player walking off brings it back (`let_go`); meanwhile a tap on the world does
     nothing else (`away`, `Controls`).
   - A weapon drawn (`WeaponAim.share`) brings the view nearer and toward the aim (`CameraRig.zoom`, `aside`); a beast in `warn`, `charge` or `bite`
-    within `WARY_REACH` makes it back off.
+    within `WARY_REACH` and after this player (`after_me`, not a cat at its mouse) makes it back off.
   - The last blow (`last_blow`: a beast of `BIG` kg or more, a far kill, the end of a duel by `duel_over`) comes near, and is slow
     (`Engine.time_scale`) only alone in one's own world.
   - `CameraRig.set_zoom` scales the picture drawn, so coming nearer costs nothing; under 1 the image is made larger once, as it begins, by what
-    the strength needs. `hold` is the benchmark's (case key `fight`). The reddening of the side a hurt came from is `BodyFeedback.hurt_from`.
+    the strength needs. `hold` is the benchmark's (case key `fight`).
+  - A blow taken (`hurt_fx.gd`, `FightFx.hurts`; the user's picks 2027-01-02) comes by the event `HURT`: the one struck flinches and flashes red
+    (`Player.take_blow`, by `src/client/common/flinch.gd`, which beasts share), `body_hit` sounds, lower the harder the blow; these two stay with
+    the effects off. For the player's own, `BodyFeedback.struck` reddens the side it came from, the wider the harder (`SIDE_LOOKS`, from `LIGHT`
+    to `HEAVY` points), and lays a mark there for about a second (`src/client/ui/hud/blow_marks.gd`: claws of a `sweep`, a dent of a `rush` or a
+    blunt thing, teeth, the cut of a blade; large and see-through, no blood). From `DAZES` on it also dulls nature and the music (`Volumes.daze`).
+  - The blow that kills (one's own at a beast or a player, the last of a duel, or one the player dies of; the user's ask 2027-01-02) stops all for
+    `LOOKS.freeze` s as it meets the body (`freeze`): the 3D view keeps that frame (`still`, `MainFrame._draw_view`), so it is the same with others
+    in the world, and alone the world waits too (`Engine.time_scale` at `FREEZE_PACE`). The one struck is white all over meanwhile and `Flinch.WHITE_TIME`
+    after (`PixelView.FLASH_WHITE`, `Creatures.finish`, `Player.whiten`), then reddens and falls. Another player killed stands till the blow lands
+    (`Others.felled`). Killed by somebody else, they are white without the standstill. Not with the effects off.
+  - A blow held on for shoves the beast's picture up to `Flinch.SHOVE` pixels (less the heavier it is, `Creatures.SHOVED_KG`), raises dust and
+    takes more tufts off it. `voice` names the sound of a blow by the weapon and what it met (`hit_blade`, `hit_blunt`, `hit_fist`, `hit_shell`).
 - `src/client/view/effects/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
   pick 2026-12-26, decision 323) — what the wind carries right before the lens, out of focus: a leaf in autumn wind or a summer
   gale (in the colours of the crowns round the view, `Effects.torn`; none in a land without trees) or a petal while trees are in

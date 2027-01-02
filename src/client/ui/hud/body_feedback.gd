@@ -16,6 +16,7 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Body := preload("res://src/shared/game/player/body.gd")
 const Vitals := preload("res://src/shared/game/player/vitals.gd")
+const BlowMarks := preload("res://src/client/ui/hud/blow_marks.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## What a change of each kind looks like: frame and number colour, and icon.
@@ -76,6 +77,12 @@ var _fade := FADE
 var _from := Vector2.ZERO
 var _from_at := -10000
 const FROM_MS := 700
+## How strong that hurt was, 0 light..1 heavy (struck): how deep and how red that side goes, soft and bright
+## (Settings `fight_fx`): [share of the screen's shorter side, its redness], light to heavy.
+var _hard := 0.5
+const SIDE_LOOKS := [[], [Vector2(0.06, 0.26), Vector2(0.45, 0.8)], [Vector2(0.1, 0.42), Vector2(0.7, 1.0)]]
+## The marks of blows on the screen's edge (BlowMarks), drawn over the redness.
+var marks := BlowMarks.new()
 ## How weak the body is (0 at LOW_HEALTH and over, 1 at none) and the heart's beat clock.
 var _weak := 0.0
 var _beat := 0.0
@@ -132,6 +139,8 @@ func _process(delta: float) -> void:
 	elif _beat != 0.0:
 		_beat = 0.0
 		queue_redraw()
+	if marks.step(delta):
+		queue_redraw()
 	_dark_picture()
 	var warmth: float = v.warmth if not c.is_dead() else Vitals.COMFORT
 	var want := maxf(clampf((Vitals.COLD - warmth) / (Vitals.COLD - Vitals.FREEZING + CHILL_FULL), 0.0, 1.0),
@@ -173,6 +182,15 @@ func hurt_from(push: Vector2) -> void:
 		return
 	_from = -PixelView.screen_dir(push).normalized()
 	_from_at = Time.get_ticks_msec()
+
+
+## A blow from `from` (world units) of `power` 0..1 hurt the body and left `mark` (HurtFx.mark_of) on that side.
+func struck(from: Vector3, power: float, mark: String) -> void:
+	hurt_from(Vector2(game.player.position.x - from.x, game.player.position.z - from.z))
+	_hard = power
+	if game.fight_fx.strength > 0 and _from != Vector2.ZERO:
+		marks.add(mark, _from, power, game.fight_fx.strength == 2)
+		queue_redraw()
 
 
 ## Shows a change of `n` points of `kind`: the frame, stronger for more, and its number.
@@ -239,6 +257,12 @@ func _draw() -> void:
 			_band(full.grow(-i * BAND), Color(CHILL_COLOR, 0.55 * k * (1.0 - float(i) / bands)))
 	if _weak > 0.0:
 		_heart(full)
+	_reddens(full)
+	marks.draw(self, full)
+
+
+## The frame of a hurt, a heal or food.
+func _reddens(full: Rect2) -> void:
 	if frame <= 0.0:
 		return
 	if frame_color == UiStyle.DANGER and _from != Vector2.ZERO and Time.get_ticks_msec() - _from_at < FROM_MS + 1000.0 * _fade \
@@ -252,9 +276,9 @@ func _draw() -> void:
 
 ## The side of `full` the hurt came from reddens, thick there and gone toward the corners' far ends; the others keep a trace.
 func _side(full: Rect2) -> void:
-	var bright: bool = game.fight_fx.strength == 2
-	var deep := minf(full.size.x, full.size.y) * (0.34 if bright else 0.2)
-	var most := (0.95 if bright else 0.6) * frame
+	var how: Array = SIDE_LOOKS[clampi(game.fight_fx.strength, 1, 2)]
+	var deep := minf(full.size.x, full.size.y) * lerpf(how[0].x, how[0].y, _hard)
+	var most := lerpf(how[1].x, how[1].y, _hard) * frame
 	var clear := Color(frame_color, 0.0)
 	var c := [full.position, Vector2(full.end.x, full.position.y), full.end, Vector2(full.position.x, full.end.y)]
 	var ins := [Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0)]

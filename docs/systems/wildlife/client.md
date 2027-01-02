@@ -23,9 +23,9 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   together: there are 40 thousand frames, and kept for good they made the game in a browser grow by the hour): frame 0 at rest, the steps' frames by the way gone (`stride`), the
   wings' frames in the air (`FLAP_RATE` beats a second; one of `GLIDER_MASS` and more glides now and then); it sets the picture anew when the server moved the beast (`Animal.fresh`); a beast off every screen (`near`
   off) changes its picture only then. A beast struck flinches as the blow meets it (frames 3–4 of the swing):
-  its picture jerks `FLINCH_UP` pixels up, down again over `FLINCH_JERK`, and `FLINCH_PX` pixels along the
-  screen away from the one who struck, then shakes back (`FLINCH_HZ`, `FLINCH_DAMP`) and stands still after
-  `FLINCH_TIME`. Meanwhile it flashes red, drawn by `sprite.gdshader` and never into the frames: wholly for
+  its picture jerks `UP` pixels up, down again over `JERK`, and `PX` pixels along the
+  screen away from the one who struck, then shakes back (`HZ`, `DAMP`) and stands still after
+  `TIME` (`src/client/common/flinch.gd`, people too; a strong blow shoves it farther, `SHOVE`). Meanwhile it flashes red, drawn by `sprite.gdshader` and never into the frames: wholly for
   `FLASH_HOLD`, then fading in `PixelView.FLASH_STEPS` steps till `FLASH_TIME` (`flash_step`); the step rides in
   the sprite's scale along z with the fire shadows' shade, never under 1, the culling box even about z
   (`PixelView.flash_sprite`, `shade_sprite`, `_fit`). One's own blow: `flinch` from `Controls._did` (the answer's `animal`, at `STRIKE` of the
@@ -34,8 +34,10 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   point where blows land on it (`BLOW_HEIGHT` over its feet) whose striker stood within `STRIKE_REACH` of
   it; a point in a solid cell (a trunk, the ground dug) is no blow. Only the flinching ones are walked each
   frame. As the blow lands (on a beast killed too: `felled` with the striker's place) tufts of its `coat` come
-  off it, fur or feathers, no blood (`Effects.tufts`, a few pixel tufts in its own picture's colours, picked
-  once per species by `coat_colors` from the image `body_size` reads anyway). Shots `strike-deer`,
+  off it, fur or feathers, chips off `scales` and a `shell`, more by a strong blow, no blood (`Effects.tufts`, a few pixel tufts in its own picture's colours, picked
+  once per species by `coat_colors` from the image `body_size` reads anyway). One making ready for a blow is turned to the
+  player only when it is after them (`Animal.after_me`, the last of a `SNAP` entry), else the way it came at its prey. One
+  swallowed or carried off (`Animal.taken`) is gone at once; any other waits `BODY_WAIT` for its body. Shots `strike-deer`,
   `strike-boar`, `tufts-boar`, `tufts-hare`, `tufts-grouse`.
 - A species with `breeds` (the hens, the wolf) has the views' rows of its picture once for each breed; `Animal.tint` is the
   breed's number, its body's too. In the row after the steps, the idle ones and the attack come its cry (`call` frames,
