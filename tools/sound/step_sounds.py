@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Measures steps and splashes in free recordings (RECORDINGS) and writes tools/sound/step_sounds.gd, what
+tools/make_sounds.gd builds the player's steps, strokes and splashes from (_heard_step). Only these measurements go into
+the repository, not the recordings.
+
+  python3 tools/sound/step_sounds.py <folder with the recordings, named as in CUTS, as mono 22050 Hz WAV>
+
+A step has no pitch: it is measured as how loud each narrow band of frequencies is every HOP seconds, less the hush of
+the recording. Water is measured in narrower bands, as its bubbles ring. Needs numpy.
+"""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bird_voices import RATE, letters, read  # noqa: E402
+
+HOP = 0.004
+# Bands to an octave, and the lowest and highest edge (Hz): what is trodden on, and water.
+DRY = (3, 70, 10500)
+WET = (6, 110, 10500)
+
+# All are CC0 or in the public domain, which asks for no author's name.
+RECORDINGS = {
+    "fantozzi_*": 'opengameart.org, "Fantozzi\'s Footsteps (Grass/Sand & Stone)", CC0',
+    "rpg_*": 'opengameart.org, "50 RPG sound effects" by Kenney, footstepNN, CC0',
+    "tiny_*": 'opengameart.org, "Different steps on wood, stone, leaves, gravel and mud", CC0',
+    "sfx_wood_*": 'opengameart.org, "100 CC0 SFX #2", footstep_wood_NN, CC0',
+    "sand": 'opengameart.org, "Water Splash and sand footsteps", sand_footsteps, CC0',
+    "snow_*": 'opengameart.org, "42 Snow and Gravel Footsteps", CC0',
+    "splash_*": 'opengameart.org, "40 CC0 water / splash / slime SFX", splash_NN, CC0',
+    "bathtub": "commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg, public domain",
+}
+
+# kind: [bands, [recording, from, seconds (0 the whole of it), what is below this (Hz) is the recorder's rumble], ...]
+CUTS = {
+    "grass": [DRY] + [["fantozzi_Sand" + n, 0, 0.3, 90] for n in ("L1", "R1", "L2", "R2", "L3", "R3")],
+    "dirt": [DRY] + [["rpg_" + n, 0, 0.26, 60] for n in ("00", "01", "02", "05", "06", "08")],
+    "stone": [DRY] + [["fantozzi_Stone" + n, 0, 0.3, 90] for n in ("L1", "R1", "L2", "R2", "L3", "R3")],
+    "sand": [DRY] + [["sand", t, 0.34, 120] for t in (0.18, 0.84, 1.42, 2.02, 2.64, 3.24)],
+    "snow": [DRY] + [["snow_" + n, 0, 0.44, 160] for n in ("01", "02", "03", "06", "08", "ice_05")],
+    "wood": [DRY] + [["tiny_wood01", 0, 0, 75], ["tiny_wood02", 0, 0, 75], ["tiny_wood03", 0, 0, 75],
+                     ["sfx_wood_01", 0, 0, 75], ["sfx_wood_02", 0, 0, 75], ["sfx_wood_04", 0, 0, 75]],
+    "wade": [WET] + [["splash_" + n, 0, 0.5, 110] for n in ("02", "03", "08", "12", "13", "14")],
+    "water": [WET] + [["bathtub", t, 1.25, 110] for t in (3.48, 6.56, 12.28, 20.86, 25.0, 30.26, 37.5, 42.08)],
+}
+
+
+def bands(spec):
+    count, lo, hi = spec
+    n = int(round(np.log2(hi / lo) * count))
+    return lo * (hi / lo) ** (np.arange(n + 1) / n)
+
+
+def loudness(x, edges):
+    """How loud each band of `x` is every HOP seconds (bands × moments)."""
+    size = len(x) + RATE // 5
+    f = np.fft.rfft(x, size)
+    fr = np.fft.rfftfreq(size, 1 / RATE)
+    n = int(HOP * RATE)
+    win = np.hanning(2 * n + 1)[1:-1]
+    win /= win.sum()
+    rows = []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        b = np.fft.irfft(np.where((fr >= lo) & (fr < hi), f, 0), size)[:len(x)]
+        rows.append(np.convolve(b * b, win, "same")[::n])
+    return np.array(rows)
+
+
+def main():
+    out = ["extends RefCounted",
+           "## Made by tools/sound/step_sounds.py from free recordings of steps and splashes: how loud each band between two EDGES (Hz)",
+           "## is every HOP seconds, a letter of LEVELS each (a dB a letter, the last is the loudest moment of the sound).",
+           "## tools/make_sounds.gd builds the steps, the strokes and the splashes from it (_heard_step).",
+           "", "const HOP := %s" % HOP, "const EDGES := {"]
+    for kind, (spec, *_) in CUTS.items():
+        out.append('\t"%s": [%s],' % (kind, ", ".join("%d" % e for e in bands(spec))))
+    out += ["}", "const SOUNDS := {"]
+    for kind, (spec, *cuts) in CUTS.items():
+        edges = bands(spec)
+        out.append('\t"%s": [' % kind)
+        for name, start, long, rumble in cuts:
+            x = read(os.path.join(sys.argv[1], name + ".wav"))
+            power = loudness(x, edges)
+            # The hush of a long recording lies between its sounds; a single step is cut too close to have one.
+            hush = np.percentile(power, 20, axis=1) * 2.0 if len(x) > 2 * RATE else np.percentile(power, 4, axis=1)
+            power = np.maximum(power - hush[:, None], 0.0)
+            power[edges[:-1] < rumble] = 0.0
+            a = int(start / HOP)
+            power = power[:, a:a + int(long / HOP)] if long else power[:, a:]
+            # From the moment the foot is heard: 30 dB under the loudest.
+            whole = power.sum(0)
+            heard = np.nonzero(whole > whole.max() * 1e-3)[0]
+            power = power[:, max(heard[0] - 1, 0):heard[-1] + 1]
+            loud = np.sqrt(power)
+            out.append("\t\t[")
+            out += ['\t\t\t"%s",' % letters(row, loud.max()) for row in loud]
+            out.append("\t\t],")
+            print(kind, name, start, "%.2f s" % (power.shape[1] * HOP))
+        out.append("\t],")
+    out.append("}")
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "step_sounds.gd"), "w").write("\n".join(out) + "\n")
+
+
+main()
