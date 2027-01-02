@@ -51,5 +51,5 @@ A course: where from, which way, how bent, the size, the pace, `acts` (`BREATH`,
 
 ## Seeing one
 
-«Settings → Testing → World → Call a whale» (cheat `whale`), in a boat on the deep sea. Shot key `whale`: `[kind, size, act, seconds into it, way, east, south]`; the
+«Settings → Testing → World → Call a whale» (cheat `whale`: true, or the kind) or «Screen effects → Rare phenomena», of the kind asked for, in a boat on the deep sea. Shot key `whale`: `[kind, size, act, seconds into it, way, east, south]`; the
 benchmark's part «a whale going by» (`WhaleView.hold`). Tests: `tests/unit/nature/whale_test.gd`.

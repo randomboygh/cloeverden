@@ -257,7 +257,12 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
   the game. A switch holds an effect on through its owner's `held` dictionary (`CameraRig`, `AirEffects`, `Sky`,
   `BodyFeedback`), which the owner takes as the least its effect is, whatever the body or the weather; a button
-  plays one once. «All off» and closing let every effect go; nothing is changed in the game. A new full-screen
+  plays one once. «All off» and closing let every effect go; nothing is changed in the game. Its first group, «Rare phenomena», is the
+  exception: it calls them into the world itself, for everyone in it (the cheats `phenomenon` and `whale`, so only for who may cheat there).
+  A button brings a meteorite, an eclipse, a humpback or a sperm whale, a switch holds one that lasts (a bloom, the salmon run, a flight; one at a
+  time, as «World → Rare phenomenon», and it shows what the world holds); every phenomenon of the mods is there by itself. They stay when the window
+  closes, «All off» ends the one held and an eclipse called. Heat lightning (`Sky.flash_afar`) and the whirls round the player (`WhirlAir.held`)
+  in that group are pictures alone. A new full-screen
   effect gets a row there (and `held` on its owner if it follows a state). The shots `screen-fx`, `screen-fx-<name>`
   (key `screen_fx`) in `tools/shot/shots.gd`.
 - «Game statistics» (decision 315): a tap on the statistics (`PerfPanel.opened`, an amber arrow at its right end; the

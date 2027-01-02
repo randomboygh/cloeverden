@@ -61,6 +61,9 @@ const PhotoMode := preload("res://src/client/ui/photo/photo_mode.gd")
 const Settings := preload("res://src/client/ui/settings/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ScreenEffects := preload("res://src/client/ui/settings/screen_effects.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Calendar := preload("res://src/shared/game/nature/calendar.gd")
+const Whales := preload("res://src/shared/game/nature/whales.gd")
 const DeathFx := preload("res://src/client/view/effects/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const Covered := preload("res://src/client/common/covered.gd")
@@ -2580,12 +2583,28 @@ func _test_screen_effects() -> void:
 				_check(w.has_method(e[2]), "the effects window plays %s" % e[2])
 			elif e[0] == "hold":
 				w.hold(e[2], true)
+				if e[2][0] == "whirls":
+					continue
 				var owner = w._owner(e[2][0])
 				_check(owner != null and owner.held.get(e[2][1]) == e[2][2], "the effects window holds %s" % [e[2]])
 	_check(not plays.is_empty() and w._switches.size() > 10, "the effects window has buttons and switches")
+	# The rare phenomena: each of the mods' has its button or switch, asked of the server; the switches show what the world holds.
+	var lasting := Phenomena.ALL.filter(func(r: Dictionary) -> bool: return Phenomena.waits(r) <= 0.0)
+	_check(w._rare.size() == lasting.size() and w._rare_calls().size() == Phenomena.ALL.size() - lasting.size() + ScreenEffects.WHALES.size(),
+		"the effects window has every rare phenomenon")
+	_check(ScreenEffects.WHALES.keys() == Whales.KINDS, "and every whale")
+	_check(fake.effects.whirls.held.is_finite(), "the whirls go round the player")
+	w._rare[lasting[0].id].toggled.emit(true)
+	w.call_whale("sperm")
+	_check(fake.settings.asked == [{"phenomenon": lasting[0].id}, {"whale": "sperm"}], "both are asked of the server (%s)" % [fake.settings.asked])
+	fake.clock.calendar.take([[lasting[0].id, -1.0]])
+	_check(w._rare[lasting[0].id].button_pressed and not w._rare[lasting[1].id].button_pressed, "the switch of the one held is on")
 	w.show_death("snow")
 	_check(fake.death_fx.preview and fake.death_fx.force == "snow", "a death look is shown while alive")
 	w.close()
+	_check(fake.settings.asked.size() == 2 and not fake.effects.whirls.held.is_finite(), "closing leaves the world what was called into it")
+	w.all_off()
+	_check(fake.settings.asked[-1] == {"phenomenon": ""}, "«all off» ends the phenomenon held")
 	_check(fake.view.held.is_empty() and fake.sky.held.is_empty() and fake.effects.air.held.is_empty()
 		and fake.hud.feedback.held.is_empty() and fake.hud.fader.held.is_empty() and not fake.death_fx.preview, "closing the effects window lets every effect go")
 	host.free()
@@ -2593,7 +2612,8 @@ func _test_screen_effects() -> void:
 
 ## What the effects window reaches of the game: each owner's `held`, DeathFx's preview.
 class FakeHeld:
-	var held := {}
+	var held: Variant = {}
+	var whirls: FakeHeld
 	var preview := false
 	var force := ""
 	var look := ""
@@ -2605,7 +2625,27 @@ class FakeHeld:
 		look = ""
 
 
+class FakeAsked:
+	var asked := []
+
+	func may_cheat() -> bool:
+		return true
+
+	func send_cheats(d: Dictionary) -> void:
+		asked.append(d)
+
+	func set_phenomenon(id: String) -> void:
+		asked.append({"phenomenon": id})
+
+
+class FakeClock:
+	var calendar := Calendar.new()
+
+
 class FakeGame:
+	var settings := FakeAsked.new()
+	var clock := FakeClock.new()
+	var player := Node3D.new()
 	var view := FakeHeld.new()
 	var sky := FakeHeld.new()
 	var effects := FakeHeld.new()
@@ -2614,6 +2654,8 @@ class FakeGame:
 
 	func _init() -> void:
 		effects.air = FakeHeld.new()
+		effects.whirls = FakeHeld.new()
+		effects.whirls.held = Vector3.INF
 		hud.feedback = FakeHeld.new()
 		hud.fader = FakeHeld.new()
 

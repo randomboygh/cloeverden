@@ -154,7 +154,7 @@ influence on the world; four minutes in all at the default pace of the day, a mi
 in the schema: on the server a step of the session (`calendar.runs`, `calendar.wave`), on the client the same copy
 (`game.clock.calendar`, its signal `changed`). A thing of a far land is something special, never what progress asks for.
 
-**To see one**: «Testing → World → Rare phenomenon» holds any of them at its height (the cheat `phenomenon`), a meteorite comes down at
+**To see one**: «Testing → World → Rare phenomenon» and the first group of «Testing → Debug → Screen effects» hold any of them at its height (the cheat `phenomenon`), a meteorite comes down at
 once, before the one asking if they stand in the taiga (shot key `meteor`: seconds after it is first seen; shots `meteor-*`), an eclipse begins at once, by day and under a clear sky (shot key
 `eclipse`: the share of the sun covered, held; shots `eclipse-*`; the cheat `eclipse` the same); the shot key
 `phenomenon` (with `comes`: so many of its animals are waited for by the player; `wedge` [kind, how many, how many cells past the

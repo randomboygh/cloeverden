@@ -1615,6 +1615,11 @@ func update_surf(delta: float, storm_wind: float) -> void:
 	surf_clock = fmod(surf_clock + delta / lerpf(SURF_PERIOD, SURF_PERIOD_STORM, sea_rough), SURF_WRAP)
 
 
+## One flash of heat lightning now, whatever the weather («Эффекты экрана»).
+func flash_afar() -> void:
+	heat.flash()
+
+
 ## The benchmark holds a flash of heat lightning (HeatFlashes.held).
 func hold_heat(on: bool) -> void:
 	heat.held = on

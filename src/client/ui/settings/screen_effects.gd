@@ -6,19 +6,27 @@ extends "res://src/client/ui/kit/window.gd"
 ## no shade, the world above it seen as it plays. A switch holds an effect on until it is
 ## turned off (the owners' `held`: CameraRig, AirEffects, Sky, BodyFeedback, HudFade; DeathFx.preview),
 ## a button plays one once (BodyFeedback.preview, Hud.glow, Sky.struck, CameraRig.shake).
-## Nothing here changes the game; closing lets every held effect go.
+## Nothing of these changes the game; closing lets every held effect go.
+## «Редкие явления» are the other way round: the phenomena of the mods (Phenomena) and the whales are called into the world
+## itself, for everyone in it (Cheats, as the page «Мир»), so they stay when the window closes; «Выключить всё» ends those
+## held and an eclipse called.
 ## `game` is the Main node.
 
 const Cards := preload("res://src/shared/content/cards.gd")
 const DeathFx := preload("res://src/client/view/effects/death_fx.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Calendar := preload("res://src/shared/game/nature/calendar.gd")
 const LevelUp := preload("res://src/client/ui/hud/level_up.gd")
 
 ## The groups: icon, name and their effects. An effect is [kind, name, what]:
 ## "hold" a switch, `what` [owner, key, value] (owner "view", "air", "sky", "body", "fade": the HUD left alone);
 ## "once" a button, `what` the name of the method of this window that plays it;
 ## "death" the death's looks (DeathFx.LOOKS), a button each, lit while shown;
-## "cards" how a collectible card of each grade is put together (CardMaking), a button each.
+## "cards" how a collectible card of each grade is put together (CardMaking), a button each;
+## "rare" the rare phenomena: a button for each that comes and goes by itself, a switch for each that lasts.
 const GROUPS := [
+	["star", "[sfx_rare]", [["rare", "", null], ["once", "[sfx_heat_lightning]", "_heat_lightning"],
+		["hold", "[sfx_whirls]", ["whirls", "near", true]]]],
 	["moon_new", "[sfx_death]", [["death", "", null]]],
 	["person", "[sfx_body]", [
 		["once", "[sfx_hurt_light]", "_hurt_light"], ["once", "[sfx_hurt_hard]", "_hurt_hard"],
@@ -49,6 +57,8 @@ const LOOK_NAMES := {
 	"night": "[sfx_look_night]", "moths": "[sfx_look_moths]", "leaves": "[sfx_look_leaves]",
 	"snow": "[sfx_look_snow]", "stars": "[sfx_look_stars]", "fog": "[sfx_look_fog]",
 }
+## The whales that may be called, by kind (Whales.KINDS).
+const WHALES := {"humpback": "[sfx_humpback]", "sperm": "[sfx_sperm_whale]"}
 ## The death's looks a row, and the buttons a row of the ones played once.
 const LOOKS_ROW := 3
 const ONCE_ROW := 2
@@ -65,6 +75,8 @@ var _looks := {}
 var _look := ""
 ## The switches by [owner, key].
 var _switches := {}
+## The switches of the phenomena held, by id.
+var _rare := {}
 
 
 func _init(g) -> void:
@@ -83,13 +95,22 @@ func _ready() -> void:
 	for g: Array in GROUPS:
 		_list.add_child(Kit.section(g[0], "", g[1]))
 		# The ones played once first, then the switches.
-		_once_rows(g[2].filter(func(e: Array) -> bool: return e[0] == "once"))
+		var once := []
+		for e: Array in g[2]:
+			if e[0] == "once":
+				once.append([e[1], Callable(self, e[2])])
+			elif e[0] == "rare":
+				_list.add_child(Kit.note("[sfx_rare_note]" if _may_call() else "[cheats_you_may_not]"))
+				once.append_array(_rare_calls())
+		_once_rows(once)
 		for e: Array in g[2]:
 			match e[0]:
 				"death":
 					_death_rows()
 				"cards":
 					_card_rows()
+				"rare":
+					_rare_switches()
 				"hold":
 					var s := Kit.check(e[1])
 					s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -133,14 +154,72 @@ func make_card(grade: int) -> void:
 		game.hud.show_card(Cards.ALL.pick_random().id, grade, 1)
 
 
-## The effects played once, ONCE_ROW buttons a row.
+## Whether this player may call something into the world they are in (Settings.may_cheat).
+func _may_call() -> bool:
+	return game.settings.may_cheat()
+
+
+## What is called once: the phenomena that wait for their hour (a meteorite, an eclipse) and the whales; [name, what the
+## button does, whether it works] each.
+func _rare_calls() -> Array:
+	var out := []
+	for r: Dictionary in Phenomena.ALL:
+		if Phenomena.waits(r) > 0.0:
+			out.append([r.title, game.settings.set_phenomenon.bind(r.id), _may_call()])
+	for kind: String in WHALES:
+		out.append([WHALES[kind], call_whale.bind(kind), _may_call()])
+	return out
+
+
+## A whale of `kind` comes to this player's boat; the server says why if it cannot.
+func call_whale(kind: String) -> void:
+	game.settings.send_cheats({"whale": kind})
+
+
+## The phenomena that last some days: a switch each, on while the world holds it (one at a time, Calendar.pin).
+func _rare_switches() -> void:
+	for r: Dictionary in Phenomena.ALL:
+		if Phenomena.waits(r) > 0.0:
+			continue
+		var s := Kit.check(r.title)
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.disabled = not _may_call()
+		s.toggled.connect(_hold_phenomenon.bind(r.id))
+		_rare[r.id] = s
+		_list.add_child(s)
+	var calendar: Calendar = game.clock.calendar
+	calendar.changed.connect(_show_rare)
+	_show_rare()
+
+
+func _hold_phenomenon(on: bool, id: String) -> void:
+	game.settings.set_phenomenon(id if on else "")
+
+
+## The phenomenon the world holds, "" for none.
+func _held_phenomenon() -> String:
+	var calendar: Calendar = game.clock.calendar
+	for p: Array in calendar.running:
+		if p[1] == Calendar.PINNED:
+			return p[0]
+	return ""
+
+
+func _show_rare() -> void:
+	var held := _held_phenomenon()
+	for id: String in _rare:
+		_rare[id].show_value(id == held)
+
+
+## The effects played once, ONCE_ROW buttons a row: [name, what it does, whether it works (true when left out)] each.
 func _once_rows(effects: Array) -> void:
 	var row: HBoxContainer = null
 	for e: Array in effects:
 		if row == null or row.get_child_count() >= ONCE_ROW:
 			row = Kit.row(4)
 			_list.add_child(row)
-		var b := Kit.button(e[1], Callable(self, e[2]))
+		var b := Kit.button(e[0], e[1])
+		b.disabled = e.size() > 2 and not e[2]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	# A row left with one: a blank beside it keeps the button half wide.
@@ -178,6 +257,11 @@ func hold(what: Array, on: bool) -> void:
 
 
 func _hold(on: bool, what: Array) -> void:
+	if what[0] == "whirls":
+		# They go round the place the player stood at as they were turned on.
+		var whirls = game.effects.whirls
+		whirls.held = game.player.position if on else Vector3.INF
+		return
 	var owner = _owner(what[0])
 	if owner == null:
 		return
@@ -224,6 +308,11 @@ func _lightning() -> void:
 	game.sky.struck(game.player.position + Vector3(3.0, 0.0, -2.0))
 
 
+## A flash of a thunderstorm still far off, without a sound.
+func _heat_lightning() -> void:
+	game.sky.flash_afar()
+
+
 ## A far thunder with no flash: its roll and the picture's shake (Nature.thunder).
 func _thunder() -> void:
 	if game.sound != null and game.sound.nature != null:
@@ -243,8 +332,16 @@ func _shake() -> void:
 	game.view.shake(4.0)
 
 
-## Every held effect let go, the death's look too.
+## Every held effect let go, the death's look too, and what the world holds of the rare phenomena.
 func all_off() -> void:
+	_let_go()
+	var calendar: Calendar = game.clock.calendar
+	if _may_call() and (_held_phenomenon() != "" or calendar.eclipse_runs()):
+		game.settings.set_phenomenon("")
+
+
+## The effects of this screen alone let go: the world keeps what was called into it.
+func _let_go() -> void:
 	for what: Array in _switches:
 		hold(what, false)
 	if _look != "":
@@ -252,7 +349,7 @@ func all_off() -> void:
 
 
 func close() -> void:
-	all_off()
+	_let_go()
 	closed.emit()
 	queue_free()
 

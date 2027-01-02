@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## what the ambergris is for: a scent that beasts do not see through and one to sleep by.
 
 const Whales := preload("res://src/shared/game/nature/whales.gd")
+const Cheats := preload("res://src/server/cheats.gd")
 const Moves := preload("res://src/shared/game/nature/whale_moves.gd")
 const WhaleModel := preload("res://src/client/view/models/whale_model.gd")
 const WhaleFeel := preload("res://src/client/view/effects/whale_feel.gd")
@@ -48,6 +49,9 @@ class FakeGen:
 
 
 class FakeClock:
+	const WEATHERS := [{}]
+	const FREE_AIR := -100.0
+	const FREE_WIND_DIR := -10.0
 	var day := 5.0
 
 	func now() -> float:
@@ -66,6 +70,10 @@ class Rower:
 	var riding := "tools:boat"
 	var view_half := Vector2(9.0, 20.0)
 	var dead := false
+	var said := []
+
+	func say(text: String) -> void:
+		said.append(text)
 
 	func is_dead() -> bool:
 		return dead
@@ -88,6 +96,32 @@ func run() -> void:
 	_test_felt()
 	_test_scent()
 	_test_incense()
+	_test_called()
+
+
+## A whale called by the test page (Cheats): of the kind asked for, one at a time, only to a boat at sea.
+func _test_called() -> void:
+	var made := _made()
+	var s := FakeSession.new()
+	s.whales = made[0]
+	var who: Rower = made[1]
+	who.riding = ""
+	Cheats._take_worlds(s, who, {"whale": "sperm"}, 1.0, {})
+	_check(s.whales.meeting.is_empty() and who.said == ["[whales_come_to_a_boat_at_deep_sea]"], "none comes ashore, and it is said why")
+	who.riding = "tools:boat"
+	for odd: Variant in ["shark", 1, false, ["sperm"]]:
+		Cheats._take_worlds(s, who, {"whale": odd}, 1.0, {})
+	_check(s.whales.meeting.is_empty(), "no whale of a kind there is not")
+	Cheats._take_worlds(s, who, {"whale": "sperm"}, 1.0, {})
+	_check(s.whales.meeting.get("kind") == "sperm", "the kind asked for comes")
+	Cheats._take_worlds(s, who, {"whale": "humpback"}, 1.0, {})
+	_check(s.whales.meeting.kind == "sperm" and who.said.size() == 2, "one at a time")
+
+
+class FakeSession:
+	var rules := Rules.new()
+	var clock := FakeClock.new()
+	var whales
 
 
 ## [the whales over a deep sea, the one rower on it].
