@@ -229,7 +229,7 @@ A torch, a lantern or a fire
   `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out (`Trunks.young_3d`, `young_drawn`; they draw a young tree of a
   species without young looks, a mod's, in leaf clusters). So has its sapling (the
-  sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
+  sprout, the shoot and, since decision 451, two small trees between it and the young one, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
   `p3d_sapling.py` mockup, the willow's and the palms' `p3d_young_willow_palms.py`): a stem and twigs as tubes, a
   broadleaf's leaves one by one (each a clump card of a module
   holding one leaf, the leaf rows under the style's 8 modules in the codes, the clump's bits `LEAF_BIT` 256 x (1 + its
@@ -241,7 +241,11 @@ A torch, a lantern or a fire
   takes a look with no tubes); `TreeVolumes.build` lays one
   on each bed of the chunk holding a sapling not grown a young tree yet (`TreeVolumes.sapling_look`, the species
   `Growth.sapling_tree`), through the year as its tree but with no winter's wood and no cap of snow on its dry leaves,
-  and Foliage leaves its picture out (`Trunks.sapling_3d`, `sapling_drawn`). Each tree grows its own
+  and Foliage leaves its picture out (`Trunks.sapling_3d`, `sapling_drawn`). The two small trees (stages 2 and 3) are
+  grown as the young tree is, lower and thinner, and have its shade and winter wood. The great tree (`Growth.GREAT_SIZE`,
+  1.45 of the thick one, 20 logs high at most) has one look a species, which `TreeLooks.twins` lays for the other
+  variant too (`twin`, no surfaces of its own); all three sizes are written by `tools/art/trees/src/grow_sizes.py`. The
+  contact shadow takes no trunk thicker than `WoodShade.MOST_R`. Each tree grows its own
   height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column in 15 steps, the user's pick 3Б, 2026-11-29): `build` lays its
   corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
   COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,

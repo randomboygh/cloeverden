@@ -1,4 +1,4 @@
-# The bee stings of a hive opened without a smoker or a burning torch in the hand (an item's `hive_stung`, Hives):
+# The bee stings of a hive opened without a smoker or a burning torch in the hand (an item's `hive.stung`, Hives):
 # swollen, work, jumps and swimming cost `effort` times more stamina for `time` seconds; a herbal tea takes a share
 # of it off as for any illness. Never caught from food or water (fields in content_schema.gd, `illnesses`).
 - id: bee_stings

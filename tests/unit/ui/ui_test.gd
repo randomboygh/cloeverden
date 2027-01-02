@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/debug/ui_gallery.gd")
+const PageEnd := preload("res://src/client/ui/kit/page_end.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Throbber := preload("res://src/client/ui/kit/throbber.gd")
@@ -201,9 +202,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 27 000 of the game's 240 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 27 140 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27100
+const START_LINES := 27400
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -1798,6 +1799,23 @@ func _test_words_edge() -> void:
 	_check(rooms.call() == [true, false], "a button at the bottom stands on the pad")
 	button.visible = false
 	_check(rooms.call() == [true, true], "and the words over it have the room once it is hidden")
+	# A row filled after it was added, a list and a page in it that end the panel, an empty row.
+	var row := Kit.row()
+	box.add_child(row)
+	row.add_child(Kit.button("filled later", box.queue_redraw))
+	Kit.words_ends(box)
+	_check(rooms.call() == [true, false], "a button put later into a row at the bottom stands on the pad")
+	row.visible = false
+	var page := Kit.column(4)
+	page.add_child(Kit.button("row", box.queue_redraw))
+	page.add_child(UiStyle.label("the list's last words"))
+	_check(PageEnd.lacks(page) == 6.0, "a page not shown yet tells the room it is to get")
+	box.add_child(Kit.scroll(page))
+	_check(rooms.call() == [true, false] and page.get_child(-1, true).visible and page.get_child(-1, true).custom_minimum_size.y == 2.0
+		and PageEnd.lacks(page) == 0.0, "a list at the bottom has the room under its own last words")
+	page.add_child(Kit.button("last of the list", box.queue_redraw))
+	Kit.words_ends(box)
+	_check(not page.get_child(-1, true).visible, "and none under a button")
 	box.free()
 
 
@@ -3690,10 +3708,10 @@ func _test_compass_homes() -> void:
 		for x in Minimap.ROSE_SIDE:
 			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
-	# The water compass keeps only the bed and the fire, and shows no rose (`compass_keeps`, `compass_rose`).
+	# The water compass keeps only the bed and the fire, and shows no rose (`compass.keeps`, `compass.rose`).
 	var water := Items.get_item("tools:water_compass")
-	_check(water.get("compass", false) and water.get("compass_keeps", []) == ["bed", "fire"] and not water.get("compass_rose", true)
-		and Items.get_item("tools:compass").get("compass_keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
+	_check(water.get("compass", {}).get("points", false) and water.get("compass", {}).get("keeps", []) == ["bed", "fire"] and not water.get("compass", {}).get("rose", true)
+		and Items.get_item("tools:compass").get("compass", {}).get("keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
 	mm.set_compass(true, ["bed", "fire"], false)
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
 	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])

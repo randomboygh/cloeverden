@@ -138,7 +138,7 @@ func _strike_dummy(who, way: Vector2, reach: float) -> Dictionary:
 	var arm := Tools.weapon(who.held())
 	if e.is_empty() or arm.is_empty() and who.tool().tool != "hand":
 		return {}
-	var role: String = Items.get_item(e.item).trains
+	var role: String = Items.get_item(e.item).train.kind
 	if not who.act("swing", role):
 		return {}
 	var t: Dictionary = arm if not arm.is_empty() else who.tool()
@@ -167,13 +167,13 @@ func _dummy_ahead(at: Vector3, way: Vector2, reach: float) -> Dictionary:
 
 
 ## `who` trains at thing `e` (Placed.trains) for `seconds` of the same work at a beast: its skill gets its item's
-## `train_share` of them, only while below level `train_until`. False when it teaches nothing now.
+## `train.share` of them, only while below level `train.until`. False when it teaches nothing now.
 static func train(who, e: Dictionary, seconds: float) -> bool:
 	var rec := Items.get_item(e.item)
 	var sk = who.get("skills")
-	if sk == null or rec.get("trains", "") == "" or sk.level_of(rec.trains) >= int(rec.get("train_until", 0)):
+	if sk == null or rec.get("train", {}).get("kind", "") == "" or sk.level_of(rec.train.kind) >= int(rec.get("train", {}).get("until", 0)):
 		return false
-	sk.gain(rec.trains, seconds * float(rec.get("train_share", 0.0)))
+	sk.gain(rec.train.kind, seconds * float(rec.get("train", {}).get("share", 0.0)))
 	return true
 
 
@@ -491,7 +491,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# Where in the wedge it flies: two dice, so the middle is likelier than the edges.
 	var dir := aimed.rotated(spread(who, share) * (Dice.unit() + Dice.unit() - 1.0))
 	var reach := shot_reach(item, share)
-	var burns: bool = shot_item.get("burning_shot", 0.0) > 0.0
+	var burns: bool = shot_item.get("shot", {}).get("burning", 0.0) > 0.0
 	if (burns or ropes) and aim.is_finite():
 		# A burning shot comes down where it was aimed (a press on the ground), not as far as it flies.
 		var off := Vector2(aim.x - at.x, aim.z - at.z).length()
@@ -571,7 +571,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
-	var power := shot_power(item, share) + int(shot_item.get("shot_power", 0))
+	var power := shot_power(item, share) + int(shot_item.get("shot", {}).get("power", 0))
 	if a != null:
 		_wound(who, a, _blow(who, "hunt", power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, power, at, item.id)
@@ -583,7 +583,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
 		land = fall_through(_cell_at(end))
 	# What is left of a shot that burns lies there (`spent`: a plain arrow), and what it fell on takes light.
-	var left: String = ammo if not burns else shot_item.get("spent", "")
+	var left: String = ammo if not burns else shot_item.get("shot", {}).get("spent", "")
 	if left != "" and (target.is_empty() or ammo == item.id or not placed.stick(target, left)):
 		world.add_drop(left, land, Dice.angle(), data)
 		drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))

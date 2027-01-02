@@ -366,7 +366,7 @@ var line_at := Vector3.INF
 ## work (an arrow drawn to the cheek, a sling swung, a spear drawn back, a blade raised) while it stands.
 var draw_pose := -1.0
 var draw_at := Vector3.INF
-## Whether what is drawn burns (a fire arrow, an item's `burning_shot`).
+## Whether what is drawn burns (a fire arrow, an item's `shot.burning`).
 var shot_burns := false
 var line_bite := false
 var line_float := 1

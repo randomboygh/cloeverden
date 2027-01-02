@@ -135,7 +135,9 @@ def run(path):
             m = oc.FIELD.match(ln) or re.match(r'^  - ([a-z_]+): (.*)$', ln)
             if m:
                 f[m.group(1)] = m.group(2).strip('"')
-        a = shade(f, frond) if part in ('looks', 'young') else None
+        # A sapling's sprout and shoot (stages 0, 1) are a few leaves one by one; its small trees have crowns.
+        small = part == 'sapling' and int(f.get('stage', 0)) >= 2
+        a = shade(f, frond) if part in ('looks', 'young') or small else None
         for ln in block:
             if ln.startswith('    ao: '):
                 continue

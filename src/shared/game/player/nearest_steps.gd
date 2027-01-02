@@ -111,7 +111,7 @@ static func prepare_part() -> bool:
 			if not list.by_hand(w):
 				# What bare hands cannot do waits for a tool that can.
 				var act := "act/%s/%s" % [w.act, w.from]
-				if int(list.records.get(w.to, {}).get("found_power", 0)) > 0:
+				if int(list.records.get(w.to, {}).get("found", {}).get("power", 0)) > 0:
 					# A find that needs a stronger tool than its rock does (obsidian in the walls of a lava cave).
 					act += "/" + w.to
 				_acts[act] = w

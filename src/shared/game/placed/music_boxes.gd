@@ -13,6 +13,8 @@ const Content := preload("res://src/shared/content/content.gd")
 const Melody := preload("res://src/shared/game/people/melody.gd")
 const MelodyPack := preload("res://src/shared/game/people/melody_pack.gd")
 const Music := preload("res://src/shared/game/people/music.gd")
+const Marks := preload("res://src/shared/game/craft/marks.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
 
 ## The seconds a box stays open past its melody's end, its last note ringing out.
@@ -26,7 +28,7 @@ var _playing := {}
 
 ## The melody a box of item `id` keeps with the words `text` in its slot or record: the one it is made with for none.
 static func melody_of(id: String, text: String) -> Dictionary:
-	var own := MelodyPack.read(text)
+	var own := MelodyPack.read(Marks.own(text))
 	return own if not own.is_empty() else Music.preset(Items.get_item(id).get("music_box", ""))
 
 
@@ -61,7 +63,9 @@ func put_in(who, e: Dictionary, slot: int, index: int) -> bool:
 	if text == "":
 		who.nag("music_box", "[music_box_too_long]")
 		return false
-	placed.set_tune(e, slot, {"t": text})
+	# The box keeps its maker's name, unless the melody leaves no room for it.
+	var signed := Marks.join(Placed.top_thing(e, slot), text, Marks.maker(Placed.tune_at(e, slot).get("t", "")))
+	placed.set_tune(e, slot, {"t": signed if signed.length() <= Inventory.TEXT_MOST else text})
 	return true
 
 

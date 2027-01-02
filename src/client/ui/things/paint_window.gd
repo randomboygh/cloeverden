@@ -53,7 +53,7 @@ var grid := PictureGrid.new()
 ## The picture's text the canvas holds (paid for already): when the window opened, then the
 ## last one saved.
 var was := ""
-## The frame chosen: its place in the canvas's `canvas_frames`.
+## The frame chosen: its place in the canvas's `canvas.frames`.
 var frame := 0
 ## Every dye is at hand and costs nothing: the picture is made for the device's works (PaintDesk, BookDesk).
 var free_dyes := false
@@ -405,7 +405,7 @@ func set_tool(t: int) -> void:
 	tools.set_tool(t)
 
 
-## The frame of colour `i` of the canvas's `canvas_frames`.
+## The frame of colour `i` of the canvas's `canvas.frames`.
 func set_frame(i: int) -> void:
 	frame = clampi(i, 0, _frames.size() - 1)
 	grid.frame = _frames[frame]

@@ -308,6 +308,11 @@ static func words_edge(box: Container) -> Container:
 	return box
 
 
+## Looks anew at what the panel `box` fills begins and ends with (WordsEdge.ends_of), before it is measured.
+static func words_ends(box: Container) -> void:
+	WordsEdge.ends_of(box)
+
+
 ## Things one under another, `gap` apart.
 static func column(gap := 4) -> VBoxContainer:
 	var c := VBoxContainer.new()

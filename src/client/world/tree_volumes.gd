@@ -78,8 +78,8 @@ const BUNCHES := 2
 const ATLAS_W := 2048
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
 const MAX_QUADS := 1 << 16
-## A sapling's stages (Plants.stage: the sprout, the shoot), each with its looks' variants (volume.yaml `sapling`).
-const SAPLING_STAGES := 2
+## A sapling's stages (Plants.stage: the sprout, the shoot, two small trees), each with its looks' variants (volume.yaml `sapling`).
+const SAPLING_STAGES := 4
 ## What a tree does over the year, as the shader's seasons take it (tree_seasons.gdshaderinc: COLOR.g's high bits, the
 ## drawing + 16 x this): an evergreen (snow lies on it), one going bare, one keeping its dry leaves under the snow, a
 ## dead tree, a tree of the hot zones (no snow, no dry leaves; year_of picks them).
@@ -139,7 +139,7 @@ static var looks := {}
 ## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
 static var young := {}
 ## The saplings' looks of each species that has them (volume.yaml `sapling`): species -> stage 0's variants, then
-## stage 1's (Plants.stage: the sprout, the shoot).
+## stage 1's and so on (Plants.stage: the sprout, the shoot, two small trees).
 static var sapling := {}
 ## Whether each tree grows its own height (Growth.own_scale); the shots that set the 3D trees against their mockups
 ## turn it off (tools/shot.gd: a row of young trees, the pictured trees' looks).
@@ -317,7 +317,7 @@ static func setup() -> bool:
 			continue
 		var data: Variant = Content.parsed(p.volume)
 		if not data is Dictionary or not data.get("looks") is Array \
-				or data.looks.size() != p.looks.size() or not data.get("codes") is Array or not data.get("bark") is Array:
+				or data.looks.size() != _own_looks(p.looks) or not data.get("codes") is Array or not data.get("bark") is Array:
 			push_warning("tree volumes: cannot read %s" % p.volume)
 			continue
 		var c: Array = data.codes
@@ -382,13 +382,14 @@ static func setup() -> bool:
 		else:
 			continue
 		looks[i] = mine
+		var own := mine.size()
 		ramp_rows[i] = ramps.size()
 		ramps.append(_ramp(p))
 		if not little.is_empty():
 			young[i] = little
 		if not sap.is_empty():
 			sapling[i] = sap
-		if cuts.size() == mine.size():
+		if cuts.size() == own:
 			stumps[i] = cuts
 		if not lying.is_empty():
 			pieces[i] = lying
@@ -413,7 +414,7 @@ static func setup() -> bool:
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
 			_shaded(lk, one)
-		for lk: Dictionary in mine + little:
+		for lk: Dictionary in mine + little + sap:
 			_opened(lk)
 		# Its fruit on the grown trees' crowns and the young ones' (the saplings have none).
 		if not (p.get("fruit", []) as Array).is_empty():
@@ -423,6 +424,10 @@ static func setup() -> bool:
 			for lk: Dictionary in mine + little:
 				if share > 0.0 and lk.has("fruit"):
 					lk.winter_berries = _winter_fruit(lk.fruit, share)
+		# The great look serves every variant (TreeLooks.twins).
+		for list: Array in [mine, cuts]:
+			while not list.is_empty() and list.size() < p.looks.size():
+				list.append(list[-1])
 	var species := barks.size()
 	var bush_ramps := _bushes(pics, modules, fronds, barks, maps)
 	if pics.is_empty():
@@ -1326,10 +1331,11 @@ static func _lay_item(job: PairJob, it) -> bool:
 			return true
 		var year := year_of(Growth.sapling_tree(bed), c)
 		var crown := crown_now(year)
-		var more: int = lk.quads if crown else lk.parts[1].quads
+		var winter := winter_now(lk, year)
+		var more: int = (lk.quads if crown else wood_quads(lk)) + (lk.winter_quads if not winter.is_empty() else 0)
 		if job.quads + more > MAX_QUADS:
 			return false
-		_lay(job.surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), year, crown, [],
+		_lay(job.surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), year, crown, winter,
 			job.bounds)
 		job.quads += more
 	else:
@@ -1484,6 +1490,11 @@ static func sapling_look(f: Array, col: Vector2i) -> Dictionary:
 		return {}
 	var st := clampi(Plants.stage(str(f[0]), float(f[1])), 0, SAPLING_STAGES - 1)
 	return sapling[species][st * TreeLooks.YOUNG_VARIANTS + Growth.variant_of(col, TreeLooks.YOUNG_VARIANTS)]
+
+
+## How many of the looks `list` (TreeLooks.read) are their own, not another's twins (TreeLooks.twins).
+static func _own_looks(list: Array) -> int:
+	return list.filter(func(l: Dictionary) -> bool: return not l.get("twin", false)).size()
 
 
 ## What the tree of `species` on column `col` does over the year (YEAR_*, Foliage.year_kind): one of look.yaml's

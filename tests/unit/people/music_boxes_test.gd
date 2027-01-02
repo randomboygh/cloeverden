@@ -12,6 +12,7 @@ const ServerTime := preload("res://src/client/net/server_time.gd")
 const Props := preload("res://src/client/game/props.gd")
 const MusicBoxWindow := preload("res://src/client/ui/things/music_box_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Marks := preload("res://src/shared/game/craft/marks.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 
 const CELL := WorldData.CELL
@@ -26,6 +27,7 @@ func run() -> void:
 	_test_pack_bad()
 	_test_box()
 	_test_melody_in()
+	_test_marked()
 	_test_kept()
 	_test_along()
 	_test_heard()
@@ -159,6 +161,27 @@ func _test_melody_in() -> void:
 	_check(_ask(a, Protocol.PROP_TAKE, [key]) != null and _s.placed.by_key(key).is_empty(), "the table is taken up")
 	i = a.who.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == BOX)
 	_check(i >= 0 and Inventory.text_of(a.who.inventory.slots[i]) == tune.t, "the box on it keeps its melody")
+	_close([a])
+
+
+## A box signed by its maker keeps the name with another melody in it, on the table, in the bag and in a save.
+func _test_marked() -> void:
+	_open()
+	var a := _who(1, "Аня")
+	var at := _set_down(a.who, Marks.join(BOX, "", "Smith"))
+	var key: Vector3i = at[0]
+	var slot: int = at[1]
+	a.who.melodies = [_long(60)]
+	a.who.melodies_given = true
+	_check(_ask(a, Protocol.MUSIC_BOX_PUT, [key, slot, 0]) == true, "a melody is put into a signed box")
+	var e: Dictionary = _s.placed.by_key(key)
+	_check(Marks.maker(Placed.tune_at(e, slot).t) == "Smith", "its maker's name stays")
+	_check(MusicBoxes.melody_in(e, slot) == _sorted(a.who.melodies[0]), "and the melody is read beside it")
+	_hold(a.who, "")
+	_s.placed.tap_top(a.who, e, e.cell)
+	var i: int = a.who.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == BOX)
+	var text := Inventory.text_of(a.who.inventory.slots[i])
+	_check(Marks.maker(text) == "Smith" and Inventory.read_text(BOX, text) == text, "both are in the bag and in a save of it")
 	_close([a])
 
 

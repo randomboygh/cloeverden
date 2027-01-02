@@ -261,11 +261,14 @@ static func _sort_now(c: Control) -> void:
 ## (Kit.window_tall).
 func _lay_out(at: Vector2) -> void:
 	var room := at if fills else Kit.window_screen(at, MARGIN)
+	Kit.words_ends(box)
 	if fills:
 		panel.custom_minimum_size = room - 2 * Vector2(MARGIN, MARGIN)
 	elif full:
 		panel.custom_minimum_size = full_size(room)
 	layout(room)
+	# What it showed or hid may have changed the last line.
+	Kit.words_ends(box)
 	panel.reset_size()
 
 

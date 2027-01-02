@@ -1,13 +1,13 @@
 extends RefCounted
-## Sky lanterns (an item with `sky_lantern`, content/tools/sky_lantern; decision 403): let go from the hand or from the bag
+## Sky lanterns (an item with `sky_lantern.kind`, content/tools/sky_lantern; decision 403): let go from the hand or from the bag
 ## under the open sky (`let_go`, Protocol.SKY_LANTERN) one rises, is carried off by the wind and burns out. Its way
 ## (`at`) comes of where and when it was let go, its number and the wind of that moment alone, so the server tells it
 ## once (Session.lantern_flew) and every client near draws it alike (client/view/effects/sky_lantern_view.gd). Let go in the
 ## rain it gets wet, goes out and comes down in a few seconds.
 ##
 ## One with a written note put into it (its `storage`, as a bottle for the sea) comes down where the wind has carried it
-## (WorldData.sky_post, saved with the world) as its `sky_lands_as`, whose slot's text keeps the note as a sealed bottle's
-## does (SeaPost), and lies there `sky_lies_days` for whoever comes upon it. One without a note leaves nothing.
+## (WorldData.sky_post, saved with the world) as its `sky_lantern.lands_as`, whose slot's text keeps the note as a sealed bottle's
+## does (SeaPost), and lies there `sky_lantern.lies_days` for whoever comes upon it. One without a note leaves nothing.
 ## A rule of the server: it takes the one acting as `who`.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -17,7 +17,7 @@ const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-## The shapes a lantern may have (`sky_lantern`), in the order of the pictures.
+## The shapes a lantern may have (`sky_lantern.kind`), in the order of the pictures.
 const FORMS: Array[String] = ["dome", "round", "box"]
 ## How long one burns (seconds), and over how many of the last it dies down.
 const BURNS := 95.0
@@ -30,7 +30,7 @@ const HANDS := 0.9
 ## How soon it climbs to its height (seconds: two thirds of it), and for how long the wind by the ground holds it back.
 const CLIMB := 14.0
 const LAZY := 7.0
-## How fast it goes in still air and how much more in a wind of 1 (shares of its `sky_drift`), and the strongest wind it
+## How fast it goes in still air and how much more in a wind of 1 (shares of its `sky_lantern.drift`), and the strongest wind it
 ## feels.
 const STILL := 0.2
 const BY_WIND := 2.0
@@ -46,7 +46,7 @@ const DRY := 12
 
 ## Whether item `id` is a sky lantern.
 static func is_lantern(id: String) -> bool:
-	return id != "" and Items.get_item(id).get("sky_lantern", "") != ""
+	return id != "" and Items.get_item(id).get("sky_lantern", {}).get("kind", "") != ""
 
 
 ## The slot of `who`'s bag the lantern in the hand in use is let go from: one with no note in it before one with; -1 for none.
@@ -122,8 +122,8 @@ static func let_go(who, i: int, world, clock) -> Array:
 		var ends := lasts(wet)
 		var to := at(item, flight[1], wind, flight[3], ends, wet)
 		var due: float = clock.now() + clock.days(ends)
-		world.sky_post.append({"item": Items.get_item(item.sky_lands_as).id, "text": SeaPost.seal(held), "by": SeaPost._id(who),
-			"x": floori(to.x / WorldData.CELL), "z": floori(to.z / WorldData.CELL), "due": due, "until": due + float(item.sky_lies_days)})
+		world.sky_post.append({"item": Items.get_item(item.sky_lantern.lands_as).id, "text": SeaPost.seal(held), "by": SeaPost._id(who),
+			"x": floori(to.x / WorldData.CELL), "z": floori(to.z / WorldData.CELL), "due": due, "until": due + float(item.sky_lantern.lies_days)})
 	inv.take_slot(i, 1)
 	return flight
 
@@ -142,10 +142,10 @@ static func lasts(wet: float) -> float:
 ## `lasts`.
 static func at(item: Dictionary, from: Vector3, wind: Vector2, number: int, t: float, wet := -1.0) -> Vector3:
 	var k := float(number % 1000) * 0.0131
-	var high: float = float(item.sky_height) * (1.0 + 0.15 * sin(k * 5.0)) * (1.0 - exp(-t / CLIMB))
+	var high: float = float(item.sky_lantern.height) * (1.0 + 0.15 * sin(k * 5.0)) * (1.0 - exp(-t / CLIMB))
 	if wet >= 0.0:
 		high = lerpf(high, -HANDS, smoothstep(wet, wet + WET_FALLS, t))
-	var run: float = float(item.sky_drift) * (t - LAZY * (1.0 - exp(-t / LAZY)))
+	var run: float = float(item.sky_lantern.drift) * (t - LAZY * (1.0 - exp(-t / LAZY)))
 	var blow := wind.length()
 	var way := wind / blow if blow > 0.001 else Vector2.RIGHT.rotated(k)
 	var side := (sin(t * 0.31 + k) - sin(k)) * 0.55 + (sin(t * 0.13 + k * 2.0) - sin(k * 2.0)) * 0.8

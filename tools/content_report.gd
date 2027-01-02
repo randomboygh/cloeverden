@@ -455,7 +455,7 @@ func _stations() -> Array:
 ## mended at it, it stands in for other stations, it is set down with a tool.
 func _flags(item: Dictionary) -> Array:
 	var out := []
-	if item.fire:
+	if item.fire.here:
 		out.append("burns: put out and lit with fuel")
 	if item.repairs:
 		out.append("tools are mended here")

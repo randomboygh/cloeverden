@@ -48,7 +48,7 @@ class Scene:
 	var saves: Variant = null
 	var hosted := false
 	var runner := {"waiting": false}
-	var session := {"world": {"chunks": {1: 0, 2: 0}}, "wildlife": {"animals": [0, 0, 0]}, "placed": {"things": {1: 0}}}
+	var session := {"world": {"chunks": {1: 0, 2: 0}}, "wildlife": {"animals": [0, 0, 0]}, "placed": {"things": {1: 0}, "lairs": [0]}}
 	## The clock, us.
 	var at := SECOND
 

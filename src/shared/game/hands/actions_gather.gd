@@ -32,7 +32,7 @@ const SHAKE_TO := 2.4
 ## How far round from the side of the one shaking they land (radians either way).
 const SHAKE_SIDE := 1.3
 ## Milliseconds a thing shaken off is not taken by itself (pick_up_near), so it is seen falling and lying
-## first; a wasp nest waits while its swarm is out (its `swarm_time`).
+## first; a wasp nest waits while its swarm is out (its `swarm.time`).
 const SHAKEN_WAIT_MS := 1500
 ## Where things shaken off lie -> until when (Time.get_ticks_msec) they are not taken by themselves.
 var _settling := {}
@@ -886,7 +886,7 @@ func _fall_off(col: Vector2i, id: String, n: int, q: int, by: Vector3) -> Vector
 	world.heap_drop(id, at, n, Dice.angle(), q, lies_until(id))
 	if _settling.size() > 64:
 		_settling_at(Vector3.INF)
-	var swarm := float(Items.get_item(id).get("swarm_time", 0.0)) * 1000.0
+	var swarm := float(Items.get_item(id).get("swarm", {}).get("time", 0.0)) * 1000.0
 	_settling[at] = Time.get_ticks_msec() + maxi(SHAKEN_WAIT_MS, roundi(swarm))
 	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return at

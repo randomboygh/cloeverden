@@ -334,7 +334,7 @@ func _test_saplings() -> void:
 	clock.season = 1
 	actions.grow_fields(young_days * 0.6, 0.0)
 	_check(actions.growth(root) > 0.0 and w.get_cell(11, 1, 13) == Mat.GRASS and w.get_cell(11, 2, 13) == Mat.AIR
-		and Plants.stage(sapling, w.field_at(root)[1]) == 1, "a sapling grows unwatered on grass, a sprout then a shoot")
+		and Plants.stage(sapling, w.field_at(root)[1]) == 2, "a sapling grows unwatered on grass, a sprout, a shoot, then a small tree")
 	actions.grow_fields(young_days * 0.5, 0.0)
 	actions.grow_fields(0.01, 0.0)
 	_check(w.trees.has(Vector2i(11, 13)) and w.get_cell(11, 2, 13) == Mat.LOG and w.field_at(root)[2] == 1.0
@@ -1152,9 +1152,9 @@ func _test_sown_wild() -> void:
 			continue
 		if p.gives.keys().any(func(item: String) -> bool: return float(Items.get_item(item).get("climbs", 0.0)) > 0.0):
 			continue  # ivy is planted by its cuttings, at a wall
-		if p.gives.keys().any(func(item: String) -> bool: return Items.get_item(item).get("vine", "") != ""):
+		if p.gives.keys().any(func(item: String) -> bool: return Items.get_item(item).get("vine", {}).get("makes", "") != ""):
 			continue  # so is the wild vine, at a trellis
-		if p.gives.keys().any(func(item: String) -> bool: return float(Items.get_item(item).get("tub_grows", 0.0)) > 0.0):
+		if p.gives.keys().any(func(item: String) -> bool: return float(Items.get_item(item).get("tub", {}).get("grows", 0.0)) > 0.0):
 			continue  # and the wild lemon by its seeds, in a tub
 		var seeds := ""
 		for item: String in p.get("finds", {}):

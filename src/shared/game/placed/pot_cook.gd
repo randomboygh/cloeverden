@@ -26,11 +26,11 @@ static func open(shop, e: Dictionary) -> bool:
 	if not takes(e) or not Tools.holds(shop.who.inventory, "pot"):
 		return false
 	return Dishes.DISHES.any(func(r: Dictionary) -> bool:
-		return _at(r, e) and Crafting.level_reached({"skill": "cook", "level": r.pot_level}, shop.knowledge.skills))
+		return _at(r, e) and Crafting.level_reached({"skill": "cook", "level": r.meal.level}, shop.knowledge.skills))
 
 
 static func _at(dish: Dictionary, e: Dictionary) -> bool:
-	return dish.pot_at == e.item or dish.pot_at in Items.get_item(e.item).get("serves", [])
+	return dish.meal.at == e.item or dish.meal.at in Items.get_item(e.item).get("serves", [])
 
 
 ## The recipe a pot of products `ids` makes in station `e`: one of the mods' for food (not a dye) that takes just that, open to the character, else
