@@ -38,7 +38,7 @@
   calls: scorpion
   alarm: scorpion
   health: 1
-  coat: none
+  coat: shell
   bite: 3
   windup: 0.6
   rears: 2

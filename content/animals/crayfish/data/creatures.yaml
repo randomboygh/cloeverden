@@ -35,7 +35,7 @@
   basks: 0.3
   biomes: [biomes:flooded_cave]
   health: 1
-  coat: none
+  coat: shell
   bite: 2
   pinches: 0.5
   catch: tools:crayfish

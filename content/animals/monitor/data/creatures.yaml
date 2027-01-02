@@ -43,7 +43,7 @@
   calls: monitor
   alarm: monitor
   health: 9
-  coat: none
+  coat: scales
   track: small_paw
   carcass: small_carcass
   bite: 4

@@ -331,7 +331,7 @@ func _fight_step(a: Animal, spec: Dictionary, dt: float) -> void:
 			if _flat(a.pos, m.pos) < CATCHES + a.radius:
 				caught.emit(a, m)
 				a.carries = AiRules.SPECIES[m.kind].carcass
-				_remove(m)
+				_take(m)
 				kept_otherwise.emit(a)
 		else:
 			a.target = a.pos

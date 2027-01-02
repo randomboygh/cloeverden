@@ -147,7 +147,7 @@ const FIELDS := {
 	"winter_breed": {"type": "string", "default": ""},
 	# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 	# nothing (a fish, a frog); coloured as its own picture.
-	"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
+	"coat": {"type": "enum", "values": ["none", "fur", "feathers", "scales", "shell"], "default": "none"},
 	# The shape of the prints of the trail a wild one leaves for those who read trails (a skill's `trail_from`,
 	# BeastWays, Trails.SHAPES); "" for none (what flies or swims, the small fry).
 	"track": {"type": "enum", "values": ["", "hoof", "boar", "paw", "small_paw", "bear", "hare", "bird"], "default": ""},

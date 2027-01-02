@@ -394,7 +394,7 @@ func _test_glide() -> void:
 	wild.smooth = true
 	wild.take_born([1, kind, 0, Vector3.ZERO])
 	var a = wild.by_id(1)
-	wild.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
+	wild.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander", false]])
 	_check(a.pos == Vector3.ZERO and a.gliding, "a snapshot near starts a glide from where the animal is drawn")
 	var steps: Array[float] = []
 	var half := INF
@@ -407,11 +407,11 @@ func _test_glide() -> void:
 	_check(half > 0.05 and half < 0.8, "half way through it is on its way (%.2f)" % half)
 	_check(steps[0] < steps.max() * 0.5 and steps.min() >= -0.02, "it starts off gently and does not swing back (%.3f, %.3f at most, %.3f at least)" % [steps[0], steps.max(), steps.min()])
 	_check(a.pos == Vector3(1.0, 0.0, 0.0) and not a.gliding, "and then there: %s" % a.pos)
-	wild.take_snap([[1, Vector3(10.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
+	wild.take_snap([[1, Vector3(10.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander", false]])
 	_check(a.pos == Vector3(10.0, 0.0, 0.0) and not a.gliding, "a far one is put there at once")
 	var loop := RemoteWildlife.new()
 	loop.take_born([1, kind, 0, Vector3.ZERO])
-	loop.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
+	loop.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander", true]])
 	_check(loop.by_id(1).pos == Vector3(1.0, 0.0, 0.0), "over the loop a snapshot is taken as it is")
 
 

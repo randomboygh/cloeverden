@@ -43,3 +43,8 @@
 "[sounds.sounds.shot_fly]": "Полёт стрелы"
 "[sounds.sounds.shot_hit]": "Попадание стрелы"
 "[sounds.sounds.shot_land]": "Стрела в землю"
+"[sounds.sounds.hit_blade]": "Удар клинком"
+"[sounds.sounds.hit_blunt]": "Тупой удар"
+"[sounds.sounds.hit_fist]": "Удар кулаком"
+"[sounds.sounds.hit_shell]": "Удар по панцирю"
+"[sounds.sounds.body_hit]": "Полученный удар"

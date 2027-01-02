@@ -36,4 +36,4 @@
   biomes: [biomes:swamp, biomes:peat_bog, biomes:floodplain]
   alarm: snake_hiss
   health: 1
-  coat: none
+  coat: scales

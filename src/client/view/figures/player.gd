@@ -9,6 +9,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Figure := preload("res://src/client/view/figures/figure.gd")
 const SpriteSheet := preload("res://src/client/view/figures/sprite_sheet.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const Flinch := preload("res://src/client/common/flinch.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const SpriteShader := preload("res://shaders/sprite.gdshader")
@@ -340,6 +341,12 @@ var unseen := 0.0
 ## Whether what hangs over the head is left out: the notes, the letters of sleep, the icon of a gesture, a thought, the
 ## clouds and the dots of `away`. They show through walls, and another player behind one is not to be found by them (Others).
 var marks_off := false
+## Seconds since a blow met the body (take_blow; INF none), which way along the screen it goes from it and how strong.
+var _blow_time := INF
+var _blow_side := 1.0
+var _blow_power := 0.0
+## Till when it is white all over (whiten; Flinch.clock).
+var _white_till := -INF
 ## How much of the figure is left out now (sprite.gdshader `fade`, away_fade, unseen), as last set.
 var _fade_set := 0.0
 ## The least share of the figure left to one long gone from the game, and the seconds in
@@ -632,6 +639,20 @@ func _swing_for(kind: String) -> String:
 	return _raised if _raised in all else str(all[randi() % all.size()])
 
 
+## A blow from `from` (world units), of `power` 0..1 past a plain one, meets the body: its picture flinches and flashes
+## red as a beast's does (Flinch; the user's pick 2027-01-02).
+func take_blow(from: Vector3, power := 0.0) -> void:
+	var way := PixelView.screen_dir(Vector2(position.x - from.x, position.z - from.z))
+	_blow_side = 1.0 if way.x >= 0.0 else -1.0
+	_blow_power = clampf(power, 0.0, 1.0)
+	_blow_time = 0.0
+
+
+## The blow that ends them: all of the figure is white for `seconds`.
+func whiten(seconds: float) -> void:
+	_white_till = Flinch.clock() + seconds
+
+
 ## The work under way stands still for `seconds`: a blow meets a body (FightFx).
 func hold_work(seconds: float) -> void:
 	if work_kind != "":
@@ -705,6 +726,7 @@ func _end_throw() -> void:
 ## pushed and walks, jumps, swims or stands, unless a work is playing; the walk and the
 ## swim go as fast as the body really went, `speed` cells a second (see gait).
 func animate(dir: Vector2, speed: float, delta: float) -> void:
+	_blow_time += delta
 	_going = dir.length() > 0.1
 	_sinks = lerpf(_sinks, (_last_y - position.y) / maxf(delta, 0.001), 1.0 - exp(-delta / GAIT_EASE))
 	_last_y = position.y
@@ -1085,6 +1107,12 @@ func place_sprite() -> void:
 		drawn_at += reel
 	# (With the ground under it, where its outlines are drawn smooth.)
 	sprite.global_position = PixelView.snap(drawn_at + GroundShift.way(position))
+	if _blow_time < Flinch.lasts(_blow_power) and not anim in DEATHS:
+		var px := Flinch.px(_blow_time, _blow_power)
+		sprite.global_position += (Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px.x * _blow_side + Vector3(0.0, px.y, 0.0)) / PixelView.PIXELS_PER_UNIT
+	var red := PixelView.FLASH_WHITE if _white_till > 0.0 and Flinch.clock() < _white_till else Flinch.red(_blow_time)
+	if red != PixelView.sprite_flash(sprite):
+		PixelView.flash_sprite(sprite, red)
 	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the
 	# cut under them.

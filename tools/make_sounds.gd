@@ -91,6 +91,12 @@ const SOUNDS := {
 	"zip_roll": ["tools/zip_line", 4, false],
 	"shot_hit": ["sounds/player", 2, false],
 	"shot_land": ["sounds/player", 2, false],
+	# A blow landing on a body, by the weapon, on a shell, and one's own body struck (HurtFx).
+	"hit_blade": ["sounds/player", 3, false],
+	"hit_blunt": ["sounds/player", 3, false],
+	"hit_fist": ["sounds/player", 3, false],
+	"hit_shell": ["sounds/player", 3, false],
+	"body_hit": ["sounds/player", 3, false],
 	"bell_ring": ["tools/bell", 1, false],
 	"bowl_ring": ["tools/meteorite", 1, false],
 	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
@@ -1001,6 +1007,57 @@ func _shot_land(_v: int) -> PackedFloat32Array:
 	var thud := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), 250.0), 250.0), 0.001, 0.02)
 	var b := Synth.mix(Synth.normalize(tick, 1.0), Synth.normalize(thud, 1.0), 0.6)
 	return Synth.normalize(Synth.lowpass(b, 1400.0), 0.35)
+
+
+## A dull body of a blow: a low thump falling from `hz` under a muffled push of air (up to `soft` Hz) dying in `dies` s.
+func _flesh(hz: float, soft: float, dies: float) -> PackedFloat32Array:
+	var thump := Synth.env(Synth.tone(0.3, func(t: float) -> float: return hz * (1.0 + 0.9 * exp(-t / 0.014)), [[1.0, 1.0, dies]]), 0.001, dies * 1.4)
+	var push := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(0.25, rng), soft), soft), 0.001, dies * 0.6)
+	# A phone's speaker gives nothing under some 250 Hz: the slap of the body carries the blow there.
+	var slap := Synth.env(Synth.bandpass(Synth.white(0.12, rng), soft * 1.3, 0.8), 0.0008, dies * 0.45)
+	var b := Synth.mix(Synth.normalize(thump, 1.0), Synth.normalize(push, 1.0), 0.8)
+	return Synth.mix(b, Synth.normalize(slap, 1.0), 0.75)
+
+
+## A blade going in: a quick bright slice with a shade of steel over a short soft thump. No wet sound (no blood).
+func _hit_blade(_v: int) -> PackedFloat32Array:
+	var b := Synth.gain(_flesh(rng.randf_range(125.0, 145.0), 700.0, 0.035), 0.7)
+	var top := rng.randf_range(4200.0, 5000.0)
+	var slice := Synth.env(Synth.bandpass(Synth.white(0.14, rng), func(t: float) -> float: return top - 2400.0 * minf(t / 0.1, 1.0), 1.6), 0.002, 0.03)
+	var steel := Synth.env(Synth.tone(0.25, rng.randf_range(2300.0, 2700.0), [[1.0, 1.0, 0.05], [1.51, 0.5, 0.035], [2.37, 0.3, 0.02]]), 0.001, 0.06)
+	b = Synth.mix(b, Synth.normalize(slice, 1.0), 0.55)
+	return Synth.fade(Synth.normalize(Synth.mix(b, Synth.normalize(steel, 1.0), 0.07), 0.65))
+
+
+## A tool's back or a stone: a heavy thud with a short hard knock on top.
+func _hit_blunt(_v: int) -> PackedFloat32Array:
+	var b := _flesh(rng.randf_range(78.0, 92.0), 480.0, 0.06)
+	var crack := Synth.env(Synth.bandpass(Synth.white(0.06, rng), rng.randf_range(900.0, 1150.0), 1.4), 0.0005, 0.01)
+	return Synth.fade(Synth.normalize(Synth.mix(b, Synth.normalize(crack, 1.0), 0.4), 0.7))
+
+
+## A fist: a short, light smack of skin over a small thump.
+func _hit_fist(_v: int) -> PackedFloat32Array:
+	var b := Synth.gain(_flesh(rng.randf_range(150.0, 175.0), 900.0, 0.025), 0.8)
+	var smack := Synth.env(Synth.bandpass(Synth.white(0.05, rng), rng.randf_range(1500.0, 1900.0), 0.9), 0.0005, 0.009)
+	return Synth.fade(Synth.normalize(Synth.mix(b, Synth.normalize(smack, 1.0), 0.6), 0.55))
+
+
+## A blow on a shell or a hard plate: a dry hollow clack ringing a moment.
+func _hit_shell(_v: int) -> PackedFloat32Array:
+	var hz := rng.randf_range(820.0, 980.0)
+	var ring := Synth.env(Synth.tone(0.35, hz, [[1.0, 1.0, 0.05], [1.83, 0.7, 0.04], [2.76, 0.45, 0.028], [4.1, 0.25, 0.015]]), 0.0005, 0.09)
+	var click := Synth.env(Synth.highpass(Synth.white(0.03, rng), 2200.0), 0.0003, 0.004)
+	var b := Synth.mix(Synth.normalize(ring, 1.0), Synth.normalize(click, 1.0), 0.5)
+	return Synth.fade(Synth.normalize(Synth.mix(b, Synth.normalize(_flesh(140.0, 500.0, 0.03), 1.0), 0.45), 0.6))
+
+
+## One's own body struck: deep and close, felt more than heard, with a shade of breath knocked out. The game plays it
+## lower and louder the harder the blow.
+func _body_hit(_v: int) -> PackedFloat32Array:
+	var b := _flesh(rng.randf_range(66.0, 76.0), 380.0, 0.075)
+	var breath := Synth.shape(Synth.bandpass(Synth.white(0.2, rng), 750.0, 1.2), func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
+	return Synth.fade(Synth.normalize(Synth.mix(b, Synth.normalize(breath, 1.0), 0.14, 0.05), 0.8))
 
 
 func _mow(_v: int) -> PackedFloat32Array:

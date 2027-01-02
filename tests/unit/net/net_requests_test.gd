@@ -1106,6 +1106,12 @@ func _test_requests_animal() -> void:
 	host.flush(net)
 	_check(_by_itself() == [[Protocol.ANIMAL_GONE, [rabbit.id]]] and wild.animals.is_empty() and wild.by_id(rabbit.id) == null,
 		"an animal gone leaves the copy")
+	rabbit = s.wildlife._add("animals:rabbit", at + Vector3(0.2, 0.0, 0.0))
+	host.flush(net)
+	events.clear()
+	s.wildlife._take(rabbit)
+	host.flush(net)
+	_check(_by_itself() == [[Protocol.ANIMAL_GONE, [rabbit.id, true]]] and wild.animals.is_empty(), "one swallowed whole is told so: %s" % [_by_itself()])
 
 
 func _test_requests_far_animal() -> void:

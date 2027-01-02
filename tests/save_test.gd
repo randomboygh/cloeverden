@@ -5054,7 +5054,7 @@ func _slot_lists(main: Node) -> void:
 	var tools = hud.hand_tools
 	var hand: Control = hud._hand_left
 	_touch(middle.call(hand), true)
-	await _wait_ms(tools.HOLD_MS + 100)
+	await _until(tools.is_open)
 	await _frames(2)
 	_check(tools.is_open() and tools.list._sections.size() == 2, "a hand held opens its list, the tools and the weapons apart")
 	if tools.is_open():
@@ -5088,7 +5088,7 @@ func _slot_lists(main: Node) -> void:
 	_news({})
 	var gear := func() -> String: return main.character.inventory.gear.get("body", "")
 	_touch(middle.call(body), true)
-	await _wait_ms(wear.HOLD_MS + 100)
+	await _until(wear.is_open)
 	await _frames(2)
 	_check(wear.is_open() and wear.list.rows.size() == 4 and bag._worn == "body",
 		"the body's slot held is chosen and lists the coat, the sweater, the shirt worn (once) and «Снять»: %s" % [wear.list.rows if wear.is_open() else []])
@@ -5107,7 +5107,7 @@ func _slot_lists(main: Node) -> void:
 	# Let go on the slot, the list stays for a tap: «Снять».
 	await _frames(3)
 	_touch(middle.call(body), true)
-	await _wait_ms(wear.HOLD_MS + 100)
+	await _until(wear.is_open)
 	await _frames(2)
 	_touch(middle.call(body), false)
 	await _frames(2)
@@ -5135,7 +5135,7 @@ func _slot_lists(main: Node) -> void:
 	_check(not wear.is_open(), "a slot with nothing on it and nothing for it opens no list")
 	var cell: Control = bag.person.cell("hand0")
 	_touch(middle.call(cell), true)
-	await _wait_ms(tools.HOLD_MS + 100)
+	await _until(tools.is_open)
 	await _frames(2)
 	_check(tools.is_open() and tools.cell == cell and not tools.list.has(cell.get_global_rect().get_center()),
 		"the hand on the tab opens the same list, off its cell")
@@ -5223,7 +5223,7 @@ func _outfits(main: Node) -> void:
 	var middle := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
 	var hold := func() -> void:
 		_touch(middle.call(hud._bag_button), true)
-		await _wait_ms(hud.outfits.HOLD_MS + 100)
+		await _until(hud.outfits.is_open, hud.outfits.HOLD_MS + 600)
 		await _frames(2)
 		_touch(middle.call(hud._bag_button), false)
 		await _frames(2)
@@ -5400,7 +5400,7 @@ func _person_told(main: Node) -> void:
 	# Held: the hint, and nothing picked.
 	var tips: Control = main.find_child("ButtonTips", true, false)
 	_touch(food.get_global_transform_with_canvas() * (food.size * 0.5), true)
-	await _wait_ms(tips.HOLD_MS + 200)
+	await _until(func() -> bool: return tips._panel.visible)
 	_check(tips._panel.visible and tips._label.text == person.effects.state("food").tip, "a finger held on a chip shows its hint: %s" % tips._label.text)
 	_touch(food.get_global_transform_with_canvas() * (food.size * 0.5), false)
 	await _frames(3)
