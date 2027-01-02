@@ -132,7 +132,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   - A star at a row's start puts the world first (`Settings.favorite_worlds`, folders' names) and greys its trash until taken off;
     the square trash button: the first touch paints it red, the second deletes; for the test world and the demo world (the first row
     and the last, `WorldList.test_worlds` and `demo_worlds`, both in the developer mode only, saved or not) it resets. Under the
-    list «To a file…», «Backups (3)…» and «Load…», below; a world given away says so in the place of when it was saved. Recent
+    list one line (`Kit.acts_row`): «Save to a file…», «Load…», «Backups (3)…» where the world has any and
+    «Update the world…» for a world of before (not for a server) as icons, and «Play»; a world given away says so in the place of when it was saved. Recent
     servers of «Join» have the same star and trash, `ServerList.forget`.
   - «New» (`new_world.gd`, `NewWorld`; opens first while no world is saved): how the character begins there, «From scratch» or «With
     skills…» of one of their worlds (`skills_from.gd`, `SkillsFrom`: a card a world, what goes along and what stays;
@@ -145,9 +146,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
 - «Character» (`characters_window.gd`, `CharactersWindow`): who plays. By itself it opens before «World» on a device that has no
   character (`MenuPages._has_character`, `OwnCharacters.any`), then with «New» alone, and goes on to where one was going. «Mine»:
   the character picked drawn big with what is known of it over all the worlds kept here (`own_characters.gd`, `OwnCharacters`, a
-  world a frame: how many worlds and servers, time in the game, when last, where its skills are best), «Change…»
-  (`edit_character.gd`, `EditCharacter`: a draft of the name and the looks), «Save…», every character of the device in a row
-  with its trash (two taps; the one who plays stays), «Load…» and «Choose». «New»: the name, the looks and «Create».
+  world a frame: how many worlds and servers, time in the game, when last, where its skills are best), every
+  character of the device in a row with its trash (two taps; the one who plays stays), and in one line (`Kit.acts_row`) «Change…»
+  (`edit_character.gd`, `EditCharacter`: a draft of the name and the looks), «Save…» and «Load…» as icons, and «Choose». «New»: the name, the looks and «Create».
   The one picked or made plays from then on, everywhere ([../network/identity.md](../network/identity.md)).
 - «Save the character» (`save_character.gd`, `SaveCharacter`): its code behind dots, hidden again as the game is left for another app, with
   «Show», «Copy» and «Change the code» (two taps, the one who plays alone); or a file with its name, looks and code
@@ -188,7 +189,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
 - «Update the world» (`update_world.gd`, `UpdateWorld`; [../saving.md](../saving.md) «An old world updated»): the button stands under the list
   only while the world picked is an old one; the window says what becomes new and what stays, with «Keep the old world in the list».
 - «Give the world away» (`hand_world.gd`, `HandWorld`; decision 245, queue 2ю item 6; the file —
-  [../saving.md](../saving.md) «A world given to another player»): the world picked in «World», «To a file…» → «For a friend»
+  [../saving.md](../saving.md) «A world given to another player»): the world picked in «World», «Save to a file…» → «For a friend»
   (`world_to_file.gd`, `WorldToFile`; «For yourself» there packs it with one's own character and map, [../saving.md](../saving.md)). Two
   halves, side by side where the window is double (`Kit.double_fits`): who plays there, a card each (`world_people.gd`,
   `WorldPeople`), and what goes into the file and what does not, line by line; «Save the file» packs it a few files a frame, the

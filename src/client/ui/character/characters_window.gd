@@ -121,22 +121,18 @@ func _make_mine() -> void:
 	_facts = Kit.column(5)
 	well.add_child(_facts)
 	_top.add_child(well)
-	var pair := Kit.row(6)
-	left.add_child(pair)
-	_change = Kit.button("[change_dots]", change)
-	for b: Button in [_change, Kit.button("[save_dots]", save)]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_stretch_ratio = 1.0
-		pair.add_child(b)
 	_list = Kit.column(ROWS_GAP)
 	_scroll = Kit.scroll(_list, false)
 	right.add_child(_scroll)
 	_told = Kit.note("")
 	_told.visible = false
 	right.add_child(_told)
-	right.add_child(Kit.button("[load_dots]", load_one))
 	_choose = Kit.accent_button("[choose_this]", choose, 0, ROW_H)
-	right.add_child(_choose)
+	var line := Kit.acts_row([["pencil", Kit.named("[change_dots]", "[change_character_tip]"), change],
+		["to_file", Kit.named("[save_dots]", "[save_character_tip]"), save],
+		["from_file", Kit.named("[load_dots]", "[load_character_tip]"), load_one]], _choose)
+	_change = line.get_child(0).get_child(0)
+	right.add_child(line)
 
 
 ## The rows made anew, the character who plays picked.
@@ -337,10 +333,9 @@ func _make_new() -> void:
 	box.add_child(_new)
 	page = CharacterPage.new(Kit.ROW, true, true, _draft)
 	_new.add_child(page)
-	_new.add_child(Kit.button("[load_dots]", load_one))
 	_create = Kit.accent_button("[create_the_character]", create, 0, ROW_H)
 	_create.disabled = game.link.on_server() or not PlayerCode.has_room()
-	_new.add_child(_create)
+	_new.add_child(Kit.acts_row([["from_file", Kit.named("[load_dots]", "[load_character_tip]"), load_one]], _create))
 	page.name_field.text_changed.connect(func(t: String) -> void:
 		_create.disabled = t.strip_edges() == "" or game.link.on_server() or not PlayerCode.has_room())
 

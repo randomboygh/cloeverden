@@ -7,6 +7,50 @@ extends RefCounted
 ## column or row instead (UiStyle._even).
 const KEPT := ["finger", "mouse_big_left", "mouse_big_right"]
 const ICONS := {
+	# A world made anew of the land the game makes now, and what goes into a file (an arrow into a sheet) and comes out of one
+	# (Kit.acts_row: the windows «World» and «Character»).
+	"renew": [
+		"....wwww..w.",
+		"..wwmmmwwww.",
+		".wwm...wwww.",
+		".wm...wmmmm.",
+		"ww..........",
+		"ww..........",
+		"ww........ww",
+		"mw........wm",
+		".ww......ww.",
+		".mww....wwm.",
+		"..mmwwwwmm..",
+		"....mmmm....",
+	],
+	"to_file": [
+		"....wwwwww..",
+		"....w....mw.",
+		"....m.....w.",
+		"..a.......w.",
+		"..aa......w.",
+		"aaaaaa....w.",
+		"ooaaoo....w.",
+		"..ao......w.",
+		"..o.......w.",
+		"....w.....w.",
+		"....w.....w.",
+		"....mwwwwwm.",
+	],
+	"from_file": [
+		"wwwwww......",
+		"w....mw.....",
+		"w.....m.....",
+		"w.......a...",
+		"w.......aa..",
+		"w....aaaaaa.",
+		"w....oooaao.",
+		"w.......ao..",
+		"w.......o...",
+		"w.....w.....",
+		"w.....w.....",
+		"mwwwwwm.....",
+	],
 	# A photo put on a canvas: a framed picture of a hill under the sun.
 	"photo_canvas": [
 		"............",

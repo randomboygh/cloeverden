@@ -223,6 +223,10 @@ func _buttons_page() -> void:
 	row = _flow()
 	row.add_child(Kit.button("[cancel]", say.bind("[cancel]")))
 	row.add_child(Kit.accent_button("[save]", say.bind("[save]")))
+	# What is done with the thing picked in a list, as icons, and the main button in the rest of the line.
+	_caption("[acts_in_one_line]")
+	_list.add_child(Kit.acts_row([["pencil", "[change_dots]", say.bind("[change_dots]")], ["to_file", "[save_dots]", say.bind("[save_dots]")],
+		["from_file", "[load_dots]", say.bind("[load_dots]")]], Kit.accent_button("[play]", say.bind("[play]"), 0, 36)))
 	# A button of a menu that leads to another page in the same place: the arrow at its right end.
 	_caption("[button_leads_on]")
 	row = _flow()

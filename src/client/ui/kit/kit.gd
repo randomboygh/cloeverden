@@ -15,6 +15,7 @@ extends RefCounted
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TextField := preload("res://src/client/ui/kit/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
@@ -233,6 +234,27 @@ static func icon_button(icon: Variant, tip: String, action := Callable(), side :
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.tooltip_text = tip
 	return b
+
+
+## The lower buttons of a window with a list in one line (the owner's pick, 2027-01-02): `acts`, [icon, hint, action] each, as
+## joined squares on the left, and `main` in the rest of it, its words in two lines where they are long. The hint begins with the
+## act's name (`named`): the button has no words, a finger held on it or the pointer tells them. The squares are the children of
+## the row's first child, in order.
+static func acts_row(acts: Array, main: Button) -> HBoxContainer:
+	var line := row(6)
+	var joined := TabRow.split(acts.map(func(a: Array) -> Array: return [UiStyle.icon(a[0]), a[1], a[2]]))
+	for b: Button in joined.get_children():
+		b.custom_minimum_size = Vector2(main.custom_minimum_size.y, main.custom_minimum_size.y)
+	line.add_child(joined)
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_child(main)
+	return line
+
+
+## The hint of a button with an icon alone: its name and under it what it does (keys or words).
+static func named(title: String, about: String) -> String:
+	return Lang.t(title) + "\n" + Lang.t(about)
 
 
 ## A button in the corner of a window's or a menu's head: the arrow «Назад» on the left, the cross on the right.

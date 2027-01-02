@@ -10471,13 +10471,16 @@ func _world_given(main: Node) -> void:
 	await _frames(3)
 	var list = main.menu.setup_screen
 	_check(list.worlds[list.picked].dir == dir and not list._hand.disabled, "the world in play is the one picked")
+	_check(list._hand.text == "" and list._hand.tooltip_text.begins_with(Lang.t("[to_a_file_dots]")) and list._hand.get_index() == 0 and list._load.get_index() == 1
+		and list._copies.visible == not WorldBackups.listed(dir).is_empty() and list._play.get_parent() == list._acts.get_parent(),
+		"its acts are icons in the line of «Играть», named by their hints, the copies only where it has any")
 	main.host.player.inventory.add("resources:branch", 3)
 	var branches: int = main.host.player.inventory.count("resources:branch")
 	var number: int = main.host.player.id
 	list._hand.pressed.emit()
 	await _frames(3)
 	var window := _over_worlds(main)
-	_check(window is WorldToFile and not list.visible and window.world.dir == dir, "«В файл…» asks whom the file is for")
+	_check(window is WorldToFile and not list.visible and window.world.dir == dir, "«Сохранить в файл…» asks whom the file is for")
 	await _sweep("a world to a file")
 	await _has_room(main, window, "a world to a file")
 	window._mine.pressed.emit()
@@ -10604,7 +10607,7 @@ func _world_given(main: Node) -> void:
 func _gone_back(main: Node, dir: String, why: String) -> Node:
 	var copies := WorldBackups.listed(dir)
 	var list = main.menu.setup_screen
-	_check(not copies.is_empty() and copies[0].why == why and copies[0].game and list._copies.text.contains(str(copies.size())),
+	_check(not copies.is_empty() and copies[0].why == why and copies[0].game and list._copies.tooltip_text.contains(str(copies.size())),
 		"a copy of the world that gave its place is there: %s" % [copies])
 	list._copies.pressed.emit()
 	await _frames(3)

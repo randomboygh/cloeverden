@@ -13,7 +13,11 @@ copy, paste, share) stand left of it. A column of buttons (the host and join scr
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
 «dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
 light's «place»), the helpers and the stations left of them. Buttons that say how the others work are switches
-(`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
+(`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Under a
+list of things to pick from («World», «Character») it all is one line (the owner's pick, 2027-01-02, `Kit.acts_row`): what is
+done with the one picked as joined squares with icons, without words, and the main button in the rest of the line, its words in
+two lines where they are long. A hint of such a square begins with the act's name (`Kit.named`), as a held finger shows it; one
+that only some of the things have (the copies of a world) is hidden for the others and stands last, so the rest keep their places. Shown
 in the gallery's «Buttons».
 
 **Back and close** (the owner's rule, 2026-12-26). They stand in the window's head, never in a row at the bottom. The
