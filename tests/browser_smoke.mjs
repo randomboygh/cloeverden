@@ -632,11 +632,13 @@ if (runs('upright')) {
     await page.keyboard.type('Тест');
     await page.waitForTimeout(500);
     // The keyboard's Enter, pressed in its input, reaches the engine (tools/web_patch.py
-    // VK_ENTER): it ends the name and makes the character; from the address it passes to the password, and from there joins.
+    // VK_ENTER): it ends the name, as the field lets go; from the address it passes to the password, and from there joins.
     let before = log.length;
     await page.keyboard.press('Enter');
     await page.waitForTimeout(1000);
-    await page.keyboard.press('Enter');
+    k = await keys();
+    if (k.act === 'INPUT') errors.push(`upright: the keyboard's Enter did not end the name: ${JSON.stringify(k)}`);
+    await tap(rectOf(shown, 'create'));
     const join = await waitFor('join screen shown', '«Присоединиться» once the character is made', before);
     whole(join, '«Присоединиться»', ['url', 'go', 'close']);
     await tap(rectOf(join, 'url'));
