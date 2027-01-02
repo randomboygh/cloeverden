@@ -155,10 +155,12 @@ const WHIRLS_REACH := 4.0
 ## deck), and a hull no item measures (see `hull`) reaches this far round the middle
 ## (cells): all of it on water. The hull is looked at in points at most HULL_STEP apart.
 const DECK := 0.0
-## How far under the water and over it (world units) a hull meets a whale, and how fast (cells a second) one that comes up against a body puts
+## How far under the water and over it (world units) a hull meets a whale, how far off its side it stays (the gunwale, the oars, the head of
+## a swimmer do not lie over the whale), and how fast (cells a second) one that comes up against a body puts
 ## it aside: faster than it swims.
-const HULL_DEEP := 0.3
+const HULL_DEEP := 1.2
 const HULL_HIGH := 1.2
+const WHALE_GAP := 0.6
 const WHALE_PUSH := 16.0
 const HULL := 0.45
 const HULL_STEP := 0.5

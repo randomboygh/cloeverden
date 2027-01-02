@@ -202,23 +202,12 @@ func _quad(a: int, b: int, c: int, d: int) -> void:
 	_i.append_array([a, b, c, a, c, d])
 
 
-## How far the skin stands out from the smooth body at `z`, `w` round from the back (radians): the guard before the blowholes, the ridge
-## along a humpback's snout, the knuckles down the stock of the tail.
-static func relief(kind: String, z: float, w: float) -> float:
-	var a := absf(wrapf(w, -PI, PI))
-	if kind == "humpback":
-		var out := 0.4 * exp(-pow(a / 0.14, 2.0)) * smoothstep(1.0, 4.0, z) * smoothstep(19.0, 15.0, z)
-		out += 1.5 * exp(-pow(a / 0.34, 2.0)) * smoothstep(15.0, 18.0, z) * smoothstep(23.5, 20.0, z)
-		return out + 0.8 * exp(-pow(a / 0.3, 2.0)) * smoothstep(70.0, 72.5, z) * smoothstep(95.0, 92.0, z) * (0.5 + 0.5 * cos((z - 72.6) * TAU / 3.2))
-	return 1.0 * exp(-pow(a / 0.32, 2.0)) * smoothstep(81.0, 83.5, z) * smoothstep(106.0, 103.0, z) * (0.5 + 0.5 * cos((z - 83.5) * TAU / 2.5))
-
-
 static func skin_at(kind: String, z: float, w: float) -> Vector3:
 	var r := ring_at(KINDS[kind].rings, z)
 	var c := cos(w)
 	var s := sin(w)
 	var p := Vector2(signf(s) * pow(absf(s), 2.0 / r.w) * r.x, signf(c) * pow(absf(c), 2.0 / r.w) * (r.y if c > 0.0 else r.z))
-	p += p.normalized() * relief(kind, z, w)
+	p += p.normalized() * WhaleBody.relief(kind, z, w)
 	return Vector3(p.x, p.y, z)
 
 

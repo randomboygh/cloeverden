@@ -397,11 +397,25 @@ func _test_solid() -> void:
 			body.move_input = Vector2(0.0, -1.0)
 			for i in 60 * 8:
 				at = body.step(at, 1.0 / 60.0, false)
-			_check(at.z > middle.y + half and at.z < middle.y + half + 2.5, "%s comes up to its side and no farther (%.2f, half %.2f)" % [who, at.z - middle.y, half])
+			_check(at.z > middle.y + half + Body.WHALE_GAP and at.z < middle.y + half + 3.0, "%s comes up to its side and no farther (%.2f, half %.2f)" % [who, at.z - middle.y, half])
 			body.whales = []
 			for i in 60 * 8:
 				at = body.step(at, 1.0 / 60.0, false)
 			_check(at.z < middle.y - 1.0, "%s goes on once it is gone" % who)
+		# Where its back goes under before it and behind it, no more of a hull lies over what is out than at its side.
+		for end: float in [1.0, -1.0]:
+			var body := _body(land, true)
+			body.whales = [c]
+			body.heading = -PI * 0.5 * end
+			var at := Vector3(middle.x + end * 20.0, sea, middle.y + 0.1)
+			body.move_input = Vector2(-end, 0.0)
+			var over := 0.0
+			for i in 60 * 10:
+				at = body.step(at, 1.0 / 60.0, false)
+				for along: float in [-body.hull.y, 0.0, body.hull.y]:
+					var q := Vector2(at.x, at.z) + Vector2(sin(body.heading), cos(body.heading)) * along * WorldData.CELL
+					over = maxf(over, WhaleBody.off([c], q, 0.0, -0.05, 1.2).length())
+			_check(over < 0.15, "%s: a boat rowed at its %s stops before it (%.2f over it)" % [kind, "head" if end > 0.0 else "tail", over])
 		# It comes at one who lies still, from every side of its way.
 		for aside: float in [-1.5, -0.2, 0.0, 0.9]:
 			for afloat: bool in [true, false]:
@@ -426,7 +440,7 @@ func _test_solid() -> void:
 		var most := 0.0
 		deep.age = 0.0
 		while not Moves.over(deep, deep.age):
-			most = maxf(most, WhaleBody.off([deep], middle, 0.5, -0.3, 1.2).length())
+			most = maxf(most, WhaleBody.off([deep], middle, 1.05, -Body.HULL_DEEP, Body.HULL_HIGH).length())
 			deep.age += 0.1
 		_check(most == 0.0, "%s: one that goes by right beneath leaves the boat alone (%.2f)" % [kind, most])
 	_check(WhaleBody.off([], middle, 0.5, 0.0, 1.0) == Vector2.ZERO, "no whales, nothing in the way")

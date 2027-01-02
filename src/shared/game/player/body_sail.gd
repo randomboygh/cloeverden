@@ -123,12 +123,13 @@ func _off_whales(p: Vector3, delta: float) -> Vector3:
 		var ahead := Vector2(sin(heading), cos(heading))
 		for along: float in [0.0, hull.y - hull.x, hull.x - hull.y]:
 			var at := (Vector2(p.x, p.z) + ahead * along) * CELL
-			var one := WhaleBody.off(whales, at, hull.x * CELL, -HULL_DEEP, HULL_HIGH)
+			var one := WhaleBody.off(whales, at, hull.x * CELL + WHALE_GAP, -HULL_DEEP, HULL_HIGH)
 			if one.length_squared() > push.length_squared():
 				push = one
 	else:
-		var low := (p.y - water_level) * CELL
-		push = WhaleBody.off(whales, Vector2(p.x, p.z) * CELL, HALF_WIDTH * CELL, low, low + HEIGHT * CELL)
+		# One at the surface meets it as a boat does; a diver what is as deep as they are.
+		var low := minf((p.y - water_level) * CELL, -HULL_DEEP)
+		push = WhaleBody.off(whales, Vector2(p.x, p.z) * CELL, HALF_WIDTH * CELL + WHALE_GAP, low, maxf((p.y - water_level + HEIGHT) * CELL, low + HEIGHT * CELL))
 	if push == Vector2.ZERO:
 		return p
 	var out := push.normalized()

@@ -28,10 +28,11 @@ A course: where from, which way, how bent, the size, the pace, `acts` (`BREATH`,
 
 ## Solid: `src/shared/game/nature/whale_body.gd`
 
-Nobody in the water goes through a whale. `WhaleBody.off(courses, at, radius, low, high)` tells how far one must go aside to be out of its body (`RINGS`, which the model is drawn
-by too) and its flukes, where they are between `low` and `high` over the water; so a boat floats over one deep beneath it and under flukes held up. `Body._off_whales` (a boat,
-a swimmer, a diver) puts the body aside by it, `WHALE_PUSH` at the most, and takes away what it rowed straight in with. `Body.whales` is the list: `Whales.courses` on the server,
-`WhaleView.solid` in the client. A moored boat with nobody in it is not moved.
+Nobody in the water goes through a whale. `WhaleBody.edges` lays the outline over the sea of all of its body (`RINGS` and `relief`, which the model is drawn by too) that is
+between two heights over the water, and `off(courses, at, radius, low, high)` tells how far one must go aside to be out of it, or off its flukes. `Body._off_whales` (a boat by its bow,
+middle and stern, a swimmer, a diver) puts the body aside by it, `WHALE_PUSH` at the most, and takes away what it rowed straight in with. It stays `WHALE_GAP` off, so that the gunwale,
+the oars and a swimmer's head, drawn over what lies north of them, do not seem to be in the whale. What is deeper than `HULL_DEEP` is in no boat's way, though it shows through the
+water, nor are flukes held up over one. `Body.whales` is the list: `Whales.courses` on the server, `WhaleView.solid` in the client. A moored boat with nobody in it is not moved.
 
 ## The drawing
 

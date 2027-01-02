@@ -185,7 +185,7 @@ def paint(kind):
         for k in range(130):
             a, b, q = r.uniform(24, 96) * per, r.uniform(-0.34, 0.34) * BODY, r.uniform(1.6, 3.4)
             discs(img, a, b, q, [(1.0, D[4 if k % 3 else 0], 0, 0)])
-        # The knuckles along the stock of its tail (WhaleModel.relief).
+        # The knuckles along the stock of its tail (WhaleBody.relief).
         for k in range(7):
             discs(img, (72.6 + k * 3.2) * per, 0, 13, [(1.0, D[1], 5, 0), (0.86, D[3], 0, 0), (0.5, D[4], -3, 0)], 1.1)
         for cz, cv, c in ((2.6, 0.44, 13), (3.0, 0.57, 11), (6.0, 0.36, 9), (13.0, 0.33, 8), (11.0, 0.68, 9), (33, 0.2, 9), (41, 0.83, 10), (58, 0.27, 7), (64, 0.75, 8), (88, 0.12, 9)):
