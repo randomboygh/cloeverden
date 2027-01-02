@@ -5,6 +5,7 @@ extends RefCounted
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
@@ -12,7 +13,9 @@ const SavedCharacter := preload("res://src/client/ui/character/saved_character.g
 ## UI px: how tall a row is, the room of its figure, and the button of the strip.
 const ROW_H := 46
 const FIGURE_W := 30
-const CHANGE_W := 90
+const CHANGE_W := 76
+## Lines at most of what the strip tells, the name over them: as tall as its figure.
+const ABOUT_LINES := 3
 
 
 ## A row of the character of `record` called `name`, `about` under it; lit: the one picked (`light`).
@@ -54,10 +57,16 @@ static func strip(record: Dictionary, name: String, about: String, text: String,
 	var c := PanelContainer.new()
 	c.add_theme_stylebox_override("panel", UiStyle.well())
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := Kit.row(8)
+	var row := Kit.row(4)
 	c.add_child(row)
 	row.add_child(_figure(record, 2))
 	var words := _words(name, about)
+	# A long name of a server or a long seed goes on under itself.
+	var told: Label = words.get_child(1)
+	told.clip_text = false
+	told.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	told.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	told.max_lines_visible = ABOUT_LINES
 	words.get_child(0).add_theme_color_override("font_color", UiStyle.ACCENT)
 	words.get_child(1).add_theme_color_override("font_color", UiStyle.MUTED)
 	row.add_child(words)
@@ -65,7 +74,7 @@ static func strip(record: Dictionary, name: String, about: String, text: String,
 	if text != "":
 		var b := Kit.button(text, action, CHANGE_W)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(b)
+		row.add_child(NewsMarks.watch(b, "worlds/characters"))
 		c.set_meta("button", b)
 	return c
 

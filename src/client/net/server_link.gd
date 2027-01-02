@@ -81,11 +81,12 @@ static var offered := ""
 ## The server made from the menu on a computer (С5.2, LocalHost.host): it lives under
 ## the tree's root over the restarts, and the game joins it over a socket. `host_ask`
 ## holds its settings over the restart that starts it; `host_error` why it did not
-## start; `show_host` opens the menu on its window after that restart.
+## start; `show_host` opens the menu on its window after that restart, and `host_world` is the world of it, as HostScreen has it.
 static var hosted: Node = null
 static var host_ask := {}
 static var host_error := ""
 static var show_host := false
+static var host_world := {}
 ## Until when (msec) a server going over to another world is tried again.
 static var rejoin_until := 0
 ## What the loading screen says meanwhile.
@@ -650,6 +651,15 @@ func _on_welcome(v: Variant) -> void:
 		saves.own_parts = game.save.own_parts
 	elif _own_apart():
 		ApartServer.one.own_parts = game.save.own_parts
+
+
+## Keeps what the character has on this server by now, for «Присоединиться» (ServerList.life).
+func keep_life() -> void:
+	if welcome.is_empty() or game.bot != null or game.character == null or game.character.born < 0.0:
+		return
+	var skills = game.character.skills
+	ServerList.set_life(join_url, str(welcome.get("title", "")), own_keys()[0].trim_prefix(Seal.KEPT),
+		maxi(int(game.clock.now() - game.character.born), 0) + 1, skills.total())
 
 
 ## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.

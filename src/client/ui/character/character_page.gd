@@ -1,6 +1,5 @@
 extends BoxContainer
-## A character's name and looks: «Персонаж» (CharactersWindow, EditCharacter) and the tab of «Создать сервер» (HostScreen)
-## and «Присоединиться» (JoinScreen), first of their tabs: the figure drawn big (FigureStage, as on the inventory's
+## A character's name and looks, for «Персонаж» (CharactersWindow, EditCharacter) and the editor of looks (LooksWindow): the figure drawn big (FigureStage, as on the inventory's
 ## «Персонаж»: turned by a drag, a tap or its arrows, `set_wide` on a wide screen) beside
 ## its rows in landscape (`vertical` false) or over them upright, the rows `rows_width`
 ## wide (inset as the settings' rows unless the window's page is); with `fills` the pictures of the looks take the
@@ -21,7 +20,6 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const LooksBoard := preload("res://src/client/ui/character/looks_board.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Figure := preload("res://src/client/view/figures/figure.gd")
-const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 
 ## How many rows of the looks' pictures are seen at once at least, on a shorter screen fewer (fit_in).
 const ROWS := [2.2, 1.6, 1.2]
@@ -47,9 +45,6 @@ var draft: Variant = null
 ## The looks picked (Looks.clean) and what picks them.
 var looks := {}
 var board: LooksBoard
-## «Случайно»; what is in their place what is said of a character met again (show_saved; null for a new one).
-var _any: Button
-var _saved: VBoxContainer = null
 
 
 func _init(rows_width: float, inset := true, fills := false, of_draft: Variant = null) -> void:
@@ -81,9 +76,9 @@ func _init(rows_width: float, inset := true, fills := false, of_draft: Variant =
 	name_row.add_child(name_field)
 	rows.add_child(name_row)
 	looks = Looks.clean(ServerList.player_looks() if draft == null else draft.looks)
-	_any = Kit.button("[random_looks]", _roll, 0.0, Kit.FIELD_H)
-	_any.icon = UiStyle.icon("dice")
-	name_row.add_child(_any)
+	var any := Kit.button("[random_looks]", _roll, 0.0, Kit.FIELD_H)
+	any.icon = UiStyle.icon("dice")
+	name_row.add_child(any)
 	_names = MadeName.list_for(looks)
 	board = LooksBoard.new()
 	board.picked.connect(_pick)
@@ -112,17 +107,6 @@ func _keep_name(name: String, made: bool) -> void:
 		ServerList.set_player_name(name, made)
 	else:
 		draft.merge({"name": name, "made": made}, true)
-
-
-## Another character plays on this device now (CodeWindow): their name and looks.
-func another() -> void:
-	name_field.text = ServerList.player_name()
-	name_field.set_meta(Kit.TextField.OFFERED, ServerList.name_is_made())
-	looks = Looks.clean(ServerList.player_looks())
-	_names = MadeName.list_for(looks)
-	if not ServerList.has_name():
-		_make_name()
-	_show_looks()
 
 
 ## A name made up in place of the one the player has not typed.
@@ -177,27 +161,6 @@ func fit_in(tall: float) -> void:
 			return
 
 
-## Shows the character of `record` its world keeps, `facts` of it (SavedCharacter.facts) and `about` under them, in
-## place of the looks picked for a new one; {}: the looks again. The name stays the player's own.
-func show_saved(record: Dictionary, facts := [], about := "") -> void:
-	if _saved != null:
-		rows.remove_child(_saved)
-		_saved.queue_free()
-		_saved = null
-	board.visible = record.is_empty()
-	_any.visible = board.visible
-	if record.is_empty():
-		_show_looks()
-		return
-	SavedCharacter.dress(preview, record)
-	_saved = Kit.column(8)
-	_saved.add_child(Kit.gap(0))
-	if not facts.is_empty():
-		_saved.add_child(SavedCharacter.rows(facts))
-	_saved.add_child(Kit.note(about, rows.custom_minimum_size.x))
-	rows.add_child(_saved)
-
-
 ## The figure in the looks picked.
 func _show_looks() -> void:
 	preview.dress(Figure.dressed({}, looks))
@@ -205,14 +168,6 @@ func _show_looks() -> void:
 	board.show_looks(looks)
 
 
-## The keys pick the looks (LooksBoard.key); of a character met again left and right turn the figure. Whether `event`
-## was taken.
+## The keys pick the looks (LooksBoard.key). Whether `event` was taken.
 func key(event: InputEvent) -> bool:
-	if not (event is InputEventKey and event.pressed) or name_field.has_focus():
-		return false
-	if _saved == null:
-		return board.key(event)
-	if event.physical_keycode in [KEY_LEFT, KEY_RIGHT]:
-		preview.turn(1 if event.physical_keycode == KEY_RIGHT else -1)
-		return true
-	return false
+	return event is InputEventKey and event.pressed and not name_field.has_focus() and board.key(event)

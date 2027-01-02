@@ -171,9 +171,9 @@ func _fill() -> void:
 ## A world a frame: what each character has there.
 func _process(_delta: float) -> void:
 	if not _shown:
-		# Laid out by now; the browser test taps the button from this line.
+		# Laid out by now; the browser test taps the field and the button from this line.
 		_shown = true
-		Journal.info("ui", "characters shown: create %s" % _create.get_global_rect())
+		Journal.info("ui", "characters shown: create %s, name %s" % [_create.get_global_rect(), page.name_field.get_global_rect()])
 	if _worlds.is_empty():
 		set_process(false)
 		for i in rows.size():

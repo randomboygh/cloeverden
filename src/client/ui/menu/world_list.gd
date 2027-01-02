@@ -15,6 +15,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## last (DemoLand: a walled town and a castle on an island, its map the island round its start), saved or not; otherwise neither
 ## is shown. A test or demo world's trash button resets it instead: two taps forget its save, so it is laid out anew.
 ## «Новый» (NewWorld): the world to make (`made`), shown first while no world is saved.
+## `for_server`: «Создать сервер» opens it for the world of the server to be made; then its button is «Дальше: сервер», which the
+## server's own window follows (HostScreen), and a world of before is updated only from «Одиночная игра».
 ## The records are read a world a frame, the whole of the world picked in a thread where there are any. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -76,16 +78,21 @@ const ROWS_WITH_LOAD := 3
 ## Seconds a world stays picked before the whole of it is read, and msec a frame its files are weighed.
 const READ_AFTER := 0.15
 const WEIGH_MS := 3
+## The button's words where a server is made of the world.
+const NEXT := "[next_the_server]"
 
 signal chosen(seed_value: int, options: Dictionary)
 ## The world of the settings (Settings.world_seed, world_options) is to be made, `fresh` in the place of one saved
 ## (NewWorld.done), its character with what is `learned` (OwnPlayer.learned).
 signal made(fresh: bool, learned: Dictionary)
+## The world of a server to be made (`for_server`), as HostScreen takes it: a row of WorldStore.list_worlds, or one not made yet.
+signal hosted(world: Dictionary)
 signal cancelled
 ## The world of `seed_value` and `options` is to be updated (WorldUpdate.asked).
 signal updated(seed_value: int, options: Dictionary)
 
 var game
+var for_server := false
 var tab := 0
 ## How tall «Мои» stood last on an upright screen.
 var _tall := 0.0
@@ -134,8 +141,9 @@ var _bins := TwoTap.new()
 var _whole := {}
 
 
-func _init(g) -> void:
+func _init(g, server := false) -> void:
 	game = g
+	for_server = server
 
 
 func _ready() -> void:
@@ -157,6 +165,10 @@ func _ready() -> void:
 	_make_mine()
 	_fill_strip()
 	_fill()
+	if for_server and game.link.host_error != "":
+		# One that was to start by itself did not (ServerLink.show_apart_failed).
+		tell(game.link.host_error, false)
+		game.link.host_error = ""
 	if WorldUpdate.failed != "":
 		tell(WorldUpdate.failed, false)
 		WorldUpdate.failed = ""
@@ -239,7 +251,14 @@ func _take(at: int) -> void:
 func _make_page() -> void:
 	page = load(NEW_WORLD).new(game)
 	page.who = OwnCharacters.name_of(all[0])
-	page.done.connect(func(fresh: bool) -> void: made.emit(fresh, page.learned))
+	if for_server:
+		page.finish = NEXT
+	page.done.connect(func(fresh: bool) -> void:
+		if for_server:
+			hosted.emit({"dir": "", "seed": int(game.settings.value("world_seed")), "settings": game.settings.world_options(),
+				"mods": game.settings.world_mods(), "day": 0, "new": true, "fresh": fresh, "learned": page.learned})
+		else:
+			made.emit(fresh, page.learned))
 	page.paged.connect(show_arrow)
 	page.refit.connect(func() -> void:
 		if is_inside_tree() and tab == 1:
@@ -423,7 +442,7 @@ func _hand_over(w: Dictionary, changed := false) -> void:
 
 ## The game starts again from the menu, with this window open at the world picked: what it had begun with is not that any more.
 func start_again() -> void:
-	game.menu.back_to = "worlds"
+	game.menu.back_to = "host" if for_server else "worlds"
 	game.menu.back_world = worlds[picked].dir if picked >= 0 else ""
 	game.restart(false)
 
@@ -451,7 +470,10 @@ func play() -> void:
 	if picked < 0 or picked >= worlds.size():
 		return
 	var w: Dictionary = worlds[picked]
-	chosen.emit(int(w.seed), w.settings)
+	if for_server:
+		hosted.emit(w)
+	else:
+		chosen.emit(int(w.seed), w.settings)
 
 
 ## Upright: the figure, the map and what the character has there over the list; on a screen with room for two parts beside it,
@@ -726,7 +748,7 @@ func _pick(i: int) -> void:
 	var kept := WorldBackups.listed(worlds[i].dir).size() if i >= 0 and int(worlds[i].seed) >= 0 else 0
 	_copies.disabled = i < 0 or int(worlds[i].seed) < 0
 	_copies.text = Lang.f("[copies_d_dots]", [kept]) if kept > 0 else "[copies_dots]"
-	_update.visible = i >= 0 and load(UPDATE_WORLD).old(worlds[i]) and not _on_server(worlds[i])
+	_update.visible = i >= 0 and not for_server and load(UPDATE_WORLD).old(worlds[i]) and not _on_server(worlds[i])
 	_about.visible = i >= 0
 	_end_task()
 	_whole = {}
@@ -738,7 +760,7 @@ func _pick(i: int) -> void:
 		_whole = {"dir": w.dir, "wait": READ_AFTER, "task": -1, "got": {}, "read": false, "bytes": 0, "known": false}
 	var record := _record(i)
 	SavedCharacter.dress(stage.preview, record if not record.is_empty() else OwnCharacters.bare(all[0]))
-	_play.text = "[play_on_the_server]" if _on_server(w) else ("[play]" if not record.is_empty() else "[begin_here_from_scratch]")
+	_play.text = NEXT if for_server else "[play_on_the_server]" if _on_server(w) else ("[play]" if not record.is_empty() else "[begin_here_from_scratch]")
 	_show_life()
 	_tell_about()
 	# The land round where it stood; a world never entered (the test world not made) round

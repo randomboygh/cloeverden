@@ -107,6 +107,8 @@ class Game extends RefCounted:
 class Link extends RefCounted:
 	var name := ""
 	var hosted: Node = null
+	## How often what the character has there was kept.
+	var lives := 0
 
 	func map_name() -> String:
 		return name
@@ -119,6 +121,9 @@ class Link extends RefCounted:
 
 	func other_keys() -> Array:
 		return []
+
+	func keep_life() -> void:
+		lives += 1
 
 
 ## A server made here, in this game or apart from it, over the world in folder `dir`; `saves` is null for a world not saved.

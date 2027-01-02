@@ -20,7 +20,6 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
-const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
@@ -135,9 +134,9 @@ func _number(n: int) -> int:
 	return main.link.my_id(0) if n == 0 else n
 
 
-## The world played now with a character of the player's own in its folder (OwnPlayer): single player's; with `two` a
+## The world played now with a character of the player's own in its folder (OwnPlayer): single player's, and a
 ## server's of it as well, found by a key a server gave once.
-func _fake_own(two: bool) -> void:
+func _fake_own() -> void:
 	_fake_saves()
 	var list = main.link.ServerList
 	list.path = "user://shot_servers.cfg"
@@ -152,12 +151,11 @@ func _fake_own(two: bool) -> void:
 		38, 1.3, 13, _ago(40 * 60)))
 	var file := "players/%s.json" % "0".repeat(32).sha256_text().left(32)
 	DirAccess.remove_absolute(store.dir + "/" + file)
-	if two:
-		var server := _fake_record({"hair": "short", "hair_colour": 2, "skin": 1}, {"legs": "tools:linen_trousers"}, 9, 9.6, 5,
-			_ago(16 * 86400))
-		server.id = 1
-		server.name = "Аня"
-		store.write_json(file, server)
+	var server := _fake_record({"hair": "short", "hair_colour": 2, "skin": 1}, {"legs": "tools:linen_trousers"}, 9, 9.6, 5,
+		_ago(16 * 86400))
+	server.id = 1
+	server.name = "Аня"
+	store.write_json(file, server)
 
 
 ## A character's record made up: its looks, clothes ({slot: item}), the levels its skills have together, the world's time it
@@ -208,27 +206,13 @@ func _fake_lives() -> void:
 			store.write_json(OwnPlayer.FILE, his)
 
 
-## The servers of SERVERS joined lately, for «Присоединиться», in a file of their own.
+## The characters of _fake_lives with the servers of SERVERS joined lately, for «Присоединиться»: on the first of them the one
+## who plays has lived for a while.
 func _fake_servers() -> void:
-	var list = main.link.ServerList
-	list.path = "user://shot_servers.cfg"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
-	list.set_player_name("Аня")
+	_fake_lives()
 	for s: Array in SERVERS:
-		list.remember(s[0], s[1])
-
-
-## A device whose player has been on the servers made up, with a character's code of its own (PlayerCode), in files of the
-## shots; with `two` another character was played here before.
-func _fake_code(two: bool) -> void:
-	_fake_servers()
-	PlayerCode.PlayerKey.path = "user://shot_player.key"
-	for file: String in [PlayerCode.PlayerKey.path, PlayerCode.path()]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
-	PlayerCode.forget()
-	PlayerCode.mine()
-	if two:
-		PlayerCode.take(CharacterCode.make(), "Аня")
+		main.link.ServerList.remember(s[0], s[1])
+	main.link.ServerList.set_life(SERVERS[0][0], SERVERS[0][1], main.link.own_keys()[0], 12, 18)
 
 
 ## The servers made up answer «Присоединиться» `join` what they are (ServerAsker), all but the ones in `silent`

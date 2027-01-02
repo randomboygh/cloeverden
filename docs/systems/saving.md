@@ -174,8 +174,8 @@ saved world and to convert the saves of old versions.
 - Test: `world_backups_test.gd`, `save_test` (`_world_given`, `_saves_asked`).
 
 **A world given to another player** (decision 245, queue 2ю item 6; `src/client/ui/menu/world_file.gd`, `WorldFile`; its windows
-in [ui/screens.md](ui/screens.md)). «World» → «To a file…» → «For a friend» makes a zip of one world, «Load…» there and on
-«Create a server» → «World» takes it in. «For yourself» (`WorldToFile`) makes the same file with the player's own character
+in [ui/screens.md](ui/screens.md)). «World» → «To a file…» → «For a friend» makes a zip of one world, «Load…» there takes it in, for a
+server to be made too. «For yourself» (`WorldToFile`) makes the same file with the player's own character
 (its code, name and looks: `PlayerCode.given`) and their map of the world beside it: on another device of theirs the
 character plays from then on and finds itself in the world, the one who played there stays among the characters. Such a file is as
 secret as the code; the window says so.

@@ -97,6 +97,13 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			if shot.main_menu == "characters":
 				main.menu.open_worlds()
 				main.menu.setup_screen.change()
+				# «Сохранить персонажа» (`save`) with its code shown, or «Загрузить персонажа» (`load`).
+				var who: Control = main.menu.setup_screen.get_parent().get_child(-1)
+				if shot.get("save", false):
+					who.save()
+					who.get_parent().get_child(-1)._reveal(true)
+				elif shot.get("load", false):
+					who.load_one()
 			for i in 60:
 				await process_frame
 		if shot.main_menu == "worlds":
@@ -169,7 +176,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			await process_frame
 		if shot.main_menu == "continue":
 			# «Кем продолжать?» about the world played now, two characters of it made up.
-			_fake_own(true)
+			_fake_own()
 			main.menu.fill_page("top")
 			var two: Dictionary = OwnPlayer.look(main.WorldStore.world_dir(main.world_seed, main.world_options), main.link.own_keys())
 			two.now = 24.4
@@ -177,9 +184,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 60:
 				await process_frame
 		if shot.main_menu in ["host", "host-running"]:
-			if shot.has("own"):
-				# The world played now with a character of the host's: "one", or "two" to choose from.
-				_fake_own(shot.own == "two")
+			_fake_lives()
 			if shot.main_menu == "host-running":
 				# A server for real, on a port of its own, stopped after the shot.
 				main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,
@@ -189,6 +194,9 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				_people_of_host(shot)
 			main.menu.fill_page("multi")
 			main.menu.open_host()
+			if shot.main_menu == "host" and not shot.get("host_worlds", false):
+				# Past «Мир», with the world picked there.
+				main.menu.setup_screen.play()
 			if shot.has("host_tab"):
 				main.menu.setup_screen.show_tab(shot.host_tab)
 			if shot.get("open_part", false):
@@ -218,34 +226,14 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				# A part further down the tab (HUD pixels).
 				await process_frame
 				main.menu.setup_screen._scroll.scroll_vertical = int(shot.host_scroll)
-			if shot.get("host_new_world", false):
-				# A world set up on «Новый мир…», back in the list, chosen.
-				main.settings.values.world_seed = 91234
-				main.menu.setup_screen.new_world_made(false)
-			if shot.get("host_open_new", false):
-				main.menu.setup_screen.open_new_world()
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
-				await process_frame
-		if shot.main_menu == "code":
-			# With `code_shown` another device's code is typed in too, and a character of before waits below.
-			_fake_code(shot.get("code_shown", false))
-			main.menu.fill_page("multi")
-			main.menu.open_code()
-			if shot.get("code_shown", false):
-				var cw: Control = main.menu.setup_screen
-				cw._reveal(true)
-				cw._field.text = CharacterCode.shown(CharacterCode.make())
-				cw._tell()
-			for i in 5:
 				await process_frame
 		if shot.main_menu == "join":
 			_fake_servers()
 			main.menu.fill_page("multi")
 			main.menu.open_join("", shot.get("error", ""))
 			_servers_answer(main.menu.setup_screen, shot.get("join_silent", []))
-			if shot.has("join_tab"):
-				main.menu.setup_screen.show_tab(shot.join_tab)
 			if shot.has("join_lan") and main.menu.setup_screen._lan != null:
 				# Servers of the home network made up (LanFinder.found), heard for ever.
 				var js: Control = main.menu.setup_screen

@@ -96,7 +96,8 @@ const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
 const WorldToFile := preload("res://src/client/ui/menu/world_to_file.gd")
 const CharactersWindow := preload("res://src/client/ui/character/characters_window.gd")
 const OwnCharacters := preload("res://src/client/ui/character/own_characters.gd")
-const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
+const SaveCharacter := preload("res://src/client/ui/character/save_character.gd")
+const LoadCharacter := preload("res://src/client/ui/character/load_character.gd")
 const CodeReminder := preload("res://src/client/ui/character/code_reminder.gd")
 const HandWorld := preload("res://src/client/ui/menu/hand_world.gd")
 const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
@@ -2330,13 +2331,24 @@ func _every_window(main: Node) -> void:
 	_check(Lang.t(mm.buttons.host.text).split("\n").size() == 2,
 		"the place of the server under the button's name: %s" % Lang.t(mm.buttons.host.text))
 	mm.host_here = true
+	# «Создать сервер» begins with the worlds, «Дальше: сервер» in the place of «Играть».
 	mm.open_host()
-	await _frames(2)
-	for i in mm.setup_screen._pages.size():
-		mm.setup_screen.show_tab(i)
+	await _sweep("the worlds of a server")
+	var list: Control = mm.setup_screen
+	_check(list.get_script() == WorldList and list.for_server and list._play.text == WorldList.NEXT, "a server begins with its world: %s" % list._play.text)
+	var host: Control = await _host_of(mm)
+	for i in host._pages.size():
+		host.show_tab(i)
 		await _sweep("the server's tab %d" % i)
-	# «Новый мир…» over the server's window, then back with the world set up there first.
-	var host = mm.setup_screen
+	_check(host._who_strip.get_child(0).get_meta("words").get_child(1).text == "%s · %s" % [Lang.f("[seed]", [main.settings.value("world_seed")]), Lang.t("[first_time_here]")],
+		"who goes in, and where to: %s" % host._who_strip.get_child(0).get_meta("words").get_child(1).text)
+	host.change()
+	await _frames(2)
+	_check(not host.visible and host.get_parent().get_child(-1) is CharactersWindow, "«Сменить» opens the characters over it")
+	host.get_parent().get_child(-1).back()
+	await _frames(2)
+	_check(host.visible and mm.setup_screen == host, "left, the server's window is back")
+	host.show_tab(host.SETUP_SERVER)
 	var lit: Array = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", "") != "")
 	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and Dot.shown(host._tabs.get_child(host.SETUP_SETTINGS)) == ["new"],
 		"the novelty is lit in the server's window, a dot on its tab: %s" % [lit.map(func(r: Dictionary) -> String: return r.name.text)])
@@ -2385,22 +2397,31 @@ func _every_window(main: Node) -> void:
 	_check(host.settings().rules.territory_home_days == 14 and host.settings().rules.territory_claims == 3
 		and host.settings().rules.territory_claim_levels == 10, "and those of the land")
 	host = await _host_options(mm, host)
-	host.open_new_world()
+	# The cross is back at the worlds; a world set up there is made with the mods chosen for it.
+	host.close()
 	await _frames(2)
-	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
+	list = mm.setup_screen
+	_check(list.get_script() == WorldList and list.for_server and list.tab == 1 and list.page._start_button.text == WorldList.NEXT,
+		"the cross of the server of a new world is back at the new world")
 	await _sweep("a new world for the server")
 	var seed_before = main.settings.values.world_seed
 	main.settings.values.world_seed = 4242
-	host.new_world_made(false)
+	list.page.done.emit(false)
 	await _frames(2)
+	host = mm.setup_screen
 	var chosen: Dictionary = host.settings()
-	_check(host.visible and host.new_world_entry == null, "the server's window is back")
-	_check(host.worlds[0].get("new", false) and host.world == 0 and chosen.seed_value == 4242 and chosen.world == "",
-		"the world set up is first in the list, chosen")
-	_check(chosen.get("mods") == main.settings.world_mods(), "the new world is made with the mods chosen for it")
-	_check(host.worlds.filter(func(w: Dictionary) -> bool: return w.get("new", false)).size() == 1, "one new world in the list")
-	host.choose_world(host.worlds.size() - 1)
-	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
+	_check(chosen.seed_value == 4242 and chosen.world == "" and chosen.get("mods") == main.settings.world_mods(), "the server is made of the world set up, with the mods chosen for it")
+	host.close()
+	await _frames(2)
+	list = mm.setup_screen
+	list.show_tab(0)
+	if list.picked != list.worlds.size() - 1:
+		list._pick(list.worlds.size() - 1)
+	var saved_one: Dictionary = list.worlds[list.picked]
+	list.play()
+	host = mm.setup_screen
+	_check(host.settings().seed_value == saved_one.seed and host.settings().world == saved_one.dir and not host.settings().has("mods"), "a saved world keeps its own mods")
+	mm.close_setup()
 	main.settings.values.world_seed = seed_before
 	await _joining(main)
 	await _restless_window(main)
@@ -2431,6 +2452,23 @@ func _every_window(main: Node) -> void:
 	await _frames(2)
 
 
+## The server's window of the menu `mm`, by way of «Мир»: of the saved world of folder `dir`, or of a new one.
+func _host_of(mm: Control, dir := "") -> Control:
+	mm.open_host()
+	await _frames(1)
+	var list: Control = mm.setup_screen
+	if dir == "":
+		list.show_tab(1)
+		list.page.done.emit(false)
+	else:
+		var at: int = list.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == dir)
+		if at != list.picked:
+			list._pick(at)
+		list.play()
+	await _frames(2)
+	return mm.setup_screen
+
+
 ## «Настройки» of the server's window `host`, made anew by the menu `mm`: what a setting does is said under its name in two
 ## lines at most (what a death takes in three); the main ones first (MainOptions), then a strip that opens the rest under it,
 ## the server getting every setting whatever shows. Returns the window as it is then.
@@ -2459,8 +2497,7 @@ func _host_options(mm: Control, host: Control) -> Control:
 	var all: Dictionary = host.settings()
 	mm.close_setup()
 	s.set_value("all_settings", false)
-	mm.open_host()
-	host = mm.setup_screen
+	host = await _host_of(mm)
 	host.show_tab(host.SETUP_SETTINGS)
 	await _sweep("the main settings of a server")
 	var ones: Array = names_of.call(host)
@@ -2664,8 +2701,8 @@ func _demo_world_offered(mm: Control) -> void:
 			mm.open_host()
 			await _frames(1)
 			seeds = mm.setup_screen.worlds.map(func(w: Dictionary) -> int: return w.seed)
-			_check(seeds.has(WorldStore.DEMO_SEED) == dev and seeds.has(WorldStore.TEST_SEED) and seeds[0] >= 0,
-				"a server is made of the demo world in developer mode only: %s (%s)" % [seeds, at])
+			_check(seeds == ([WorldStore.TEST_SEED, WorldStore.DEMO_SEED] if dev else []),
+				"a server is made of the testing worlds in developer mode only: %s (%s)" % [seeds, at])
 			mm.close_setup()
 	WorldStore.erase_dir(WorldStore.root)
 	WorldStore.root = was[1]
@@ -2827,24 +2864,27 @@ func _joining(main: Node) -> void:
 		join._about.tell(ServerFacts.read(ServerFacts.of("Дача", 12, 100, true, "land", 90)))
 		await _sweep("joining a server, size %s" % size)
 		_check(join._asked_rows.size() == 2 and join._recent_rows.get_child_count() == 2, "a row for each server joined lately")
-		join.show_tab(0)
+		# Who goes in, and what they had on the server of the address when they left last.
+		var says := func(url: String) -> String:
+			join._url.text = url
+			join._tell_about()
+			return join._who_strip.get_meta("words").get_child(1).text
+		var me: String = main.link.own_keys()[0].trim_prefix("h:")
+		_check(join._who_strip.get_meta("words").get_child(0).text == "Аня" and says.call("") == Lang.t("[your_character]"), "with no address only who goes: %s" % says.call(""))
+		_check(says.call("ws://127.0.0.1:9") == Lang.t("[your_character]"), "a server joined by a game of before: nothing is known of them there")
+		list.set_met("ws://127.0.0.1:10", "somebody else")
+		_check(says.call("ws://127.0.0.1:10") == Lang.f("[s_there]", ["Дача", Lang.t("[first_time_here]")]), "another character was there: %s" % says.call("ws://127.0.0.1:10"))
+		list.set_life("ws://127.0.0.1:10", "Дача", me, 12, 18)
+		_check(says.call("ws://127.0.0.1:10") == Lang.f("[s_there]", ["Дача", Lang.f("[day_d_skills_d]", [12, 18])]), "they have been there: %s" % says.call("ws://127.0.0.1:10"))
+		await _sweep("joining a server they know, size %s" % size)
+		join.change()
 		await _frames(2)
-		var going: Control = join._going_row.button
-		var says := going.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-		_check(going.is_visible_in_tree() and join._going_as[0] == join._url.text and join._going_as[1] in says and going.size.x >= join._going_wide,
-			"where they go stands on the character's tab too, as wide as its rows: %s, %s of %s" % [says, going.size.x, join._going_wide])
-		# A finger on the pictures of the looks moves them, or the page where that scrolls whole.
-		var board: Control = join._character.board
-		board.open("hair")
+		_check(not join.visible and join.get_parent().get_child(-1) is CharactersWindow, "«Сменить» opens the characters over it")
+		join.get_parent().get_child(-1).back()
 		await _frames(2)
-		_one_scroll("joining a server, size %s" % size)
-		await _frames(2)
-		_check(join._scroll.get_v_scroll_bar().visible != board._scroll.get_v_scroll_bar().visible, "the looks' pictures scroll, by themselves or with the page")
-		going.pressed.emit()
-		_check(join._tab == 1 and join._pages[1].visible, "a tap on it goes to the server's tab")
-		join._url.text = ""
-		join._tell_about()
-		_check(join._going_row.button != going and join._going_as[1] == Lang.t("[no_server_picked]"), "with no address it says so")
+		_check(join.visible and says.call("ws://127.0.0.1:10").contains("Дача"), "left, the window is back, the strip as it was")
+		list.forget("ws://127.0.0.1:10")
+		list.remember("ws://127.0.0.1:10", "Дача")
 		main.menu.close_setup()
 	main.settings.set_value("ui_size", size_was)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
@@ -2923,13 +2963,13 @@ func _code_reminder() -> void:
 		_check(card.head().text == Lang.t("[save_your_code]") or card.head().text == "[save_your_code]", "it tells to save the code: %s" % card.head().text)
 		card.answered.emit(true)
 	await _frames(3)
-	var windows: Array = hud.get_children().filter(func(c: Node) -> bool: return c is CodeWindow)
+	var windows: Array = hud.get_children().filter(func(c: Node) -> bool: return c is SaveCharacter)
 	_check(windows.size() == 1 and windows[0].is_visible_in_tree() and main.get_tree().paused and not hud.pause_open(),
 		"its button opens the code over the paused game")
 	if windows.size() == 1:
 		windows[0].back()
 	await _frames(3)
-	_check(not main.get_tree().paused and not hud.pause_open() and not hud.get_children().any(func(c: Node) -> bool: return c is CodeWindow),
+	_check(not main.get_tree().paused and not hud.pause_open() and not hud.get_children().any(func(c: Node) -> bool: return c is SaveCharacter),
 		"closed, the game goes on")
 	r = made.call()
 	await _frames(1)
@@ -2937,7 +2977,7 @@ func _code_reminder() -> void:
 	DirAccess.remove_absolute(ServerList.path)
 	ServerList.time_on_servers(CodeReminder.HOUR)
 	PlayerCode.mine()
-	var window := CodeWindow.new(main)
+	var window := SaveCharacter.new(OwnCharacters.all(main.link.own_keys())[0])
 	hud.add_child(window)
 	window.queue_free()
 	r = made.call()
@@ -3010,29 +3050,25 @@ func _saves_asked(main: Node) -> void:
 	await _frames(2)
 
 
-## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
-## hidden as the window opens and once the game is left, shown when asked; the line over the field tells what is wrong with a
-## code typed, a right one makes the player that character and this one is brought back; on a server neither.
+## The character's code in «Сохранить персонажа» and «Загрузить персонажа» (decisions 245, 454) at the same three sizes: it is
+## hidden as the window opens and once the game is left, shown when asked, changed by a second tap; the line over the field tells
+## what is wrong with a code typed, a right one makes the player that character and the one of till now waits aside.
 func _character_code(main: Node) -> void:
 	var list = main.link.ServerList
 	var was := [PlayerKey.path, list.path, main.settings.values.ui_size]
 	PlayerKey.path = "user://test_code.key"
 	list.path = "user://test_code.cfg"
+	var opened := func(w: Control) -> Control:
+		main.menu._screen.add_child(w)
+		return w
 	for size: Variant in [was[2], 3, 4]:
 		_forget_player()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 		main.settings.set_value("ui_size", size)
-		main.menu.fill_page("multi")
 		await _frames(2)
-		main.menu.buttons.code.pressed.emit()
-		await _sweep("the code of a device with no character, size %s" % size)
-		var w = main.menu.setup_screen
-		_check(w._groups.is_empty() and PlayerCode.known() == "" and w._go.disabled, "one that was on no server has no code yet")
-		main.menu.close_setup()
 		list.set_player_name("Аня")
 		list.remember("ws://127.0.0.1:9", "Старый сервер с именем в сорок букв, не короче")
-		main.menu.open_code()
-		w = main.menu.setup_screen
+		var w: Control = opened.call(SaveCharacter.new(OwnCharacters.all(main.link.own_keys())[0]))
 		await _sweep("the character's code, size %s" % size)
 		var code := PlayerCode.known()
 		var seen := func() -> String: return "".join(PackedStringArray(w._groups.map(func(l: Label) -> String: return l.text)))
@@ -3043,43 +3079,36 @@ func _character_code(main: Node) -> void:
 		await _sweep("the character's code shown, size %s" % size)
 		w.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 		_check(shown == code and seen.call() == dots, "shown when asked, hidden again as the game is left for another")
+		w._change_code()
+		_check(PlayerCode.known() == code and w._about.text == "[change_code_about]", "«Сменить код» asks for a second tap")
+		w._change_code()
+		await _sweep("a new code, size %s" % size)
+		var given_up := code
+		code = PlayerCode.known()
+		_check(code != given_up and PlayerCode.given_up(given_up) and seen.call() == code, "and gives a new one, shown at once")
+		w.queue_free()
+		w = opened.call(LoadCharacter.new(main))
+		await _sweep("a character to load, size %s" % size)
 		var other := CharacterCode.make()
 		var wrong := CharacterCode.SYMBOLS[(CharacterCode.SYMBOLS.find(other[0]) + 1) % CharacterCode.SYMBOLS.length()] + other.substr(1)
-		for typed: Array in [["", "[code_of_another_device_about]"], [other.left(6) + "-", Lang.f("[symbols_left]", [10])],
-				["Ы" + other.substr(1), Lang.f("[no_such_symbol]", ["Ы"])], [wrong, "[code_is_wrong]"], [CharacterCode.shown(code).to_lower(), "[code_is_yours]"]]:
+		for typed: Array in [["", "[load_by_code_about]"], [other.left(6) + "-", Lang.f("[symbols_left]", [10])],
+				["Ы" + other.substr(1), Lang.f("[no_such_symbol]", ["Ы"])], [wrong, "[code_is_wrong]"], [CharacterCode.shown(code).to_lower(), "[code_is_yours]"],
+				[given_up, "[you_changed_this_code]"]]:
 			w._field.text = typed[0]
 			w._field.text_changed.emit(typed[0])
-			_check(w._go.disabled and w._state.text == typed[1], "typed «%s»: %s" % [typed[0] if typed[1] != "[code_is_yours]" else "their own", Lang.t(w._state.text)])
-		w._take()
+			_check(w._go.disabled and w._state.text == typed[1], "a code typed: %s" % Lang.t(w._state.text))
+		w.by_its_code()
 		_check(PlayerCode.known() == code and PlayerCode.aside().is_empty(), "Enter in the field does nothing with such a one")
 		w._field.text = CharacterCode.shown(other).to_lower()
 		w._field.text_changed.emit(w._field.text)
-		var url_was: String = main.link.join_url
-		main.link.join_url = "ws://127.0.0.1:9"
-		main.link.welcome = {"ok": true}
-		w._tell()
-		var busy: bool = w._go.disabled
-		main.link.join_url = url_was
-		main.link.welcome = {}
-		w._tell()
-		_check(busy and not w._go.disabled, "a right one may be played by, but not while on a server")
+		_check(not w._go.disabled, "a right one may be played by")
+		var came := [0]
+		w.closed.connect(func(_again: bool) -> void: came[0] += 1)
 		w._go.pressed.emit()
-		await _sweep("another character goes on, size %s" % size)
-		_check(PlayerCode.known() == other and seen.call() == dots and w._field.text == "" and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня",
+		_check(came[0] == 1 and PlayerCode.known() == other and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня",
 			"the player is that character, theirs waits aside: %s" % [PlayerCode.aside()])
-		w._other.find_children("*", "Button", true, false)[-1].pressed.emit()
-		await _frames(2)
-		_check(PlayerCode.known() == code and PlayerCode.aside().size() == 1, "and is brought back")
-		w._change.pressed.emit()
-		_check(PlayerCode.known() == code and w._warning.text == "[change_code_about]", "«Сменить код» asks for a second tap")
-		w._change.pressed.emit()
-		await _sweep("a new code, size %s" % size)
-		_check(PlayerCode.known() != code and PlayerCode.given_up(code) and seen.call() == PlayerCode.known(), "and gives a new one, shown at once")
-		w._field.text = code
-		w._field.text_changed.emit(code)
-		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
-		w.cross.pressed.emit()
-		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "the cross goes back to the menu's page")
+		w.queue_free()
+		await _frames(1)
 	_forget_player()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	PlayerKey.path = was[0]
@@ -10344,10 +10373,7 @@ func _who_goes_on() -> void:
 	root.add_child(main)
 	current_scene = main
 	await _frames(5)
-	main.menu.open_host()
-	var host = main.menu.setup_screen
-	host.choose_world(host.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == dir))
-	_check(host._character._saved.get_child(-1).text == "[two_characters_asked_later]", "«Персонаж» of «Создать сервер» tells of the question")
+	var host: Control = await _host_of(main.menu, dir)
 	host._start()
 	await _frames(2)
 	_check(host.who_entry is ContinueAs and not host.visible and ServerLink.host_ask.is_empty(), "it asks before its server is made")

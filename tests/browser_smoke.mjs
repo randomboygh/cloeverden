@@ -547,15 +547,18 @@ if (runs('upright')) {
     if (!(r.length === 4 && x >= 0 && y >= 0 && x < 390 && y < 844)) errors.push(`upright: the button at ${rect} is outside the visible screen`);
     await page.touchscreen.tap(x, y);
   };
-  const shown = await waitFor('join screen shown', 'the link to a server opening «Присоединиться»');
-  if (shown) {
-    // No name kept yet: it opens on «Персонаж» (the name), the address on «Сервер».
-    for (const key of ['name', 'go', 'close']) {
-      const r = (rectOf(shown, key).match(/-?[\d.]+/g) || []).map(Number);
+  const whole = (line, what, keys) => {
+    for (const key of keys) {
+      const r = (rectOf(line, key).match(/-?[\d.]+/g) || []).map(Number);
       if (r.length !== 4 || r[0] < 0 || r[1] < 0 || (r[0] + r[2]) / dpr > 390 || (r[1] + r[3]) / dpr > 844) {
-        errors.push(`upright: «Присоединиться»'s ${key} is not on the screen: ${rectOf(shown, key)}`);
+        errors.push(`upright: ${what}'s ${key} is not on the screen: ${rectOf(line, key)}`);
       }
     }
+  };
+  // A device with no character yet: «Персонаж» comes before the server of the link.
+  const shown = await waitFor('characters shown', 'the link to a server opening «Персонаж»');
+  if (shown) {
+    whole(shown, '«Персонаж»', ['name', 'create']);
     // The phone's keyboard (src/client/ui/kit/text_field.gd, tools/web_patch.py): while it is up
     // (the page made lower) a touch leaves the page's focus with its input and a finger
     // lifted off the field lets the field go; once it is put away, a touch gives the canvas
@@ -629,8 +632,16 @@ if (runs('upright')) {
     await page.keyboard.type('Тест');
     await page.waitForTimeout(500);
     // The keyboard's Enter, pressed in its input, reaches the engine (tools/web_patch.py
-    // VK_ENTER): it passes from the name to the password on «Сервер», and from there joins.
-    const before = log.length;
+    // VK_ENTER): it ends the name and makes the character; from the address it passes to the password, and from there joins.
+    let before = log.length;
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1000);
+    await page.keyboard.press('Enter');
+    const join = await waitFor('join screen shown', '«Присоединиться» once the character is made', before);
+    whole(join, '«Присоединиться»', ['url', 'go', 'close']);
+    await tap(rectOf(join, 'url'));
+    await page.waitForTimeout(500);
+    before = log.length;
     await page.keyboard.press('Enter');
     await page.waitForTimeout(1000);
     await page.keyboard.press('Enter');
@@ -673,10 +684,10 @@ if (runs('upright')) {
   let iosShown = '';
   while (!iosShown && Date.now() < iosDeadline) {
     await ios.waitForTimeout(500);
-    iosShown = iosLog.find((t) => t.startsWith('join screen shown')) || '';
+    iosShown = iosLog.find((t) => t.startsWith('characters shown')) || '';
   }
   if (!iosShown) {
-    errors.push('iphone: «Присоединиться» did not show within 120 s');
+    errors.push('iphone: «Персонаж» did not show within 120 s');
   } else {
     const r = (rectOf(iosShown, 'name').match(/-?[\d.]+/g) || []).map(Number);
     // The finger stays down until the engine took the press and asked for the keyboard, as

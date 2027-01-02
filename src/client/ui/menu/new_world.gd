@@ -1,6 +1,6 @@
 extends VBoxContainer
-## The world to make: the tab «Новый» of «Мир» (WorldList) and «Новый мир…» of «Создать сервер» (WorldSetup). How the character
-## who plays begins there («С нуля», or «С навыками…» of one of their worlds: SkillsFrom; not with `plain`), the seed (typed in
+## The world to make: the tab «Новый» of «Мир» (WorldList). How the character
+## who plays begins there («С нуля», or «С навыками…» of one of their worlds: SkillsFrom), the seed (typed in
 ## or rolled with the dice), a kind of world that sets the rest at once, and the settings of WorldGen one by one
 ## as rows "name ‹ value ›" like the settings window, with a map of the land round the
 ## start (the middle of the world till it is found) drawn a few rows a frame as the choice
@@ -111,10 +111,8 @@ var _shown := false
 ## The height of the world's rows, the first page's: every page is given it (the
 ## longer ones scroll), so the panel does not change size from page to page.
 var _rows_height := 0.0
-## The words of the button that makes the world: «Создать мир», or what the window does with it («Выбрать этот мир» for a
-## server, HostScreen); and whether the world is made with no word of how the character begins. Set before it is shown.
+## The words of the button that makes the world: «Создать мир», or what the window does with it («Дальше: сервер»). Set before it is shown.
 var finish := "[create_a_world]"
-var plain := false
 ## What the character who plays takes along (OwnPlayer.learned), {} for nothing, and the row that says so.
 var learned := {}
 var _begins: HBoxContainer = null
@@ -132,8 +130,7 @@ func _ready() -> void:
 	add_child(_box)
 	_over = Kit.column(8)
 	_box.add_child(_over)
-	if not plain:
-		_begin_row()
+	_begin_row()
 	_map_room = CenterContainer.new()
 	_over.add_child(_map_room)
 	var map_column := Kit.column(6)
@@ -151,11 +148,10 @@ func _ready() -> void:
 	_under = Kit.column(8)
 	_box.add_child(_under)
 	_under.add_child(_scroll)
-	if not plain:
-		# The halves of its window, as its other tab has them.
-		for half: Control in [_over, _under]:
-			half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			half.size_flags_stretch_ratio = 1.0
+	# The halves of its window, as its other tab has them.
+	for half: Control in [_over, _under]:
+		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		half.size_flags_stretch_ratio = 1.0
 	_choices.scroll = _scroll
 	_choices.stepped.connect(_on_stepped)
 	_build_rows()
@@ -495,8 +491,8 @@ func _on_stepped(i: int) -> void:
 ## the world's rows: a longer page (the mods) scrolls in it, and the panel never jumps. When the window is taller than
 ## the screen `screen` (`rest` of it is not this page's) the rows scroll in less, so the buttons stay in sight.
 func lay(screen: Vector2, rest: float) -> void:
-	_box.vertical = UiStyle.portrait(screen) if plain else not Kit.double_fits(screen)
-	_box.add_theme_constant_override("separation", 10 if plain else (8 if _box.vertical else Kit.COLUMN_GAP))
+	_box.vertical = not Kit.double_fits(screen)
+	_box.add_theme_constant_override("separation", 8 if _box.vertical else Kit.COLUMN_GAP)
 	if _rows_height <= 0.0 or _page == "world":
 		_list.reset_size()
 		_rows_height = _list.get_combined_minimum_size().y
@@ -547,10 +543,9 @@ func _check_saved() -> void:
 
 # --- The map ----------------------------------------------------------------------
 
-## The map's frame as large as the character's of «Персонаж» (FigureStage) on this screen: LandMap.fit_to.
+## The map's frame as large as a figure's of MAP_PIXELS (FigureStage): LandMap.fit_to.
 func _fit_map() -> void:
-	var px: int = (FigureStage.PIXELS if _box.vertical else FigureStage.PIXELS_WIDE) if plain else MAP_PIXELS
-	land.fit_to(Vector2(FigureStage.CROP.size.x, FigureStage.CROP.size.y + FigurePreview.STAND_BELOW) * px + UiStyle.stage().get_minimum_size())
+	land.fit_to(Vector2(FigureStage.CROP.size.x, FigureStage.CROP.size.y + FigurePreview.STAND_BELOW) * MAP_PIXELS + UiStyle.stage().get_minimum_size())
 
 
 ## The map drawn anew round its middle (another seed or start takes it back to the world's middle), and

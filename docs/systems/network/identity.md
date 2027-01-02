@@ -5,7 +5,7 @@ yet (the weekly thread makes it).
 
 **What the player sees.** They come in to their own character on a server whatever its address is (a tunnel's is a new
 one at every start) and in a copy of the world a friend opened on another computer. With the code of the character
-(«Multiplayer → Character code», sixteen symbols, hidden until shown) they go on as it on another device, and get it back
+(«Character» → «Save…», sixteen symbols, hidden until shown) they go on as it on another device, and get it back
 when a phone is lost. A server that only calls itself their friend's world gets nothing it could play for them with. To a
 server of their own world they come as the character they play it with alone, and go home with all that it earned there.
 
@@ -27,7 +27,7 @@ which one it is, and no server keeps anything a code could be made of.
 ## The code of a character
 
 `src/shared/net/character_code.gd` (`CharacterCode`) is what a code is, `src/client/net/player_code.gd` (`PlayerCode`)
-the one of this device, `src/client/ui/character/save_character.gd`, `load_character.gd` and, till «Multiplayer» has its new windows, `code_window.gd` the
+the one of this device, `src/client/ui/character/save_character.gd` and `load_character.gd` the
 windows ([../ui/screens.md](../ui/screens.md)).
 
 - **How it is written.** Fifteen random symbols and their check, shown in fours: `C70H-9F4K-XWR2-M5T5`. The symbols are

@@ -2130,9 +2130,12 @@ func _apart(own: String) -> void:
 	var second: Node = LocalHost.host({"world": own, "port": PORT + 1}, root, [me])
 	_check(second.failed == "[world_played_already]" and second.session == null, "no second server opens it: %s" % second.failed)
 	second.free()
+	var url: String = main.link.join_url
 	main.menu.buttons.leave.pressed.emit()
 	main = await _scene_after(main.get_instance_id(), false)
 	var menu = main.menu
+	var life := ServerList.life(url, "Дача", [me])
+	_check(life.get("title") == "Дача" and life.get("day", 0) >= 1 and life.get("skills", -1) >= 0, "what the character has there is kept for «Присоединиться»: %s" % [life])
 	_check(apart.up() and main.link.join_url == "" and main.link.mine() == null and Lang.f("[server_players]", [apart.server.online()]) in menu.buttons.multi.text
 		and _tag_of(menu.buttons.quit) == "[server_stays]", "the game off it, the menu tells of it: %s" % menu.buttons.multi.text)
 	menu.fill_page("multi")

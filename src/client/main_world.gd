@@ -488,7 +488,8 @@ func _build_menu() -> void:
 	elif ServerLink.show_host:
 		# The server was made (or not) by the restart: its window.
 		ServerLink.show_host = false
-		menu.open_host()
+		menu.open_host(ServerLink.host_world)
+		ServerLink.host_world = {}
 	elif ServerLink.offered != "":
 		# A link with `?server=`: «Присоединиться» with its address.
 		menu.open_join(ServerLink.offered)

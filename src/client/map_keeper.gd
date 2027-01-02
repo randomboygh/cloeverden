@@ -275,10 +275,11 @@ func update(delta: float) -> void:
 		_writer.start(true)
 
 
-## Writes the map now, in this frame; false when it is not written here (single player's goes with the world's save).
+## Writes the map now, in this frame, and what the character has on the server; false when it is not written here (single player's goes with the world's save).
 func flush() -> bool:
 	if not _alone:
 		return false
+	game.link.keep_life()
 	if _writer != null:
 		_land()
 	_begin()

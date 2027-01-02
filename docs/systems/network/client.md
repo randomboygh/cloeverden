@@ -147,7 +147,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `src/client/input/pilot/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with this device's key
   (`src/client/net/player_key.gd`, [identity.md](identity.md); a browser makes the first one in the background, `wait_welcome` asks
   again meanwhile) and the code of the character (`player_code.gd`), `src/client/net/server_list.gd` (`user://servers.cfg` — recent servers with the title from
-  the welcome (`title`), by which codes each met this device's characters (`met`), where the one who plays was last (`set_last`, read by the menu's own scene through the small `servers_file.gd`, `ServersFile`), what each last told of its fights and what its card last showed
+  the welcome (`title`), by which codes each met this device's characters (`met`), what each of them had there when they left (`life`: the day of their life and the skills together, for «Join»; written with the map, `MapKeeper.flush` → `ServerLink.keep_life`, kept for 32 servers, and as a quick tunnel has a new address at each start, one is found there by its name too), where the one who plays was last (`set_last`, read by the menu's own scene through the small `servers_file.gd`, `ServersFile`), what each last told of its fights and what its card last showed
   ([server-facts.md](server-facts.md)), the player's name, the keys servers gave before protocol 16; `normalize` — an address typed by hand: with no scheme — `ws://` for
   numbers and `localhost`, otherwise `wss://`, `ws://` with no port — `Protocol.PORT`; `problem` — `ws://`
   from a page over https the browser will not allow), `mirror.watch(net)` at once (events before the world is

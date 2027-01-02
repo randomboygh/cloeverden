@@ -1,5 +1,5 @@
 extends Timer
-## Reminds the player once to write down the code of their character (CodeWindow; docs/systems/network/identity.md): by a card
+## Reminds the player once to write down the code of their character (SaveCharacter; docs/systems/network/identity.md): by a card
 ## over the game (AskList.offer) after HOUR seconds in the worlds of others, when nothing else is on the screen. Not one who
 ## knows of the code by then: they opened its window (ServerList.knows_code) or came here by one (PlayerCode.entered). A
 ## world of this device needs no reminder: its character lies in it.

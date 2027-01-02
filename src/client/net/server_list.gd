@@ -2,6 +2,7 @@ extends "res://src/client/net/servers_file.gd"
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
 ## «Присоединиться» screen lists them), what each last told of itself (facts), by which code each met the player (met),
+## what each of their characters had there as it left (life),
 ## what the cards of servers last showed the player (seen), the players hidden in their worlds (hidden), the name the
 ## player goes by and where they were last (servers_file.gd), how long they have been on servers, and the keys servers gave the player, by address, before a player
 ## was known by their device's key (PlayerKey, OldKeys). It is the character's: a file of saves brings it with them.
@@ -22,6 +23,9 @@ const HIDDEN_WORLDS := 32
 const MET := 16
 ## Names kept of each server, at most.
 const MET_MOST := 32
+## Servers whose lives are kept (life), longer than the recent ones, and the host of a quick tunnel's addresses.
+const LIVES := 32
+const TUNNEL := ".trycloudflare.com"
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 ## Letters of an address read (normalize).
@@ -86,6 +90,8 @@ static func forget(url: String) -> void:
 	var cfg := _read()
 	if cfg.has_section_key("recent", url):
 		_drop(cfg, url)
+		if cfg.has_section_key("lives", url):
+			cfg.erase_section_key("lives", url)
 		cfg.save(path)
 
 
@@ -134,12 +140,62 @@ static func set_met(url: String, name: String) -> void:
 		cfg.save(path)
 
 
+## Whether the server of `url` has not met the character of `names` (as met_by) from this device; false where that is not known:
+## one of the recent ones joined by a game of before, which kept no codes.
+static func new_to(url: String, names: Array) -> bool:
+	var cfg := _read()
+	var met := _met(cfg, url)
+	return not (cfg.has_section_key("recent", url) and met.is_empty()) and not names.any(func(n: String) -> bool: return n.trim_prefix("h:").left(MET) in met)
+
+
 ## The recent servers that have met the character of one of `names` (CharacterCode.name_of, with Seal.KEPT or not).
 static func met_by(names: Array) -> Array[Dictionary]:
 	var cfg := _read()
 	return recent_of(cfg).filter(func(r: Dictionary) -> bool:
 		var met := _met(cfg, r.url)
 		return names.any(func(n: String) -> bool: return n.trim_prefix("h:").left(MET) in met))
+
+
+## What the character of `names` (as met_by) had on the server of `url` when it left last: {"title", "day" of its life there, the
+## first is 1, "skills" together}, {} when that is not known. A quick tunnel gives a server a new address at each start: there the
+## one called `title` too counts as it.
+static func life(url: String, title: String, names: Array) -> Dictionary:
+	var cfg := _read()
+	var at := [url]
+	if TUNNEL in url and title != "" and cfg.has_section("lives"):
+		for other in cfg.get_section_keys("lives"):
+			if TUNNEL in other and other != url:
+				at.insert(1, other)
+	for u: String in at:
+		var lives := _lives(cfg, u)
+		for n: String in names:
+			var v: Variant = lives.get(n.trim_prefix("h:").left(MET))
+			if v is Array and v.size() == 3 and v[0] is String and v[1] is int and v[2] is int and (u == url or v[0] == title):
+				return {"title": v[0], "day": v[1], "skills": v[2]}
+	return {}
+
+
+static func _lives(cfg: ConfigFile, url: String) -> Dictionary:
+	var v: Variant = cfg.get_value("lives", url, {})
+	return v if v is Dictionary else {}
+
+
+## Keeps what the character known by the key named `name` has on the server of `url`, called `title`.
+static func set_life(url: String, title: String, name: String, day: int, skills: int) -> void:
+	var cfg := _read()
+	var lives := _lives(cfg, url).duplicate()
+	name = name.trim_prefix("h:").left(MET)
+	if lives.get(name) == [title, day, skills]:
+		return
+	lives[name] = [title, day, skills]
+	if cfg.has_section_key("lives", url):
+		# The last one written stands last.
+		cfg.erase_section_key("lives", url)
+	cfg.set_value("lives", url, lives)
+	var all := cfg.get_section_keys("lives")
+	for i in all.size() - LIVES:
+		cfg.erase_section_key("lives", all[i])
+	cfg.save(path)
 
 
 ## What the card of the server of `url` last showed the player (ServerCard.stamp), "" when it never did: the card comes
@@ -235,7 +291,7 @@ static func time_on_servers(more := 0.0) -> float:
 	return all
 
 
-## Whether the player knows of the code of their character, for they opened its window (CodeWindow) or were reminded of it
+## Whether the player knows of the code of their character, for they opened its window (SaveCharacter) or were reminded of it
 ## (CodeReminder): from `now` on.
 static func knows_code(now := false) -> bool:
 	var cfg := _read()
@@ -246,7 +302,7 @@ static func knows_code(now := false) -> bool:
 	return knows or now
 
 
-## The looks picked last time on the «Персонаж» tab (Looks), {} before the first: a new
+## The looks of the character who plays, picked in «Персонаж» (Looks), {} before the first: a new
 ## character takes them (a character met again keeps its own, saved with the world).
 static func player_looks() -> Dictionary:
 	var v: Variant = _read().get_value("player", "looks", {})

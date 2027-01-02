@@ -1,19 +1,15 @@
 extends "res://src/client/ui/kit/window.gd"
 ## «Создать сервер» (plan/architecture/server.md, «Меню и экраны»; a computer, the Android app): the
 ## window of the server made in the game (ServerLink.hosted, LocalHost.host). Before it runs:
-## four tabs joined as one (TabRow.tabs), the window as tall on each (its longest). «Персонаж»: the host's character (CharacterPage:
-## the figure big, turned by a drag or left and right, and its name). «Мир»: «Новый мир…» (WorldSetup over this
-## window, as in single play: the seed, the kind, the map, the mods; the world set up
-## there comes first in the list, chosen, and is made when the server starts) over the
-## saved worlds, a button each (the one played last first; the test world always among
-## them, the demo world in developer mode only, a new one of the last seed when none of the player's own is saved), the chosen
-## one lit; up and down choose too. «Настройки»: everything else a server takes (Config and its rules, Rules): the port,
+## who goes in, a strip with «Сменить» (CharactersWindow), and what they have in the world it is made of, picked or set up in
+## «Мир» before (WorldList `for_server`; the cross is back there), and two tabs joined as one (TabRow.tabs), the window as tall on
+## each (its longest). «Настройки»: everything else a server takes (Config and its rules, Rules): the port,
 ## how many players, how often the world is saved, whom it lets cheat («Читы», _build_cheats),
 ## how long a day lasts, «Погода с улицы» (RealWeather), animal attacks, tool wear, where players may fight players
 ## («PvP»: выключен, по правам территорий, везде) and the fights' numbers, the land's
 ## numbers and its decay, «По умолчанию» (two taps); all from the server's settings file
 ## (LocalHost.server_settings), which the server writes back; what a setting does is said under its name where the
-## name does not say it (ABOUT); all but the main ones (MainOptions) wait under a strip that opens them. «Сервер», the last: the
+## name does not say it (ABOUT); all but the main ones (MainOptions) wait under a strip that opens them. «Сервер», the first: the
 ## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
 ## tunnel, Tunnel; where cloudflared is not here, TunnelAsk asks whether to download it), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## The cross (or Escape) says `cancelled`. While it runs: the port and the players, the
@@ -54,11 +50,9 @@ const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/nature/clock.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ServerWords := preload("res://src/client/ui/server/server_words.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
-const WorldSetup := preload("res://src/client/ui/menu/world_setup.gd")
-const CharacterPage := preload("res://src/client/ui/character/character_page.gd")
+const OwnCharacters := preload("res://src/client/ui/character/own_characters.gd")
+const CharacterRow := preload("res://src/client/ui/character/character_row.gd")
 const MotdField := preload("res://src/client/ui/server/motd_field.gd")
-const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 const ContinueAs := preload("res://src/client/ui/character/continue_as.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
@@ -70,8 +64,7 @@ const SharePage := preload("res://src/client/ui/server/share_page.gd")
 const TunnelAsk := preload("res://src/client/ui/server/tunnel_ask.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
-const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
-const LOAD_FILE := "res://src/client/ui/menu/load_file.gd"
+const CHARACTERS := "res://src/client/ui/character/characters_window.gd"
 
 const WIDTH := Kit.ROW
 const NAME_WIDTH := 80
@@ -180,8 +173,8 @@ const ABOUT := {
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
-const SETUP_SETTINGS := 2
-const SETUP_SERVER := 3
+const SETUP_SERVER := 0
+const SETUP_SETTINGS := 1
 
 signal cancelled
 signal play
@@ -195,14 +188,12 @@ var _sight: ListSight
 ## Between the scroll and the rows: room for its bar while it scrolls.
 var _room: MarginContainer
 var _box: VBoxContainer
-## The saved worlds to choose from ({dir, seed, settings, day, …}; a new one has "new"
-## and its "mods", and "fresh" when it is made anew over a save of its seed), the one
-## chosen, their buttons on «Мир».
-var worlds: Array = []
-var world := 0
-var _world_list: VBoxContainer
-## «Новый мир…» and «Кем продолжать?» open over this window (hidden meanwhile), or null.
-var new_world_entry: Control = null
+## The world the server is to be made of: {dir, seed, settings, day, …} (WorldStore.list_worlds); a new one has "new", its
+## "mods", what its character begins with ("learned", OwnPlayer.learned) and "fresh" when it is made anew over a save of its seed.
+var world := {}
+## Who goes in, over the tabs.
+var _who_strip: VBoxContainer
+## «Кем продолжать?» open over this window (hidden meanwhile), or null.
 var who_entry: Control = null
 ## The rows of the tab shown (up and down, left and right go through them).
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
@@ -211,8 +202,6 @@ var _tabs: HBoxContainer
 var _pages: Array[VBoxContainer] = []
 var _rows: Array = []
 var _tab := 0
-## «Персонаж» before it runs: the host's character.
-var _character: CharacterPage = null
 ## The settings as the window has them (LocalHost.server_settings: Config's, `rules` Rules.to_dict).
 var _set := {}
 ## «Настройки»: the strip (its icon and title) that waits for the first setting under it, whether the settings built now are
@@ -293,8 +282,9 @@ var _covered: Array[Control] = []
 var _over: Control = null
 
 
-func _init(g) -> void:
+func _init(g, of := {}) -> void:
 	game = g
+	world = of
 
 
 func _ready() -> void:
@@ -361,165 +351,58 @@ func _build_setup() -> void:
 		_set.season_days = game.settings.season_days()
 	if not cfg.has_section_key("rules", "death_loss"):
 		_set.rules.death_loss = game.settings.death_loss()
-	worlds = WorldStore.list_worlds()
-	if not worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
-		# No world of its own saved yet: the one the first screen sets up, new.
-		worlds.push_front(_new_entry(false))
-	if not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.TEST_SEED):
-		# The test world may be a server too, laid out anew when it has no save.
-		worlds.append({"dir": "", "seed": WorldStore.TEST_SEED, "settings": {}, "day": 1})
-	if not game.settings.testing_unlocked:
-		# The demo world is offered in developer mode only, saved or not (WorldList).
-		worlds = worlds.filter(func(w: Dictionary) -> bool: return w.seed != WorldStore.DEMO_SEED)
-	elif not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.DEMO_SEED):
-		# There it may be a server too, built from its plan when it has no save.
-		worlds.append({"dir": "", "seed": WorldStore.DEMO_SEED, "settings": {}, "day": 1})
-	for i in worlds.size():
-		if worlds[i].seed == game.world_seed and worlds[i].settings == game.world_options:
-			world = i
-	_make_tabs(["[character]", "[world_n3]", "[settings]", "[server_name]"])
-	_rows = [ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW), _choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW),
-		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
-	# The host's own character (CharacterPage), the figure over its rows.
-	_character = CharacterPage.new(WIDTH, false)
-	_character.vertical = true
-	_pages[0].add_child(_character)
-	_build_worlds(_pages[1])
-	_show_character()
-	_build_settings(_pages[SETUP_SETTINGS], _rows[SETUP_SETTINGS])
+	_who_strip = Kit.column(0)
+	box.add_child(_who_strip)
+	_fill_strip()
+	_make_tabs(["[server_name]", "[settings]"])
+	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW)]
 	_build_making(_pages[SETUP_SERVER], _rows[SETUP_SERVER])
+	_build_settings(_pages[SETUP_SETTINGS], _rows[SETUP_SETTINGS])
 	_error = Kit.note(game.link.host_error, 0.0, UiStyle.DANGER)
 	_error.visible = game.link.host_error != ""
+	game.link.host_error = ""
 	box.add_child(_error)
-	# Only on «Сервер», the last tab: the server is started once all is set (user 2026-12-01).
+	# Only on «Сервер»: the other tab is for what one wants otherwise (user 2026-12-01).
 	_start_button = _button("[start_the_server]", _start, true, false)
 	box.add_child(_start_button)
-	show_tab(0)
+	show_tab(SETUP_SERVER)
 
 
-## «Мир»: «Новый мир…» over the worlds to choose from.
-func _build_worlds(page: VBoxContainer) -> void:
-	var ways := Kit.row(4)
-	page.add_child(ways)
-	ways.add_child(_button("[new_world_dots]", open_new_world, false, false))
-	if SavesFile.can_use():
-		var from := _button("[load_dots]", world_from_file, false, false)
-		from.tooltip_text = "[load_tip]"
-		NewsMarks.watch(from, "worlds/from_file")
-		ways.add_child(from)
-	for b: Button in ways.get_children():
-		b.custom_minimum_size.x = 0
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_stretch_ratio = 1.0
-	page.add_child(Kit.caption("[worlds_to_host]"))
-	_world_list = Kit.column(6)
-	page.add_child(_world_list)
-	page.add_child(Kit.note("[a_new_world_is_set_up]"))
-	_fill_worlds()
+## Who goes in: the character who plays, as they are in the server's world, and «Сменить».
+func _fill_strip() -> void:
+	var all := OwnCharacters.all(game.link.own_keys())
+	var record := OwnCharacters.record_in(str(world.dir), all[0], all)
+	var has: int = OwnCharacters.skills_of(record if not record.is_empty() else world.get("learned", {})).total
+	var where: String = Lang.f("[seed]", [world.seed])
+	if int(world.seed) < 0:
+		where = Lang.t("[test_world]" if world.seed == WorldStore.TEST_SEED else "[demo_world]")
+	Kit.clear(_who_strip)
+	_who_strip.add_child(CharacterRow.strip(record if not record.is_empty() else OwnCharacters.bare(all[0]), OwnCharacters.name_of(all[0]),
+		"%s · %s" % [where, Lang.f("[skills_d]", [has]) if has > 0 or not record.is_empty() else Lang.t("[first_time_here]")],
+		"[change_who_plays]", change))
 
 
-## A button for each world of `worlds`, the chosen one lit.
-func _fill_worlds() -> void:
-	Kit.clear(_world_list)
-	for i in worlds.size():
-		var b := Kit.button(_world_title(worlds[i]), choose_world.bind(i), WIDTH, ROW_H + 4)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.tooltip_text = _world_tip(worlds[i])
-		if i == world:
-			UiStyle.accent(b)
-		_world_list.add_child(b)
+## «Сменить» (CharactersWindow).
+func change() -> void:
+	var w: Control = load(CHARACTERS).new(game)
+	w.closed.connect(func(again: bool) -> void:
+		if again:
+			# The world behind the menu is another character's: with this window open again once it is read anew.
+			game.link.host_world = world
+			game.link.show_host = true
+			game.restart(false)
+			return
+		_uncover(w)
+		_fill_strip())
+	_cover(w)
 
 
-## Makes world `i` of the list the server's.
-func choose_world(i: int) -> void:
-	if i < 0 or i >= worlds.size():
-		return
-	world = i
-	_fill_worlds()
-	_show_character()
-
-
-## The characters the chosen world keeps for the player (OwnPlayer.look), with the world's time (`now`).
+## The characters the server's world keeps for the player (OwnPlayer.look), with the world's time (`now`).
 func _own_characters() -> Dictionary:
-	var w: Dictionary = worlds[world]
-	var two := OwnPlayer.look(str(w.dir), game.link.own_keys()) if str(w.dir) != "" and not w.get("new", false) else {}
+	var two := OwnPlayer.look(str(world.dir), game.link.own_keys(), game.link.other_keys()) if str(world.dir) != "" else {}
 	# The day alone is told by the list of worlds: its end, so none lived is fewer than there were.
-	two.now = float(w.get("day", 1)) + 0.999
+	two.now = float(world.get("day", 1)) + 0.999
 	return two
-
-
-## «Персонаж»: the character the chosen world keeps for the player, or the looks of a new one.
-func _show_character() -> void:
-	var two := _own_characters()
-	var which := "server" if two.get("single", {}).is_empty() else "single"
-	if two.get("ask", false):
-		which = "server" if two.played.server > two.played.single else "single"
-		_character.show_saved(two[which], [], "[two_characters_asked_later]")
-		return
-	var record: Dictionary = two.get(which, {})
-	_character.show_saved(record, SavedCharacter.facts(record, two.now), "[you_go_on_as_this_one]")
-
-
-## A world not saved yet, of the seed, settings and mods «Новый мир» has now; `fresh`:
-## a save of that seed and those settings is made anew in its place.
-func _new_entry(fresh: bool) -> Dictionary:
-	return {"dir": "", "seed": int(game.settings.value("world_seed")), "settings": game.settings.world_options(),
-		"mods": game.settings.world_mods(), "day": 0, "new": true, "fresh": fresh}
-
-
-## «Новый мир…»: WorldSetup over this window, which hides until it is left.
-func open_new_world() -> void:
-	if new_world_entry != null:
-		return
-	new_world_entry = WorldSetup.new(game)
-	new_world_entry.finish = "[choose_this_world]"
-	new_world_entry.done.connect(new_world_made)
-	new_world_entry.cancelled.connect(_close_new_world)
-	_cover(new_world_entry)
-
-
-## «Загрузить…» (LoadFile): a world another player gave is chosen once it is taken in.
-func world_from_file() -> void:
-	load(LOAD_FILE).ask(game, self, func(w: Dictionary) -> void:
-		worlds = worlds.filter(func(o: Dictionary) -> bool: return o.dir != w.dir or o.dir == "")
-		worlds.push_front(w)
-		choose_world(0)
-		show_tab(1))
-
-
-## The game starts again from the menu, with this window open: the world it had began with is not that any more.
-func start_again() -> void:
-	game.link.show_host = true
-	game.restart(false)
-
-
-## Says `text` under the tabs: what became of a world's file.
-func tell(text: String, ok := true) -> void:
-	_error.text = text
-	_error.add_theme_color_override("font_color", UiStyle.GOOD if ok else UiStyle.DANGER)
-	_error.visible = text != ""
-
-
-func _close_new_world() -> void:
-	if new_world_entry != null:
-		_uncover(new_world_entry)
-		new_world_entry = null
-
-
-## The world set up on «Новый мир» goes first in the list, chosen, in place of a new one
-## chosen before and of its own save (made anew when the server starts, `fresh`).
-func new_world_made(fresh: bool) -> void:
-	var w := _new_entry(fresh)
-	var dir := WorldStore.world_dir(w.seed, w.settings)
-	worlds = worlds.filter(func(o: Dictionary) -> bool:
-		return not o.get("new", false) and not (o.dir == dir and o.seed != WorldStore.TEST_SEED))
-	worlds.push_front(w)
-	world = 0
-	_fill_worlds()
-	_show_character()
-	_close_new_world()
-	show_tab(1)
 
 
 ## «Сервер»: the name, the password, the message of the day and the access from the internet.
@@ -899,7 +782,7 @@ func _make_tabs(names: Array) -> void:
 		_box.add_child(_pages[i])
 
 
-## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
+## Shows tab `i` (before it runs: 0 «Сервер», 1 «Настройки»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ», 3 «Бои»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
 	if _part != null:
@@ -1004,31 +887,6 @@ func _button(text: String, action: Callable, accent := false, in_rows := true) -
 	return b
 
 
-## The words for world `w` of the list: its seed, kind and day, or that it is new.
-func _world_title(w: Dictionary) -> String:
-	if w.seed == WorldStore.TEST_SEED:
-		return Lang.f("[test_world_day]", [w.get("day", 1)])
-	if w.seed == WorldStore.DEMO_SEED:
-		return Lang.f("[demo_world_day]", [w.get("day", 1)])
-	var kind := WorldList.start_or_kind(w.settings)
-	if w.get("new", false):
-		return Lang.f("[seed_kind_new]", [w.seed, kind])
-	var said := Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
-	return "%s · %s" % [said, Lang.t("[world_given_away]")] if w.get("handed", false) else said
-
-
-## When world `w` was saved and how long it was played, and its mods.
-func _world_tip(w: Dictionary) -> String:
-	if w.get("new", false):
-		if w.get("fresh", false):
-			return Lang.t("[made_anew_when_the_server_starts]")
-		return Lang.t("[made_when_the_server_starts]")
-	var tip := Lang.f("[saved_played_min]", [Measure.stamp(str(w.get("saved", ""))), int(w.get("played", 0.0) / 60.0)])
-	if not w.get("mods", []).is_empty():
-		tip += Lang.f("[mods]", [Mods.summary(Mods.expand(w.mods))])
-	return tip
-
-
 ## The settings as Config takes them, and the host's name; "" in "why" when they do.
 func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
@@ -1039,17 +897,12 @@ func settings() -> Dictionary:
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
 		"real_season": bool(_set.real_season), "cheats": str(_set.cheats), "rules": _rules_shown(),
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"}
-	if worlds.is_empty():
-		out.world = ""
-		out.seed_value = int(game.settings.value("world_seed"))
-		out.settings = game.settings.world_options()
-	else:
-		out.world = str(worlds[world].dir)
-		out.seed_value = int(worlds[world].seed)
-		out.settings = worlds[world].settings
-		if worlds[world].get("new", false):
-			# A world made when the server starts: of the bundles chosen for it.
-			out.mods = worlds[world].mods
+	out.world = str(world.dir)
+	out.seed_value = int(world.seed)
+	out.settings = world.settings
+	if world.get("new", false):
+		# A world made when the server starts: of the bundles chosen for it.
+		out.mods = world.mods
 	out.why = ""
 	if port < 1024 or port > 65535:
 		out.why = "[the_port_is_a_number_n2]"
@@ -1131,13 +984,16 @@ func _ask_who(two: Dictionary, s: Dictionary) -> void:
 
 ## Has the server of settings `s` made and joined, by the scene started again; one apart from the game starts first.
 func _make(s: Dictionary) -> void:
-	if not worlds.is_empty() and worlds[world].get("fresh", false):
-		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
-		if not game.save.replace_world(s.seed_value, s.settings):
+	if world.get("fresh", false) or not world.get("learned", {}).is_empty():
+		# Set up anew over a save of its seed: that save goes (its hosts and bans stay). Or its character begins with what is learned.
+		if not game.save.replace_world(s.seed_value, s.settings, world.get("learned", {})):
 			_error.text = "[world_played_already]"
 			_error.visible = true
 			fit.call_deferred()
 			return
+		# Done: a server that does not start is asked for again of the same world.
+		world = world.merged({"fresh": false, "learned": {}}, true)
+	game.link.host_world = world
 	# The journal never keeps the password; the rest names the host and the world (detail).
 	var told := s.duplicate()
 	told.password = "(set)" if str(s.password) != "" else ""
@@ -1577,10 +1433,6 @@ func _to_newest(page := false) -> void:
 ## on a tab (user 2026-12-01), or as the screen lets it: then every tab scrolls, the bar's
 ## room beside them (none, and no bar, unless the rows need it).
 func layout(screen: Vector2) -> void:
-	if _character != null:
-		# The figure as big as the inventory draws it on this screen.
-		_character.set_wide(screen.x > screen.y)
-		_character.board.see_rows()
 	if _log_scroll != null:
 		_log_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	UiStyle.bar_room(_room, false)
@@ -1600,9 +1452,7 @@ func layout(screen: Vector2) -> void:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_scroll.custom_minimum_size.y = maxf(rows - (s.y + 2 * MARGIN - screen.y), 60.0)
 		UiStyle.bar_room(_room, true, _scroll)
-		# One scroll, the page's: the looks' pictures and the log stand in it whole.
-		if _character != null:
-			_character.board.see_all()
+		# One scroll, the page's: the log stands in it whole.
 		if _log_scroll != null:
 			_log_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
@@ -1620,16 +1470,7 @@ func _tallest_page() -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not running() and _tab == 0 and _character.key(event):
-		get_viewport().set_input_as_handled()
-		return
 	if _choices.key(event):
-		get_viewport().set_input_as_handled()
-		return
-	if not running() and _tab == 1 and event is InputEventKey and event.pressed \
-			and event.physical_keycode in [KEY_UP, KEY_DOWN]:
-		# Up and down choose among the worlds.
-		choose_world(clampi(world + (1 if event.physical_keycode == KEY_DOWN else -1), 0, worlds.size() - 1))
 		get_viewport().set_input_as_handled()
 		return
 	super(event)

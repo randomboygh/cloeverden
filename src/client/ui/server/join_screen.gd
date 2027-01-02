@@ -1,13 +1,10 @@
 extends "res://src/client/ui/kit/window.gd"
 ## «Присоединиться» (plan/architecture/server.md, «Меню и экраны»): a window of the UI kit
-## made as «Создать сервер» is (docs/systems/ui/kit.md): its title, two tabs joined as one
-## (TabRow.tabs) and under them the tab's page in a scroll of its own, the window as tall
-## as its longest page on either tab (Kit.window_tall at most: then the pages scroll, the
-## bar's room beside them only then). «Персонаж» (CharacterPage): the character drawn big
-## and the name the player goes by there; the screen opens on it while no name is kept (one is made up then).
-## «Сервер», its groups parted by section strips with an icon (Kit.section): the address
-## of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home network; read by
-## ServerList.normalize), the password when the server asks one, the servers of the home
+## made as «Создать сервер» is (docs/systems/ui/kit.md). Who goes in, a strip with «Сменить» (CharactersWindow): under the name
+## what the character had on the server of the address when it left last (ServerList.life), or that it is there for the first
+## time. Under it in a scroll of its own (only where the window would be taller than Kit.window_tall) groups parted by section
+## strips with an icon (Kit.section): the address of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home network;
+## read by ServerList.normalize), the password when the server asks one, the servers of the home
 ## network found by themselves (LanFinder, not in the browser: name, players, how players fight
 ## there, a lock when a password is asked, faded when the build differs; a tap puts the address
 ## in the field) and the servers joined
@@ -15,29 +12,25 @@ extends "res://src/client/ui/kit/window.gd"
 ## the server itself tells what it is (ServerAbout), and in their rows the recent ones do
 ## (ServerRow): the servers are asked before anyone joins them (ServerAsker, docs/systems/network/
 ## server-facts.md). On a phone on its side and on a computer the address, what the server tells and the password
-## stand left, the lists right (Kit.double_fits). The row of the server in the address field stands on «Персонаж» too:
-## one new to the game who came by a friend's link sees there how players fight, before they join. Enter in
-## the name goes on to «Сервер» (to the password once an address is in).
+## stand left, the lists right (Kit.double_fits).
 ## «Подключиться» says `chosen` with the address, the name and the password; the cross (or
-## Escape) says `cancelled`. Why the last joining failed shows over the buttons. When the
-## keyboard leaves the screen too short, the panel goes to its top so the fields stay in
-## sight. It covers the whole screen over a shade of the world behind. `game` is the Main
-## node.
+## Escape) says `cancelled`. Why the last joining failed shows over the button. It covers the whole screen over a shade of the
+## world behind. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
-const CharacterPage := preload("res://src/client/ui/character/character_page.gd")
 const LanFinder := preload("res://src/client/net/lan_finder.gd")
 const ServerAsker := preload("res://src/client/net/server_asker.gd")
 const ServerRow := preload("res://src/client/ui/server/server_row.gd")
 const ServerAbout := preload("res://src/client/ui/server/server_about.gd")
-const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
+const OwnCharacters := preload("res://src/client/ui/character/own_characters.gd")
+const CharacterRow := preload("res://src/client/ui/character/character_row.gd")
+const CHARACTERS := "res://src/client/ui/character/characters_window.gd"
 
-## How wide the pages' rows are, as in «Создать сервер».
+## How wide the rows are, as in «Создать сервер».
 const WIDTH := Kit.ROW
 const ROW_H := 30
 ## A recent server's square trash button.
@@ -48,7 +41,6 @@ signal cancelled
 
 var game
 var _url: LineEdit
-var _name: LineEdit
 var _password: LineEdit
 var _error: Label
 ## The recent servers: their strip and their rows.
@@ -63,26 +55,17 @@ var _asker := ServerAsker.new()
 var _asked_rows := {}
 var _known := {}
 var _about: ServerAbout
-## The names of the recent servers by address. On «Персонаж» the row of the server in the address field, the box it
-## stands in, how wide it is and the [address, name, width] it was made for (_tell_going).
+## The names of the recent servers by address.
 var _titles := {}
-var _going_row: ServerRow
-var _going: VBoxContainer
-var _going_wide := float(WIDTH)
-var _going_as: Array = []
+## Who goes in (the first of OwnCharacters.all), and the strip that says so.
+var _who := {}
+var _who_strip: PanelContainer = null
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
-## The two halves of «Сервер», side by side where the window is double, and the button under the pages.
+## The two halves, side by side where the window is double, and the button under them.
 var _halves: BoxContainer
 var _go: Button
-## «Код персонажа» under the name (CodeWindow), for one who has a character on servers already.
-var _code: Button
-## The tabs, «Персонаж» and «Сервер», their pages, the tab shown.
-var _tabs: HBoxContainer
-var _pages: Array[VBoxContainer] = []
-var _character: CharacterPage
-var _tab := 1
-## The pages' scroll and the room between it and them (the bar's room, UiStyle.bar_room).
+## The rows' scroll and the room between it and them (the bar's room, UiStyle.bar_room).
 var _scroll: ScrollContainer
 var _room: MarginContainer
 ## The address and the words of the failure the screen opens with.
@@ -98,39 +81,16 @@ func _init(g, url := "", error := "") -> void:
 
 func _ready() -> void:
 	build("[join]", 6)
-	_tabs = TabRow.tabs([["[character]", "", show_tab.bind(0)], ["[server_name]", "", show_tab.bind(1)]], ROW_H)
-	_tabs.custom_minimum_size.x = WIDTH
-	for b: Button in _tabs.get_children():
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(_tabs)
-	# The pages keep the settings' insets (the kit's rule) and scroll when they are taller
+	_fill_strip()
+	# The rows keep the settings' insets (the kit's rule) and scroll when they are taller
 	# than the screen (layout), the bar's room beside them only then.
-	var pages := Kit.column(6)
+	_halves = BoxContainer.new()
+	_halves.vertical = true
 	_room = MarginContainer.new()
-	_room.add_child(pages)
+	_room.add_child(_halves)
 	_scroll = Kit.scroll(_room, false)
 	UiStyle.inset_room(_room)
 	box.add_child(_scroll)
-	for i in 2:
-		_pages.append(Kit.column(6))
-		pages.add_child(_pages[i])
-	_going = Kit.column(0)
-	_pages[0].add_child(_going)
-	_character = CharacterPage.new(WIDTH, false)
-	_character.vertical = true
-	# Beside the rows it stands at their top: in the middle of them a low screen would cut it.
-	_character.stage.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_pages[0].add_child(_character)
-	_name = _character.name_field
-	_name.text_submitted.connect(func(_t: String) -> void: _next_after(_name))
-	_code = Kit.button("", _open_code)
-	_code.icon = UiStyle.icon("key")
-	_character.rows.add_child(_code)
-	_character.rows.move_child(_code, _character.name_row.get_index() + 1)
-	_name_code()
-	_halves = BoxContainer.new()
-	_halves.vertical = true
-	_pages[1].add_child(_halves)
 	var server := Kit.column(6)
 	server.custom_minimum_size.x = WIDTH
 	_halves.add_child(server)
@@ -167,36 +127,25 @@ func _ready() -> void:
 	_error = Kit.note("", 0.0, UiStyle.DANGER)
 	box.add_child(_error)
 	_say(_start_error)
-	# The button under the pages stands flush with the frame's room, as in every window.
+	# The button under the rows stands flush with the frame's room, as in every window.
 	_go = Kit.accent_button("[connect]", submit, 0.0, ROW_H + 4)
 	box.add_child(_go)
-	show_tab(0 if _name.text.strip_edges() == "" or _character.name_is_new else 1)
 	show_fitted()
 	_announce.call_deferred()
 
 
-## As tall as its longest tab, whichever is shown, so the window never changes its height
-## on a tab, or as the screen lets it (a phone on its side): then both pages scroll, the
+## As tall as its rows, or as the screen lets it (a phone on its side): then they scroll, the
 ## bar's room beside them (none, and no bar, unless the rows need it), and «Подключиться»
 ## stays on the screen.
 func layout(screen: Vector2) -> void:
-	if _character != null:
-		# The figure as big as the inventory draws it on this screen.
-		_character.set_wide(screen.x > screen.y)
 	if _scroll == null:
 		return
 	var double := Kit.double_fits(screen, MARGIN)
-	_character.vertical = not double
-	_character.alignment = BoxContainer.ALIGNMENT_CENTER
 	_halves.vertical = not double
 	_halves.add_theme_constant_override("separation", Kit.COLUMN_GAP if double else 6)
-	_going_wide = 2 * WIDTH + Kit.COLUMN_GAP if double else WIDTH
-	_tabs.custom_minimum_size.x = _going_wide
-	_tell_going()
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_character.board.see_rows()
-	var rows := _tallest_page()
+	var rows := _halves.get_combined_minimum_size().y
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
 	var s := panel.size
@@ -204,16 +153,6 @@ func layout(screen: Vector2) -> void:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_scroll.custom_minimum_size.y = maxf(rows - (s.y + 2 * MARGIN - screen.y), 60.0)
 		UiStyle.bar_room(_room, true, _scroll)
-		# One scroll, the page's.
-		_character.board.see_all()
-
-
-## The height of the tallest tab's rows.
-func _tallest_page() -> float:
-	var tallest := 0.0
-	for page in _pages:
-		tallest = maxf(tallest, page.get_combined_minimum_size().y)
-	return tallest
 
 
 func back() -> void:
@@ -229,8 +168,7 @@ func _announce() -> void:
 
 
 func _print_rects() -> void:
-	Journal.info("ui", "join screen shown: url %s, name %s, go %s, close %s" % [_url.get_global_rect(), _name.get_global_rect(),
-		_go.get_global_rect(), cross.get_global_rect()])
+	Journal.info("ui", "join screen shown: url %s, go %s, close %s" % [_url.get_global_rect(), _go.get_global_rect(), cross.get_global_rect()])
 
 
 ## A field under a section strip naming it (icon `icon`); Enter in it goes to the next
@@ -243,29 +181,14 @@ func _field(page: Control, icon: String, caption: String, hint: String) -> LineE
 	return f
 
 
-## A section strip of «Сервер» (Kit.section), as wide as the rows.
+## A section strip (Kit.section), as wide as the rows.
 func _strip(icon: String, title: String) -> HBoxContainer:
 	var strip := Kit.section(icon, title, title)
 	strip.custom_minimum_size.x = WIDTH
 	return strip
 
 
-## Shows tab `i`: 0 «Персонаж», 1 «Сервер»; its tab lit.
-func show_tab(i: int) -> void:
-	_tab = i
-	for j in _pages.size():
-		_pages[j].visible = j == i
-		TabRow.light(_tabs.get_child(j), j == i)
-	_scroll.scroll_vertical = 0
-	if is_inside_tree():
-		fit.call_deferred()
-
-
 func _next_after(f: LineEdit) -> void:
-	if f == _name:
-		show_tab(1)
-		(_password if _url.text.strip_edges() != "" else _url).grab_focus()
-		return
 	var order: Array[LineEdit] = [_url, _password]
 	var i := order.find(f)
 	if i < order.size() - 1:
@@ -275,20 +198,44 @@ func _next_after(f: LineEdit) -> void:
 		submit()
 
 
-func _name_code() -> void:
-	_code.text = "[character_code]" if PlayerCode.known() != "" else "[enter_a_code]"
+## Who goes in: the character who plays, and «Сменить».
+func _fill_strip() -> void:
+	_who = OwnCharacters.all(game.link.own_keys())[0]
+	var at := _who_strip.get_index() if _who_strip != null else box.get_child_count()
+	if _who_strip != null:
+		_who_strip.free()
+	_who_strip = CharacterRow.strip(OwnCharacters.bare(_who), OwnCharacters.name_of(_who), "", "[change_who_plays]", change)
+	box.add_child(_who_strip)
+	box.move_child(_who_strip, at)
 
 
-## «Код персонажа» in the place of this window, which waits hidden behind it.
-func _open_code() -> void:
-	var w: Control = CodeWindow.new(game)
-	get_parent().add_child(w)
-	visible = false
-	w.closed.connect(func() -> void:
-		w.queue_free()
-		visible = true
-		_character.another()
-		_name_code())
+## «Сменить» (CharactersWindow).
+func change() -> void:
+	var w: Control = load(CHARACTERS).new(game)
+	w.closed.connect(func(again: bool) -> void:
+		if again:
+			# The world behind the menu is another character's: with this window open again once it is read anew.
+			game.menu.back_to = "join"
+			game.menu.back_world = _url.text
+			game.restart(false)
+			return
+		_uncover(w)
+		_fill_strip()
+		_tell_about())
+	_cover(w)
+
+
+## What the character had on the server in the address field as it left last, or that it has not been there. Nothing where that
+## is not known: a server it left in a game of before, or of a code that came from another device.
+func _tell_going(url: String, facts: Dictionary) -> void:
+	var title: String = facts.get("title", _titles.get(url, ""))
+	var life := ServerList.life(url, title, _who.keys)
+	var about := Lang.t("[your_character]")
+	if not life.is_empty():
+		about = Lang.f("[s_there]", [life.title, Lang.f("[day_d_skills_d]", [life.day, life.skills])])
+	elif title != "" and (not PlayerCode.entered() or PlayerCode.made()) and ServerList.new_to(url, _who.keys):
+		about = Lang.f("[s_there]", [title, Lang.t("[first_time_here]")])
+	CharacterRow.tell(_who_strip, about)
 
 
 ## Puts the address `url` of a row in the field: its server tells what it is under it.
@@ -342,28 +289,11 @@ func _facts(url: String) -> Dictionary:
 	return _lan.found.get(url, {}) if _lan != null else {}
 
 
-## The row of the server in the address field, on «Персонаж»: its name, its players and how they fight, as in the
-## lists of «Сервер», where a tap goes; with no address it says so.
-func _tell_going() -> void:
-	var url := ServerList.normalize(_url.text)
-	var facts := _facts(url)
-	var title: String = facts.get("title", _titles.get(url, ""))
-	if title == "":
-		title = Lang.t("[server_name]" if url != "" else "[no_server_picked]")
-	var made := [url, title, _going_wide]
-	if made != _going_as:
-		_going_as = made
-		Kit.clear(_going)
-		_going_row = ServerRow.new(title, _short(url) if url != "" else Lang.t("[pick_it_on_the_tab_server]"), _going_wide, show_tab.bind(1))
-		_going.add_child(_going_row.button)
-	_going_row.tell(facts if not facts.is_empty() else _known.get(url, {}), facts.is_empty() and _asker.state(url) == ServerAsker.SILENT)
-
-
 ## Shows what the server in the address field tells of itself, or how the asking goes.
 func _tell_about() -> void:
-	_tell_going()
 	var url := ServerList.normalize(_url.text)
 	var facts := _facts(url)
+	_tell_going(url, facts)
 	if not facts.is_empty():
 		_about.tell(facts)
 		return
@@ -436,19 +366,15 @@ static func _short(url: String) -> String:
 	return url.get_slice("://", 1) if "://" in url else url
 
 
-## Joins the server in the field, or says what is wrong with the address or the name.
+## Joins the server in the field, or says what is wrong with the address.
 func submit() -> void:
 	var url := ServerList.normalize(_url.text)
 	var why := ServerList.problem(url, _secure_page())
-	var name := _name.text.strip_edges()
-	if why == "" and name == "":
-		why = "[enter_a_name]"
-		show_tab(0)
 	if why != "":
 		_say(why)
 		return
 	_url.text = url
-	ServerList.set_player_name(name)
+	var name := ServerList.player_name()
 	Journal.info("net", "joining %s as %s" % [url, name], true)
 	chosen.emit(url, name, _password.text)
 
@@ -466,11 +392,3 @@ func _say(text: String) -> void:
 	_error.visible = text != ""
 	if is_inside_tree() and panel != null:
 		fit.call_deferred()
-
-
-## On «Персонаж» up and down pick a looks row, left and right change it (CharacterPage.key).
-func _unhandled_input(event: InputEvent) -> void:
-	if _tab == 0 and _character.key(event):
-		get_viewport().set_input_as_handled()
-		return
-	super(event)

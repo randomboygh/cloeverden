@@ -1,6 +1,6 @@
 extends RefCounted
 ## The code of the player's character on this device (CharacterCode; docs/systems/network/identity.md): what they show and
-## copy in «Код персонажа» (CodeWindow) and by whose key every server knows them. Kept in `user://player.code`, beside the
+## copy in «Сохранить персонажа» (SaveCharacter) and by whose key every server knows them. Kept in `user://player.code`, beside the
 ## device's own key pair (PlayerKey), which stays the device's whoever plays on it: it seals the connection and names the
 ## maps kept here. The device's own character is the one servers knew by that pair before there were codes: its first code is
 ## worked out of the pair (CharacterCode.of_device), so a file of saves of those days brings the same character back.

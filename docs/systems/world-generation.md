@@ -352,8 +352,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `_test_test_world_plan`).
 - `src/shared/world/demo_land.gd` ← `demo_build.gd` ← `demo_world.gd` (callers load the last) — the demo world
   (seed `WorldStore.DEMO_SEED` -2, folder `demo`; offered in the developer mode only, saved or not: the «Demo world» row
-  last on «World», `WorldList.demo_worlds`, its trash button builds it anew, and among the worlds of «Create a
-  server»; played last, «Continue» goes on in it without the mode too, as in the test world; `/test new demo` on a
+  last on «World», `WorldList.demo_worlds`, its trash button builds it anew, for «Create a
+  server» too; played last, «Continue» goes on in it without the mode too, as in the test world; `/test new demo` on a
   server; `save_test` `_demo_world_offered`): an island the generator
   makes from a seed of its own with a walled town on its plain and a castle on its hill, all from
   `content/core/demo_world.yaml` (read once through `Content`, `DemoLand.plan()`; ids of any bundle, a thing of
