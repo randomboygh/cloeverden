@@ -271,7 +271,9 @@ static func _rewoven(item: String, old: String) -> String:
 	var dye := Items.canon(old)
 	if old != "" and Items.is_dye(dye) and dyes.size() > 0 and not dyes.has(Items.get_item(dye).id):
 		dyes[0] = Items.get_item(dye).id
-	return clean(item, write(dyes, r.points, r.frame))
+	var woven := write(dyes, r.points, r.frame)
+	# With none of the pattern's dyes left (a mod left out) it is bare; "" would be taken for an old rug without end.
+	return clean(item, woven if woven != "" else ";")
 
 
 ## The picture canvas `item` comes painted with from the workbench (its `canvas.picture`, made
