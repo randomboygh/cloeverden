@@ -46,12 +46,13 @@ STEPS = ["clock", "players", "things", "wildlife", "storms", "fires", "requests"
 
 # The limits are twice what the first two runs on GitHub's machines showed, or more (docs/testing/CI_PIPELINE.md): the
 # machines differ by nearly twice themselves.
+# The long ticks with 16: a full server, its tick 27 ms on the mean, showed 4 and 39 a minute in two runs of the same code.
 # What a number of players may cost: [title, value of the stage, red when worse, by players]. "ticks" is red below its limit.
 LIMITS = [
     ("a tick's work but the world's making, ms", lambda s: s["work"], {4: 5.0, 8: 8.0, 16: 25.0}),
     ("ticks a second", lambda s: s["ticks"], {4: 50.0, 8: 45.0, 16: 20.0}),
     ("the ping, the middle one, ms", lambda s: s["ping"], {4: 60.0, 8: 80.0, 16: 150.0}),
-    ("long ticks a minute", lambda s: s["slow"], {4: 8.0, 8: 12.0, 16: 30.0}),
+    ("long ticks a minute", lambda s: s["slow"], {4: 8.0, 8: 12.0, 16: 60.0}),
 ]
 AT_LEAST = "ticks a second"
 # What may grow in an hour: [title, value of a lap, red from].
