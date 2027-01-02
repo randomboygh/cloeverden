@@ -8,7 +8,7 @@ extends RefCounted
 ## it), or near the one who threw it once `sails_home_days` have gone by with nobody else to bring it to (one player
 ## in the world, a lonely server). It lies there as its `casts_to` (`sea_post`, outside like the traveller's bottle)
 ## its `washed_days`; unpicked, the sea takes it back (`back`, from ActionsGather.expire_sacks) and it sails again.
-## Opened in the bag (`open`, Protocol.OPEN through Treasure.open) it gives its `opens_to` (the empty bottle), the
+## Opened in the bag (`open`, Protocol.OPEN through Treasure.open) it gives its `opens.to` (the empty bottle), the
 ## note and the thing.
 ##
 ## A sealed bottle keeps what it holds as its slot's text (so it goes onto the ground, into a chest and over the
@@ -282,7 +282,7 @@ static func back(world, d: Array, now: float) -> void:
 	world.sea_post.append({"item": str(d[0]), "text": text, "by": by, "due": now + 3.0, "home": now + 3.0})
 
 
-## Opens the sealed bottle in slot `i` of the bag of `who`: it goes, and its `opens_to` (the empty bottle), the note
+## Opens the sealed bottle in slot `i` of the bag of `who`: it goes, and its `opens.to` (the empty bottle), the note
 ## and the thing in it come in its place. False when the slot holds none or the bag lacks the room.
 static func open(who, i: int) -> bool:
 	var inv = who.inventory
@@ -290,7 +290,7 @@ static func open(who, i: int) -> bool:
 	if s == null or not sealed(s[0]):
 		return false
 	var inside := unseal(Inventory.text_of(s))
-	var gives: Dictionary = Items.get_item(s[0]).get("opens_to", {})
+	var gives: Dictionary = Items.get_item(s[0]).get("opens", {}).get("to", {})
 	var need := gives.size() + (0 if inside.note.is_empty() else 1) + (0 if inside.thing.is_empty() else 1)
 	var free := 0
 	for k in inv.slots.size():

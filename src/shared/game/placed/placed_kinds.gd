@@ -95,7 +95,7 @@ signal burnt_down(e: Dictionary)
 ## Door `e` was opened or shut (its `open`).
 signal opened(e: Dictionary)
 ## Bell `item` was rung by player `by` (their Player.id, 0 for none): `e` itself or a thing on table `e`; the server tells
-## the players within its `bell_reach` (PlayerLink._on_rang).
+## the players within its `bell.reach` (PlayerLink._on_rang).
 signal rang(e: Dictionary, by: int, item: String)
 ## Ball `e` was kicked where it is, at `at` (world units), and rolls at `way` (cells a second) (Balls).
 signal kicked(e: Dictionary, at: Vector3, way: Vector2)
@@ -440,7 +440,7 @@ static func _box_of(voxels: Array) -> AABB:
 
 ## True for a fire (its item's `fire`: what burns, see put_out and light).
 static func is_fire(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("fire", false)
+	return Items.get_item(e.item).get("fire", {}).get("here", false)
 
 
 ## True for a fire in a hearth of its own (a fire whose item has a `model`: a fireplace):
@@ -449,7 +449,7 @@ static func is_fire(e: Dictionary) -> bool:
 ## only destroyed.
 static func is_hearth(e: Dictionary) -> bool:
 	var item := Items.get_item(e.item)
-	return item.get("fire", false) and item.get("model", "") != ""
+	return item.get("fire", {}).get("here", false) and item.get("model", "") != ""
 
 
 ## The cells round a thing's square of `n` by `n` cells, from its north-west one, where
@@ -671,7 +671,7 @@ static func center(e: Dictionary) -> Vector3:
 
 ## True for a door (an item with `door`): a tap opens and shuts it (see swing).
 static func is_bell(e: Dictionary) -> bool:
-	return not is_light(e) and Items.get_item(e.item).get("bell_reach", 0.0) > 0.0
+	return not is_light(e) and Items.get_item(e.item).get("bell", {}).get("reach", 0.0) > 0.0
 
 
 static func is_door(e: Dictionary) -> bool:
@@ -712,7 +712,7 @@ static func is_part(e: Dictionary) -> bool:
 		or item.get("furniture", false) and item.get("storage", 0) == 0)
 
 
-## True for a canvas hung on a wall (an item with `canvas_width`, Picture): painted at a tap
+## True for a canvas hung on a wall (an item with `canvas.width`, Picture): painted at a tap
 ## (paint), its picture kept as its text.
 static func is_canvas(e: Dictionary) -> bool:
 	return not is_light(e) and Picture.is_canvas(e.item)
@@ -780,14 +780,14 @@ static func tune_at(e: Dictionary, slot: int) -> Dictionary:
 	return tunes[slot] if slot >= 0 and slot < tunes.size() else {}
 
 
-## True for a board for notes (an item with `note_spots`): anyone near pins written notes on it (Placed.pin_note).
+## True for a board for notes (an item with `note.spots`): anyone near pins written notes on it (Placed.pin_note).
 static func is_note_board(e: Dictionary) -> bool:
 	return not is_light(e) and note_room(e.get("item", "")) > 0
 
 
-## How many notes board `item` holds: a place for each four numbers of its `note_spots`.
+## How many notes board `item` holds: a place for each four numbers of its `note.spots`.
 static func note_room(item: String) -> int:
-	return Items.get_item(item).get("note_spots", []).size() / 4
+	return Items.get_item(item).get("note", {}).get("spots", []).size() / 4
 
 
 ## True for a player's note hung on a wall or a trunk (an item with `note`, Notes): read at a tap by anyone.
@@ -828,7 +828,7 @@ static func sign_text(item: String, text: String) -> String:
 	if Hedges.bush_of(item) != "":
 		# A hedge's text is what it is trimmed to and when.
 		return Hedges.clean(text)
-	if Items.get_item(item).get("tub", false):
+	if Items.get_item(item).get("tub", {}).get("here", false):
 		# A tub's text is its tree.
 		return TubTrees.clean(text)
 	if Notes.is_note(item):
@@ -875,7 +875,7 @@ static func is_trophy_board(e: Dictionary) -> bool:
 
 ## True for an aquarium (an item with `tank`, backlog 2ад item 9): live fish swim in it, kept as its `top` (Placed.tap_tank).
 static func is_tank(e: Dictionary) -> bool:
-	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", 0)) > 0
+	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", {}).get("holds", 0)) > 0
 
 
 ## Whether thing `id` is a fish an aquarium may hold: a swimming catch of the group `fish` (a crayfish is none).
@@ -883,16 +883,16 @@ static func is_tank_fish(id: String) -> bool:
 	return Items.has(id) and Items.get_item(id).id in Items.in_group("fish") and Fishing.fish_kind(Items.get_item(id).id) != ""
 
 
-## Whether thing `fish` is a fish that aquarium `item` is large enough for (`tank_most`).
+## Whether thing `fish` is a fish that aquarium `item` is large enough for (`tank.most`).
 static func goes_in_tank(item: String, fish: String) -> bool:
-	var most: float = Items.get_item(item).get("tank_most", 0.0)
+	var most: float = Items.get_item(item).get("tank", {}).get("most", 0.0)
 	return is_tank_fish(fish) and (most <= 0.0 or Items.weight(fish) <= most)
 
 
 ## True for a mirror hung on a wall (an item with `mirror`, the "Mirrors" bundle): a tap opens its window, where
 ## the hair and the face are changed (Placed.at_mirror); a figure in front of it is seen in it (WallMirrors).
 static func is_mirror(e: Dictionary) -> bool:
-	return not is_light(e) and (Items.get_item(e.get("item", "")).get("mirror", []) as Array).size() == 4
+	return not is_light(e) and (Items.get_item(e.get("item", "")).get("mirror", {}).get("frame", []) as Array).size() == 4
 
 
 ## The fish on trophy board `e`: {"fish": its item id, "grams", "angler"}, {} for none. Of a beast's trophy `grams` is its
@@ -1095,14 +1095,14 @@ static func fuel_for(inv, fire := "") -> String:
 ## The share of what fire `e` holds that it has left to burn, 0..1 (1 for one that burns
 ## for ever).
 static func fuel_share(e: Dictionary) -> float:
-	var most: float = Items.get_item(e.item).get("fuel_max", 0.0)
+	var most: float = Items.get_item(e.item).get("fire", {}).get("most", 0.0)
 	return 1.0 if most <= 0.0 else clampf(float(e.get("fuel", 0.0)) / most, 0.0, 1.0)
 
 
-## How warm the stone of hearth `e` is that takes the heat of its fire in (its item's `keeps_heat`: a soapstone stove),
+## How warm the stone of hearth `e` is that takes the heat of its fire in (its item's `fire.keeps_heat`: a soapstone stove),
 ## 0..1: how much of it it has gathered while burning and not yet given back (its `warm`, _burn_fire, _cool_stone).
 static func stone_warmth(e: Dictionary) -> float:
-	var most: float = Items.get_item(e.item).get("keeps_heat", 0.0)
+	var most: float = Items.get_item(e.item).get("fire", {}).get("keeps_heat", 0.0)
 	return 0.0 if most <= 0.0 else clampf(float(e.get("warm", 0.0)) / most, 0.0, 1.0)
 
 
@@ -1202,12 +1202,12 @@ static func is_banner(e: Dictionary) -> bool:
 
 ## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).
 static func is_chime(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("chime", 0.0) > 0.0
+	return Items.get_item(e.item).get("chime", {}).get("rate", 0.0) > 0.0
 
 
 ## Whether `e` teaches a skill by blows or shots at it (its item's `trains`: a straw dummy, a straw target).
 static func trains(e: Dictionary) -> bool:
-	return Items.get_item(e.item).get("trains", "") != ""
+	return Items.get_item(e.item).get("train", {}).get("kind", "") != ""
 
 
 ## Whether `e` is a target: shots hit it and stick in it (its item's `target`, how many).

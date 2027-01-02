@@ -66,9 +66,11 @@ func _test_golden() -> void:
 ## by them is pinned, so an edit of core's record (or of the code reading it) that would change
 ## the worlds already made fails here; and a patch of the record reaches a new generator.
 ## A failure after an intended change of new worlds only: gate it by a world setting instead.
-const TERRAIN_GOLDEN := ["2edec770912e0424", "79122173a2e85a07"]
+const TERRAIN_GOLDEN := ["2edec770912e0424", "79122173a2e85a07", "ada05becc2c5f531"]
 const TERRAIN_CASES := [[42, {}], [826736555, {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 1, "landscape": 1,
-	"slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1}]]
+	"slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1}], [14, {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2,
+	"landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1,
+	"springs": 1, "smooth": 1, "pools": 1, "nets": 1}]]
 
 
 func _test_terrain() -> void:
@@ -298,8 +300,9 @@ func _test_generation() -> void:
 	for i in range(keys.size() - 1, -1, -1):
 		_ensure_stage(gen, keys[i], WorldGen.SHAPED)
 	_check(_same(gen.world, w, keys), "chunks made in another order give the same cells and shapes")
-	_check(gen.world.trees == w.trees and gen.world.bushes == w.bushes and gen.world.tree_pieces == w.tree_pieces,
-		"and the same trees, bushes and pieces of wood")
+	_check(gen.world.trees == w.trees and gen.world.bushes == w.bushes and gen.world.tree_pieces == w.tree_pieces
+		and gen.world.tree_age == w.tree_age and gen.world.fields == w.fields,
+		"and the same trees, great ones too, bushes, undergrowth and pieces of wood")
 	# Chunks dropped far away are made again the same, with the crowns of the trees
 	# around that reach into them: a chunk of the area, a planted one beside it and
 	# one with terrain only beyond that.
@@ -878,10 +881,11 @@ func _test_pictured() -> void:
 		var looks: Array = s.pictures.looks
 		for i in looks.size():
 			var col := Vector2i(25, 25)
-			while Growth.look_index(s, col, 1.0) != i:
+			var scale := Growth.GREAT if i / int(s.pictures.variants) == Growth.GREAT_SIZE else 1.0
+			while Growth.look_index(s, col, scale) != i:
 				col.x += 2
 			var w := _pictured_ground(col)
-			Growth.place(w, col.x, 1, col.y, species, 1.0)
+			Growth.place(w, col.x, 1, col.y, species, scale)
 			if Growth.standing_look(w, col) != i:
 				bad.append([s.id, i, "grown"])
 				continue
@@ -889,7 +893,7 @@ func _test_pictured() -> void:
 				if looks[j].variant != looks[i].variant or looks[j].trunk >= looks[i].trunk:
 					continue
 				w = _pictured_ground(col)
-				Growth.place(w, col.x, 1, col.y, species, 1.0)
+				Growth.place(w, col.x, 1, col.y, species, scale)
 				Felling.clear(w, Vector3i(col.x, 1 + looks[j].trunk, col.y))
 				if Growth.standing_look(w, col) >= 0:
 					bad.append([s.id, i, "stump %d" % looks[j].trunk])
@@ -1077,7 +1081,7 @@ func _test_trees() -> void:
 	# generator can tell whether a tree fits under the top of the world.
 	var fits := true
 	for species in Trees.SPECIES.size():
-		for scale in [0.6, 0.8, 1.0, 1.3]:
+		for scale in [0.6, 0.8, 1.0, 1.3, Growth.GREAT]:
 			for k in 12:
 				var w := WorldData.new(40, Vector2i(32, 32))
 				# On odd and even feet: the crown's points stand on even levels.

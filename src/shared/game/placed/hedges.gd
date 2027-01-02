@@ -1,7 +1,7 @@
 extends RefCounted
 ## Living hedges (backlog 2ад item 13, content/plants/hedge): an item with `hedge`, the bush it is of, planted in a line as a
-## fence is (`fence`: joined to the fences, wickets and gates beside it). It grows up in `hedge_grows` days of the game from the
-## day it was set down (`set_day`), then stands trimmed for `hedge_shags` days, a little shaggy for as many more, overgrown
+## fence is (`fence`: joined to the fences, wickets and gates beside it). It grows up in `hedge.grows` days of the game from the
+## day it was set down (`set_day`), then stands trimmed for `hedge.shags` days, a little shaggy for as many more, overgrown
 ## after that: looks only, it never dies nor spreads. Shears (`tool: shears`) trim it, one bush or all that is joined to it, and
 ## give it one of FORMS and of HEIGHTS (trim). Its record's `text` is "<form>|<height>|<day last trimmed, -1>", "" while nobody
 ## chose a form. All else is worked out from the record and the day on both sides, so nothing is told as it grows. Statics read by
@@ -36,7 +36,7 @@ const SIDES: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(
 
 ## The bush item `id` makes a hedge of, "" for what is none.
 static func bush_of(id: String) -> String:
-	return str(Items.get_item(id).get("hedge", ""))
+	return str(Items.get_item(id).get("hedge", {}).get("bush", ""))
 
 
 static func is_hedge(e: Dictionary) -> bool:
@@ -71,7 +71,7 @@ static func read(e: Dictionary) -> Dictionary:
 ## How far hedge `e` has grown on day `today`, 0 to 1 (one of no known day, or of a day yet to come, in full).
 static func age(e: Dictionary, today: int) -> float:
 	var day := int(e.get("set_day", -1))
-	var grows := float(Items.get_item(e.item).get("hedge_grows", 0.0))
+	var grows := float(Items.get_item(e.item).get("hedge", {}).get("grows", 0.0))
 	return 1.0 if day < 0 or today < day or grows <= 0.0 else clampf((today - day) / grows, 0.0, 1.0)
 
 
@@ -83,10 +83,10 @@ static func shag(e: Dictionary, today: int) -> int:
 	var since: int = read(e).day
 	var grown := int(e.get("set_day", -1))
 	if grown >= 0 and grown <= today:
-		since = maxi(since if since <= today else -1, grown + ceili(float(rec.get("hedge_grows", 0.0))))
+		since = maxi(since if since <= today else -1, grown + ceili(float(rec.get("hedge", {}).get("grows", 0.0))))
 	if since < 0 or since > today:
 		return OVERGROWN
-	var days := float(rec.get("hedge_shags", 3.0))
+	var days := float(rec.get("hedge", {}).get("shags", 3.0))
 	return TRIMMED if today - since < days else SHAGGY if today - since < days * 2.0 else OVERGROWN
 
 
@@ -155,7 +155,7 @@ static func trim(things, who, e: Dictionary, form: String, to: int, all: bool, c
 	for d: Array in due:
 		if d[2] != TRIMMED:
 			shaggy += 1
-			var gives := str(Items.get_item(d[0].item).get("hedge_gives", ""))
+			var gives := str(Items.get_item(d[0].item).get("hedge", {}).get("gives", ""))
 			if gives != "" and Dice.unit() < GIVES * (1.0 if d[2] == OVERGROWN else 0.5):
 				got[gives] = got.get(gives, 0) + 1
 		things.set_text(d[0], d[1])

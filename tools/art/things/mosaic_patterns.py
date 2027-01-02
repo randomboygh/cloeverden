@@ -1,5 +1,5 @@
 """The ready patterns of the mosaic tiles (content/tools/mosaic, backlog 2ad item 6): each a grid of letters, a letter a
-pebble, by its stone (STONES). Run after a change; it writes the `canvas_patterns` of the tiles into the bundle's items.yaml
+pebble, by its stone (STONES). Run after a change; it writes the `canvas.patterns` of the tiles into the bundle's items.yaml
 (the text of a picture: src/shared/game/people/picture.gd), nothing else of it:
   python3 tools/art/things/mosaic_patterns.py
 """
@@ -116,16 +116,16 @@ def text(rows):
 
 
 def main():
-    lines = [l for l in open(ITEMS, encoding="utf-8").read().split("\n") if not l.startswith("  canvas_patterns:")]
+    lines = [l for l in open(ITEMS, encoding="utf-8").read().split("\n") if not l.startswith("    patterns:")]
     out, record = [], ""
     for line in lines:
         out.append(line)
         if line.startswith("- id: "):
             record = line[6:].strip()
-        if record in PATTERNS and line.startswith("  canvas_height:"):
+        if record in PATTERNS and line.startswith("    height:"):
             for rows in PATTERNS[record]:
                 assert all(len(r) == len(rows) for r in rows), record
-            out.append("  canvas_patterns: [%s]" % ", ".join('"%s"' % text(p) for p in PATTERNS[record]))
+            out.append("    patterns: [%s]" % ", ".join('"%s"' % text(p) for p in PATTERNS[record]))
     open(ITEMS, "w", encoding="utf-8").write("\n".join(out))
 
 

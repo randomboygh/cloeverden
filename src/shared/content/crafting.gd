@@ -69,8 +69,8 @@ static func refresh() -> void:
 
 ## What is laid into a store set down for the store to work on by itself (decision 230, backlog
 ## 2с item 2: «положить в станок»), [store item, item] pairs in the order loaded: what
-## ferments (`ferments_to`) into a store it does so in (Items.ferments_at: a fermenting barrel, a cheese press); the bait of a fish
-## trap (`fish_bait`) and of a crayfish trap (`night_bait`); a hive's colony (`hive_bees`, a
+## ferments (`ferments.to`) into a store it does so in (Items.ferments_at: a fermenting barrel, a cheese press); the bait of a fish
+## trap (`fish_trap.bait`) and of a crayfish trap (`night_catch.bait`); a hive's colony (`hive.bees`, a
 ## colony carried to another hive); the bait of the animals a trap catches (`trap`: their
 ## `trap_bait`, else their `tame_food`; a snare, `trap_picky`, only those whose `trap_in`
 ## names it, one for large beasts, `big_trap`, any of those, any other trap those with a `trapped` item whose `trap_in` names it or none, as
@@ -79,7 +79,7 @@ static func put_ins() -> Array:
 	var out := []
 	var fermenting: Array = Items.IDS.duplicate()
 	fermenting = fermenting.filter(func(id: String) -> bool:
-		return Items.get_item(id).get("ferments_to", "") != "" and float(Items.get_item(id).get("ferments", 0.0)) > 0.0)
+		return Items.get_item(id).get("ferments", {}).get("to", "") != "" and float(Items.get_item(id).get("ferments", {}).get("days", 0.0)) > 0.0)
 	# (Those for large beasts after the others: a food's recipe for the trap it was first for keeps its name.)
 	var stores: Array = []
 	for large in [false, true]:
@@ -91,9 +91,9 @@ static func put_ins() -> Array:
 		var takes: Array = []
 		if s.get("brews", false):
 			takes.append_array(fermenting.filter(func(id: String) -> bool: return Items.ferments_at(store, id) > 0.0))
-		takes.append(s.get("fish_bait", ""))
-		takes.append_array(s.get("night_bait", []))
-		takes.append(s.get("hive_bees", ""))
+		takes.append(s.get("fish_trap", {}).get("bait", ""))
+		takes.append_array(s.get("night_catch", {}).get("bait", []))
+		takes.append(s.get("hive", {}).get("bees", ""))
 		if float(s.get("trap", 0.0)) > 0.0:
 			for c: Dictionary in Content.records("creatures"):
 				var named: String = c.get("trap_in", "")
@@ -126,7 +126,7 @@ static func _put_recipe(store: String, id: String) -> Dictionary:
 	# What it turns into in a store that brews is what it is called and shown as (the user's
 	# pick, 2026-12-21: «Сидр», not «Яблочный сок → Бочка»); else a line «<thing> → <store>»,
 	# put into words where it is shown (Lang.t).
-	var into: String = item.get("ferments_to", "") if Items.ferments_at(store, id) > 0.0 else ""
+	var into: String = item.get("ferments", {}).get("to", "") if Items.ferments_at(store, id) > 0.0 else ""
 	return {"id": rid, "title": Items.title(into) if into != "" else Lang.line("[put_s_into_s]", [Items.title(id), Items.title(store)]),
 		"shows": into if into != "" else id, "makes": id, "count": 1, "also": [], "needs": {id: 1},
 		"any": {}, "boils_off": 0.0, "at": store, "tools": [], "wear": 0, "process": "craft", "seasons": [],

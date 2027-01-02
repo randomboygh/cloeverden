@@ -2,7 +2,7 @@
 # sand, clay and peat; seashells in sand, feathers in the grass (jewellery, "Tools"); chalk,
 # ochre and murex snails for the dyes. Kept, or set down as a curio
 # (prop, furniture: on the floor, a table, a shelf). Fields as for the core's items (content/core/data/items.yaml).
-# Fossils (an ammonite, a bone, a leaf's imprint): only in stone at least `found_below` levels deep (under the sea's
+# Fossils (an ammonite, a bone, a leaf's imprint): only in stone at least `found.below` levels deep (under the sea's
 # level, or under the ground the world grew above: a gallery into a hill, a cave); the first one had opens the
 # knowledge book's article on fossils (`fossil`, data/guide.yaml). A storm washes seashells and now and then amber up on
 # the sea's sandy shore too (`washes_up`, `washed_days`; the "Flotsam" bundle of "Resources").
@@ -16,7 +16,7 @@
   prop: ammonite
   furniture: true
   fossil: true
-  found_below: 6
+  found: {below: 6}
 - id: fossil_bone
   title: "[materials.items.fossil_bone]"
   description: "[materials.items.fossil_bone.about]"
@@ -28,7 +28,7 @@
   weathers: []
   furniture: true
   fossil: true
-  found_below: 8
+  found: {below: 8}
 - id: leaf_fossil
   title: "[materials.items.leaf_fossil]"
   description: "[materials.items.leaf_fossil.about]"
@@ -40,7 +40,7 @@
   weathers: []
   furniture: true
   fossil: true
-  found_below: 6
+  found: {below: 6}
 # A lodestone: a chunk of magnetite, found now and then digging stone; a sliver of it floating on water turns to the
 # north (the water compass, "Tools", the "Compass" bundle).
 - id: lodestone
@@ -85,7 +85,7 @@
   weight: 0.005
   stack: 30
   icon: feather
-# The sources of three dyes (the dyes bundle of "Plants"), each found only in the biomes of its `found_in`: chalk in
+# The sources of three dyes (the dyes bundle of "Plants"), each found only in the biomes of its `found.lands`: chalk in
 # stone, ochre in clay and sand, a murex snail in sand (content/materials/finds/data/materials.yaml).
 - id: chalk
   title: "[materials.items.chalk]"
@@ -94,24 +94,20 @@
   stack: 30
   icon: chalk
   # Draws on walls and floors (Drawings).
-  ink: 1
-  ink_points: 350
-  ink_tones: ["#ece8dc", "#d9d4c6", "#c3beb2"]
-  found_in: [biomes:plateau, biomes:rock, biomes:beach]
+  ink: {amount: 1, points: 350, tones: ["#ece8dc", "#d9d4c6", "#c3beb2"]}
+  found: {lands: [biomes:plateau, biomes:rock, biomes:beach]}
 - id: ochre
   title: "[materials.items.ochre]"
   description: "[materials.items.ochre.about]"
   weight: 0.2
   stack: 30
   icon: ochre
-  ink: 3
-  ink_points: 350
-  ink_tones: ["#a44e2c", "#934526", "#b5613a"]
-  found_in: [biomes:red_rocks, biomes:savanna, biomes:desert]
+  ink: {amount: 3, points: 350, tones: ["#a44e2c", "#934526", "#b5613a"]}
+  found: {lands: [biomes:red_rocks, biomes:savanna, biomes:desert]}
 - id: murex
   title: "[materials.items.murex]"
   description: "[materials.items.murex.about]"
   weight: 0.05
   stack: 30
   icon: murex
-  found_in: [biomes:tropical_beach]
+  found: {lands: [biomes:tropical_beach]}

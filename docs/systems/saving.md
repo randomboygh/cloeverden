@@ -41,7 +41,9 @@ saved world and to convert the saves of old versions.
   `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
   file» takes such a zip (the system's file picker, on Android one the game opens itself and reads by the address
   it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
-  the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
+  the file's (`saved` of their `world.json`) stays, else the player is asked before anything is cleared (`SavesFile.replaces`, the window
+  «These worlds are already here», `FileWorlds`: nothing tells whether both copies were played): the file's takes its folder whole, those
+  of here stay and the rest comes (`take` with `keep`), or nothing is taken; the mods' and the
   settings' files take the place of those here. The character of the file (`PlayerCode.of_file`,
   [network/identity.md](network/identity.md)) goes on at once on a device whose player has been on no server; where another
   one plays the player is asked which (`SavesFile.asks`, the window «Two characters», `settle`), nobody turns into another

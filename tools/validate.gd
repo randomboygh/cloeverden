@@ -97,8 +97,8 @@ func _check_held() -> PackedStringArray:
 	var fig := Figure.data()
 	for id in Items.IDS:
 		var item := Items.get_item(id)
-		if item.get("play_anim", "") != "" and not fig.animations.has(item.play_anim):
-			out.append("items: `%s`: the player has no animation `%s`" % [id, item.play_anim])
+		if item.get("instrument", {}).get("anim", "") != "" and not fig.animations.has(item.instrument.anim):
+			out.append("items: `%s`: the player has no animation `%s`" % [id, item.instrument.anim])
 		if not fig.works.has(item.anim):
 			out.append("items: `%s`: the player has no work `%s`" % [id, item.anim])
 			continue
@@ -195,7 +195,7 @@ func _check_models() -> PackedStringArray:
 				out.append("items: `%s`: no picture sprites/things/%s.png" % [id, picture])
 			continue
 		if name == "":
-			if item.get("prop", "none") != "none" and not item.fire:
+			if item.get("prop", "none") != "none" and not item.fire.here:
 				out.append("items: `%s`: a thing placed on cells needs a `model` or a `picture`" % id)
 			continue
 		var path := VoxelProps.model_path(item, name)

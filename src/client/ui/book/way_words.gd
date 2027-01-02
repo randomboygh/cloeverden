@@ -175,7 +175,7 @@ static func _places(list: Array, k) -> Dictionary:
 ## A find that comes in some lands alone (chalk) has them named whatever it is dug from.
 static func _where(places: Dictionary, ids: Array, more: bool) -> String:
 	var lands := []
-	var only: Array = Items.get_item(ids[0]).get("found_in", [])
+	var only: Array = Items.get_item(ids[0]).get("found", {}).get("lands", [])
 	if not only.is_empty():
 		lands = only.map(func(b: String) -> String: return "biomes/" + b)
 	elif more or places.values().any(func(its: Array) -> bool: return its.is_empty()):

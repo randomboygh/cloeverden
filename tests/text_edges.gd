@@ -2,7 +2,8 @@ extends RefCounted
 ## Whether the words of every panel shown keep the kit's one left edge (docs/systems/ui/kit.md «The words' edge»): what has
 ## a frame of its own (a button, a field, a list's well) reaches the panel's pad, and bare words that begin a line (a
 ## text, a switch's caption, a picture) stand UiStyle.BAR_GAP further in, all of them alike, and as far from its top and bottom; in a sunken well both stand
-## on one edge. Asked by the scene tests at every
+## on one edge. A list that ends a panel is looked at as if scrolled to its end, and no panel has more room under its last
+## line than the kit gives (a row empty or hidden that still took its gap). Asked by the scene tests at every
 ## window they open (save_test, `_sweep` and `_frames`).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -13,6 +14,9 @@ const FAR := 20.0
 
 ## A picture for `_rows`: one on top of a panel may reach its pad.
 const PICTURE := "(picture)"
+
+## The most room under the words a panel ends with: BAR_GAP, or the gap of its lines where that is larger.
+const MOST_UNDER := 8.0
 
 ## A sheet of paper (Kit.sheet) is a page of words with bands across it, not a panel of buttons: these draw one.
 const PAPER := ["server/server_card.gd"]
@@ -59,6 +63,16 @@ func _look_ends(p: PanelContainer, out: Array[String]) -> void:
 		return
 	var parts := []
 	_rows(p, p, parts)
+	# A panel that is given its height, stands larger than it asks for, or has a list or words that measure themselves in it may be taller than its lines.
+	var column := p.get_child(0) as Control if p.get_child_count() > 0 else null
+	if p.custom_minimum_size.y <= 0.0 and p.size.y < p.get_combined_minimum_size().y + 0.6 \
+			and (column == null or column.custom_minimum_size.y <= 0.0) and not parts.any(func(r: Array) -> bool: return r.size() > 3):
+		var under: float = p.size.y - look.get_margin(SIDE_BOTTOM) - parts.reduce(func(low: float, r: Array) -> float: return maxf(low, r[0].end.y), 0.0)
+		var words: bool = not parts.is_empty() and parts.all(func(r: Array) -> bool: return r[1] != "" or r[0].end.y < p.size.y - look.get_margin(SIDE_BOTTOM) - under - 0.6)
+		var line := "%s: %s px under its last line, %s at most" % [_name(p), snappedf(under, 0.1), MOST_UNDER if words else 0.0]
+		if not parts.is_empty() and under > (MOST_UNDER if words else 0.0) + 0.6 and not _seen.has(line):
+			_seen[line] = true
+			out.append(line)
 	for bottom: bool in [false, true]:
 		var first := INF
 		var at: Array = []
@@ -81,21 +95,34 @@ func _look_ends(p: PanelContainer, out: Array[String]) -> void:
 				out.append(line)
 
 
-## Gathers what `node` shows in the pixels of `p`: [rect, its words ("" for what is framed or scrolls), where they begin].
-func _rows(node: Node, p: Control, out: Array) -> void:
+## Gathers what `node` shows in the pixels of `p`: [rect, its words ("" for what is framed), where they begin, and of what
+## is in a list true]; `off`: how far the list it is in would move up, scrolled to its end.
+func _rows(node: Node, p: Control, out: Array, off := 0.0) -> void:
 	for c: Node in node.get_children():
 		if not c is Control or not c.visible:
 			continue
 		var r: Rect2 = p.get_global_transform().affine_inverse() * c.get_global_rect()
+		r.position.y -= off
 		if c is Label:
 			if c.text != "":
 				out.append([r, c.text, r.position.x + c.get_theme_stylebox("normal").get_margin(SIDE_LEFT)])
 		elif c is TextureRect:
 			if c.texture != null:
 				out.append([r, PICTURE, r.position.x])
+		elif c is RichTextLabel:
+			# It measures itself a frame after its words change (the statistics), so its panel's height is not judged.
+			out.append([r, "", r.position.x, true])
+		elif (c is BoxContainer or c is GridContainer or c is MarginContainer) and c.custom_minimum_size.y > 0.0 and c.get_child_count() == 0:
+			out.append([r, "", r.position.x])
 		elif c is BoxContainer or c is GridContainer or c is MarginContainer:
-			_rows(c, p, out)
-		elif r.has_area() and c.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			_rows(c, p, out, off)
+		elif c is ScrollContainer and c.get_child_count() > 0 and c.get_child(0) is BoxContainer or c is ScrollContainer and c.get_child(0) is MarginContainer:
+			var held := []
+			_rows(c, p, held, off + maxf(0.0, c.get_child(0).size.y - c.size.y) - c.scroll_vertical)
+			# Its top is the list's own, which lies under what stands over it.
+			out.append([Rect2(r.position, Vector2(r.size.x, 0.0)), "", r.position.x, true])
+			out.append_array(held.map(func(h: Array) -> Array: return [Rect2(h[0].position.x, maxf(h[0].position.y, r.position.y), h[0].size.x, maxf(h[0].end.y - maxf(h[0].position.y, r.position.y), 0.0)), h[1], h[2], true] if h[1] != "" else [h[0], "", h[0].position.x, true]))
+		elif r.has_area() and (c.mouse_filter != Control.MOUSE_FILTER_IGNORE or c.draw.has_connections()):
 			out.append([r, ""])
 
 

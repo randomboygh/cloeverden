@@ -369,7 +369,7 @@ static func _load_bundle(bundle: String) -> void:
 				rec.title = id
 			_check_fields(rec, schema(kind), unwritten(kind), rec.mod, file, id)
 			for f in rec.provisional:
-				if not SCHEMAS[kind].has(f):
+				if not SCHEMAS[kind].has(f) and not fields(kind).has(f):
 					problems.append("%s: %s.provisional: `%s` is no field of %s" % [file, id, f, kind])
 			var list_of_kind: Array = _kinds[kind]
 			var at: int = _at[kind].get(id, -1)
@@ -423,8 +423,13 @@ static func _put_models_last() -> void:
 ## `base` with the fields of `patch` over it; a key ending in `+` adds its list or
 ## mapping to the field's (to its default when `base` does not write it). The record
 ## stays its first bundle's (its pictures and sounds are looked for there). A field the
-## patch writes wrong stays as `base` has it, with a problem.
+## patch writes wrong stays as `base` has it, with a problem. A group is patched field by field.
 static func _patched(base: Dictionary, patch: Dictionary, file: String, id: String, kind: String) -> Dictionary:
+	return _patched_by(schema(kind), base, patch, base.mod, file, id)
+
+
+## `_patched` by the fields `of` (a kind's, or a group's), the record's ids being of `mod`.
+static func _patched_by(of: Dictionary, base: Dictionary, patch: Dictionary, mod: String, file: String, id: String) -> Dictionary:
 	var out := base.duplicate(true)
 	for key in patch:
 		if key == "id":
@@ -434,8 +439,15 @@ static func _patched(base: Dictionary, patch: Dictionary, file: String, id: Stri
 			problems.append("%s: %s.%s: unknown field" % [file, id, key])
 			continue
 		var field: String = key.trim_suffix("+")
+		if of.get(field, {}).get("type") == "group" and v != null:
+			if v is Dictionary:
+				var had: Dictionary = out[field] if out.get(field) is Dictionary else {}
+				out[field] = _patched_by(of[field].fields, had, v, mod, file, "%s.%s" % [id, field])
+			else:
+				problems.append("%s: %s.%s: expected a mapping of its fields; it stays as it was" % [file, id, field])
+			continue
 		if key.ends_with("+"):
-			var had: Variant = out.get(field, schema(kind).get(field, {}).get("default"))
+			var had: Variant = out.get(field, of.get(field, {}).get("default"))
 			if had is Array and v is Array:
 				v = had + v
 			elif had is Dictionary and v is Dictionary:
@@ -445,10 +457,10 @@ static func _patched(base: Dictionary, patch: Dictionary, file: String, id: Stri
 			else:
 				problems.append("%s: %s.%s: `+` adds to a list or a mapping the record has" % [file, id, field])
 				continue
-		if field != "title" and not schema(kind).has(field):
+		if field != "title" and not of.has(field):
 			problems.append("%s: %s.%s: unknown field" % [file, id, field])
 			continue
-		var what := _convert(v, schema(kind)[field], base.mod, [null]) if field != "title" and v != null else ""
+		var what := _convert(v, of[field], mod, [null]) if of.has(field) and v != null else ""
 		if what != "":
 			problems.append("%s: %s.%s: %s; it stays as it was" % [file, id, field, what])
 			continue
@@ -466,7 +478,7 @@ static func _check_refs() -> void:
 			var of := target(spec)
 			var soft: bool = spec.get("soft", false)
 			for r in _kinds[kind]:
-				if "." in key:
+				if "." in key and r[key.get_slice(".", 0)] is Array:
 					var field := key.get_slice(".", 0)
 					var sub := key.get_slice(".", 1)
 					var keep := []
@@ -477,28 +489,34 @@ static func _check_refs() -> void:
 						if not (gone and soft):
 							keep.append(e)
 					r[field] = keep
-				elif spec.type == "list":
+					continue
+				var at: Dictionary = r[key.get_slice(".", 0)] if "." in key else r
+				var name := key.get_slice(".", 1) if "." in key else key
+				# (A group no field of was written is one read-only for all: it names nothing.)
+				if at.is_read_only():
+					continue
+				if spec.type == "list":
 					var keep := []
-					for ref in r[key]:
+					for ref in at[name]:
 						if find(of, ref).is_empty():
 							_broken(r, kind, key, of, ref, soft)
 						if not soft or not find(of, ref).is_empty():
 							keep.append(ref)
-					r[key] = keep
+					at[name] = keep
 				elif spec.type in ["amounts", "shares"]:
-					for ref in r[key].keys():
+					for ref in at[name].keys():
 						if find(of, ref).is_empty():
 							_broken(r, kind, key, of, ref, soft)
 							if soft:
-								r[key].erase(ref)
+								at[name].erase(ref)
 				else:
-					var ref: String = r[key]
+					var ref: String = at[name]
 					if ref == "" and spec.get("default") == "":
 						continue
 					if find(of, ref).is_empty():
 						_broken(r, kind, key, of, ref, soft)
 						if soft:
-							r[key] = ""
+							at[name] = ""
 
 
 ## The ids records had before (`was`): each in the record's mod unless it names one, not

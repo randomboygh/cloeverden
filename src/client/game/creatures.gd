@@ -243,9 +243,36 @@ const COAT_MIDDLE := 0.5
 
 ## How an animal is drawn now: its view, which way it goes, how far it has walked (for
 ## its steps) and its idle frame.
+## The materials of the frames shown of late, of all the species together. Each frame of each breed from each side has one of its
+## own, 40 thousand for the 112 species, and kept for good they went on growing in number as long as the game was played, 5 KB
+## each (the nightly run, WA-090, 2027-01-01). They are kept by two lots: what is shown goes into the newer one, and when that is
+## full the older is let go of. One that is still on a sprite lives on with it.
+class Frames:
+	## How many materials a lot holds: more than the beasts about a player go through in a minute or two.
+	const LOT := 512
+	var newer := {}
+	var older := {}
+	## The numbers given out to the species so far (Kind.first).
+	var numbers := 0
+
+	## The material kept by number `key`, null if there is none.
+	func at(key: int) -> ShaderMaterial:
+		var m: ShaderMaterial = newer.get(key)
+		if m == null:
+			m = older.get(key)
+			if m != null:
+				keep(key, m)
+		return m
+
+	func keep(key: int, m: ShaderMaterial) -> void:
+		if newer.size() >= LOT:
+			older = newer
+			newer = {}
+		newer[key] = m
+
+
 ## A species as drawn (Creatures.looks): its sprite's mesh and picture, how its frames
-## fall, and the materials of its frames, each made the first time it is shown (REND-8:
-## some 1050 for the 23 species, most never shown in a game).
+## fall, and the materials of its frames, each made as it is shown (Frames).
 class Kind:
 	var spec: Dictionary
 	var tex: Texture2D
@@ -327,10 +354,14 @@ class Kind:
 	## A fish: its own picture only casts the shadow on the bed, it is drawn over it after
 	## the water (overs).
 	var fish := false
-	## For each tint or breed, a material a view and frame (view * frames + frame; past the views, those of the next
-	## look of its wool, see shown), null till shown; a fish's drawn over the water likewise (empty for the others), made
-	## all at once (IceView sets them all).
-	var mats: Array = []
+	## How many tints or breeds it has, and the frames of one: views * frames for each look of its wool (see shown).
+	var variants := 1
+	var pictures := 1
+	## Where its materials are kept, and the number of the first of them there (number_in).
+	var kept: Frames
+	var first := 0
+	## A fish's materials over the water, for each tint or breed one a view and frame (empty for the others), made all at once
+	## (IceView sets them all).
 	var overs: Array = []
 	## Its flight (its species' `aloft`), null for one drawn in the air by its own picture's frames.
 	var wings: Wings = null
@@ -339,13 +370,23 @@ class Kind:
 	func shown(wool: int, view: int, frame: int) -> int:
 		return (wool * views + view) * frames + frame
 
+	## Gives it its numbers in `frames_kept`, one a frame of each look.
+	func number_in(frames_kept: Frames) -> void:
+		kept = frames_kept
+		variants = maxi(tints.size(), breeds)
+		pictures = wools * views * frames
+		first = kept.numbers
+		kept.numbers += variants * pictures
+
 	## The material of frame `shown` (see shown) in tint `tint` (any number), of breed `tint` for a species with breeds.
 	func material(tint: int, shown: int) -> ShaderMaterial:
-		var look := worn if worn >= 0 else tint % mats.size()
-		var list: Array = mats[look]
-		if list[shown] == null:
-			list[shown] = _make(look, shown)
-		return list[shown]
+		var look := worn if worn >= 0 else tint % variants
+		var key := first + look * pictures + shown
+		var m := kept.at(key)
+		if m == null:
+			m = _make(look, shown)
+			kept.keep(key, m)
+		return m
 
 	## The material frame `shown` is drawn with over the water, null but for a fish.
 	func over(tint: int, shown: int) -> ShaderMaterial:
@@ -380,9 +421,9 @@ class Kind:
 
 	## The head alone of tint `tint` over a rider seen from the front, in frame `f` of the row (`ridden`).
 	func head(tint: int, f: int) -> ShaderMaterial:
-		var key := f * mats.size() + tint % mats.size()
+		var key := f * variants + tint % variants
 		if not heads.has(key):
-			heads[key] = _make(tint % mats.size(), shown(0, SIDE, f))
+			heads[key] = _make(tint % variants, shown(0, SIDE, f))
 			heads[key].set_shader_parameter("depth_lift", HEAD_LIFT)
 		return heads[key]
 
@@ -673,6 +714,7 @@ func relook() -> void:
 
 func _build_looks() -> void:
 	looks = {}
+	var kept := Frames.new()
 	_frosty = false
 	for w in _winged:
 		w.shades.queue_free()
@@ -711,7 +753,7 @@ func _build_looks() -> void:
 		k.washes = clampi(spec.get("washes", 0), 0, k.sits_up)
 		k.petted = spec.get("petted", 0)
 		k.ends = k.ridden + k.sits_up + k.fetching + k.root + k.petted
-		k.tack = _tack_of(k)
+		k.tack = _tack_of(k, kept)
 		var after := k.frames - 1 - k.walk - k.leap - k.ends
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
@@ -746,11 +788,9 @@ func _build_looks() -> void:
 			if k.wings != null:
 				_winged.append(k.wings)
 				add_child(k.wings.shades)
-		for t in maxi(k.tints.size(), k.breeds):
-			var list := []
-			list.resize(k.wools * k.views * k.frames)
-			k.mats.append(list)
-			if k.fish:
+		k.number_in(kept)
+		if k.fish:
+			for t in k.variants:
 				var over := []
 				for shown in k.views * k.frames:
 					over.append(k._make_over(t, shown))
@@ -758,8 +798,8 @@ func _build_looks() -> void:
 		looks[kind] = k
 
 
-## What one of kind `k` wears, null for a species that wears nothing.
-static func _tack_of(k: Kind) -> Kind:
+## What one of kind `k` wears, null for a species that wears nothing; its materials are `kept` with the rest.
+static func _tack_of(k: Kind, kept: Frames) -> Kind:
 	var tex := CreaturePictures.tack(k.spec)
 	if tex == null:
 		return null
@@ -773,9 +813,7 @@ static func _tack_of(k: Kind) -> Kind:
 	t.tints = [Color.WHITE]
 	t.lift = TACK_LIFT
 	t.mesh = k.mesh
-	var list := []
-	list.resize(t.wools * t.views * t.frames)
-	t.mats.append(list)
+	t.number_in(kept)
 	return t
 
 

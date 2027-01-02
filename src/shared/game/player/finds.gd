@@ -6,7 +6,7 @@ extends RefCounted
 ## number is drawn, from none to MOST averages. The average stays what the chance says and no wait is longer than MOST
 ## averages, yet when the next one comes is still not known. The chance may differ from try to try (a skill, the
 ## river's height over the sea, another material with the same find): each takes off what it is worth, and the number
-## goes with the thing, not with its source. A try where the thing cannot come (`found_in`, `found_below`) is none.
+## goes with the thing, not with its source. A try where the thing cannot come (`found.lands`, `found.below`) is none.
 ## Kept in the player's record (ServerStore, single player's save), never told the client; a record without a number
 ## draws it at the first try.
 ##

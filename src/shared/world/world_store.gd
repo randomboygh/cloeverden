@@ -163,6 +163,8 @@ static func world_dir(seed_value: int, options: Dictionary) -> String:
 		digits += "m%d" % int(options.smooth)
 	if int(options.get("pools", 0)) != 0:
 		digits += "q%d" % int(options.pools)
+	if int(options.get("nets", 0)) != 0:
+		digits += "t%d" % int(options.nets)
 	if int(options.get("start", 0)) != 0:
 		digits += "p%d" % int(options.start)
 	return "%s/%d-%s" % [root, seed_value, digits]
@@ -206,6 +208,11 @@ static func list_worlds() -> Array:
 			"handed": was_handed("%s/%s" % [root, name], str(meta.get("saved", "")))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.saved > b.saved)
 	return out
+
+
+## Whether folder `path` holds a saved world, one that can be read or not.
+static func has_world(path: String) -> bool:
+	return FileAccess.file_exists(path + "/" + WORLD) or FileAccess.file_exists(path + "/" + BACKUP)
 
 
 ## Marks the world in folder `path` as given away to another player as it is saved now, and keeps the number `id` it went by:

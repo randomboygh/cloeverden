@@ -408,10 +408,10 @@ func open_music(item: String) -> void:
 	_music_item = item
 	var mine: Array = game.instruments.mine
 	var it := Items.get_item(item)
-	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), ItemIcons.of_instruments())
+	music_window = MusicWindow.new(it.get("instrument", {}).get("kind", "pipe"), mine.duplicate(true), ItemIcons.of_instruments())
 	music_window.heading = Items.title(item)
-	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
-	music_window.highest = int(it.get("note_highest", music_window.highest))
+	music_window.lowest = int(it.get("instrument", {}).get("lowest", music_window.lowest))
+	music_window.highest = int(it.get("instrument", {}).get("highest", music_window.highest))
 	music_window.dock = bottom_bar_rect
 	music_window.heard = _music_heard
 	music_window.key_down.connect(_music_key.bind(true))

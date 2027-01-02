@@ -109,7 +109,7 @@ var seated: Array = []
 var stores: Array = []
 var catchers: Array = []
 var snows: Array = []
-## The traps set down (an item's `trap`, `fish_trap` or `night_catch`), which the traps' step goes over
+## The traps set down (an item's `trap`, `fish_trap.chance` or `night_catch.item`), which the traps' step goes over
 ## (2026-12-03 audit GAME-109).
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
@@ -263,7 +263,7 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		to.seats[id] = rec.seat
 	if kind == "none" or to.footprints.has(kind):
 		return
-	if rec.get("fire", false) and rec.get("model", "") == "":
+	if rec.get("fire", {}).get("here", false) and rec.get("model", "") == "":
 		to.footprints[kind] = FIRE_BOXES
 		to.turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
 		to.sizes[kind] = 2
@@ -285,7 +285,7 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		to.sizes[kind] = 1
 		to.middles[kind] = SIDES.map(func(d: Vector3i) -> Vector2: return Vector2(0.5 + d.x * by, 0.5 + d.z * by))
 		return
-	if float(rec.get("web", 0.0)) > 0.0:
+	if float(rec.get("web", {}).get("share", 0.0)) > 0.0:
 		# A web, a picture across WEB_WIDE by WEB_WIDE cells: it takes them and stops nobody (Placed.web_at).
 		var open := []
 		for i in WEB_WIDE * WEB_WIDE:
@@ -561,7 +561,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## holds what else it is set down with, by the keys of the thing's own record (audit GAME-9,
 ## one set of names for put, record and from_list), each left out for its default:
 ## `items` what a thing that stores holds (Inventory.to_dict), `lit` false a fire put
-## there cold, `fuel` the seconds a fire has left (a new one's `fuel_start` when left out),
+## there cold, `fuel` the seconds a fire has left (a new one's `fire.start` when left out),
 ## `by` who put it from their bag (an int), `turn`, `open` a door, `text` a sign's words,
 ## `mark` the name of whoever made it (Marks), `grave` who died there for a cross (see put_grave), `wreath` a door's, `shutters` a window's (shutters_of), `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
@@ -595,9 +595,9 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 ## The record of thing `item` standing at `cell` with `more` (see put), not in the world yet.
 func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
-	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
+	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire.here,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
-	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0 or int(rec.get("tank", 0)) > 0:
+	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0 or int(rec.get("tank", {}).get("holds", 0)) > 0:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
 	if rec.get("target", 0) > 0:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
@@ -611,7 +611,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if range(e.get("top", []).size()).any(func(slot: int) -> bool: return is_music_box(e, slot)):
 		e.tunes = _tune_list(more.get("tunes", []), e)
 	if rec.get("sign_lines", 0) > 0 or Carvings.is_carved(item) or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
-			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or rec.get("tub", false) or Hedges.bush_of(item) != "" or not Specimens.sizes(item).is_empty():
+			or rec.get("note", {}).get("here", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or rec.get("tub", {}).get("here", false) or Hedges.bush_of(item) != "" or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
@@ -645,7 +645,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
 	if int(rec.get("taps", 0)) > 0:
 		e.sap = clampf(float(more.get("sap", 0.0)), 0.0, rec.taps)
-	if rec.get("hive", 0.0) > 0.0:
+	if rec.get("hive", {}).get("days", 0.0) > 0.0:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
 		e.bloom = clampf(float(more.get("bloom", 0.0)), 0.0, 1.0)
@@ -656,20 +656,20 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.empty = maxf(0.0, float(more.get("empty", 0.0)))
 		if more.has("laid"):
 			e.laid = float(more.laid)
-	if rec.get("rope", 0) > 0:
+	if rec.get("rope", {}).get("length", 0) > 0:
 		# A rope left hanging (Ropes): the cells it hangs, as many as its item's `rope` at most.
-		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope))
+		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope.length))
 	if int(rec.get("zip_high", 0)) > 0 and more.get("zip") is Array and _way_of(more.zip) != Vector3i.ZERO:
 		# A zip line's rope on it: the way to its other end (ZipLine).
 		e.zip = _way_of(more.zip)
 	if rec.get("melts", 0.0) > 0.0:
 		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
-	if rec.fire:
+	if rec.fire.here:
 		var fuel := float(more.get("fuel", -1.0))
-		e.fuel = clampf(fuel, 0.0, rec.fuel_max) if fuel >= 0.0 else rec.fuel_start
+		e.fuel = clampf(fuel, 0.0, rec.fire.most) if fuel >= 0.0 else rec.fire.start
 		e.wet = 0.0
-		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
-		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
+		# One with nothing to burn (a fireplace set down, its `fire.start` 0) stands cold.
+		if e.fuel <= 0.0 and rec.fire.most > 0.0:
 			e.lit = false
 		# When it burned last (burned), never later than now; a client's copy, which has no clock, keeps none.
 		if clock != null:
@@ -679,9 +679,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 			if e.lit:
 				e.erase("out_at")
 				e.get_or_add("lit_at", _ran())
-		if rec.get("keeps_heat", 0.0) > 0.0:
+		if rec.get("fire", {}).get("keeps_heat", 0.0) > 0.0:
 			# The seconds its stone would warm on with no fire (stone_warmth).
-			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.keeps_heat)
+			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.fire.keeps_heat)
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
@@ -767,7 +767,7 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 	# A case for insects (`pins`) holds insects in its places instead (Placed.tap_pin).
 	var pins := int(Items.get_item(e.item).get("pins", 0))
 	# An aquarium (`tank`) holds fish (Placed.tap_tank).
-	var tank := int(Items.get_item(e.item).get("tank", 0))
+	var tank := int(Items.get_item(e.item).get("tank", {}).get("holds", 0))
 	var places := pins if pins > 0 else (tank if tank > 0 else n * n * top_levels(e.item).size())
 	var things: Array = []
 	var stamps: Array = []
@@ -795,7 +795,7 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 
 
 ## Places what a world's plan sets down (TestGround.plan_things): [item, north-west cell,
-## turn (0 when left out), the seconds a fire has to burn (its `fuel_start` when left
+## turn (0 when left out), the seconds a fire has to burn (its `fire.start` when left
 ## out, -1), {text: a sign's words, wreath: a door's wreath, shutters: a window's, items: [[id, count]...] a
 ## store's contents, top: a table's things, top_lit}], a light on its cell (see
 ## put_light); a thing hung on a wall (`wall`) is turned with its back to the wall.
@@ -811,7 +811,7 @@ func put_plan(t: Array) -> void:
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	# A canvas or a woven rug comes painted as the workbench makes it (Picture.made).
 	var text := str(more.get("text", ""))
-	if text == "" and Items.get_item(t[0]).get("canvas_picture", "") != "":
+	if text == "" and Items.get_item(t[0]).get("canvas", {}).get("picture", "") != "":
 		text = Picture.made(t[0])
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
 		"wreath": str(more.get("wreath", "")), "shutters": more.get("shutters"), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
@@ -1129,8 +1129,8 @@ func blower_of(e: Dictionary) -> Dictionary:
 		if b == e or b.items != null:
 			continue
 		var it := Items.get_item(b.item)
-		if e.item in it.get("blows", []) and center(b).distance_to(center(e)) <= BLOW_REACH \
-				and float(it.blow_pace) > float(best.get("blow_pace", 0.0)):
+		if e.item in it.get("bellows", {}).get("stations", []) and center(b).distance_to(center(e)) <= BLOW_REACH \
+				and float(it.bellows.pace) > float(best.get("bellows", {}).get("pace", 0.0)):
 			best = it
 	return best
 
@@ -1175,7 +1175,7 @@ func _ran() -> float:
 ## (blower_of); 1 for none.
 func blown(e: Dictionary) -> float:
 	var b := blower_of(e)
-	return 1.0 if b.is_empty() else float(b.blow_pace)
+	return 1.0 if b.is_empty() else float(b.bellows.pace)
 
 
 ## The things that store (chests, baskets) within `reach` world units of world point `p`,
@@ -1501,12 +1501,12 @@ func _index(e: Dictionary) -> void:
 	if is_greenhouse(e):
 		_add_to(_role_chunks.greenhouses, chunk, e)
 	var rec := Items.get_item(e.item)
-	if e.items != null and (float(rec.get("trap", 0.0)) > 0.0 or float(rec.get("fish_trap", 0.0)) > 0.0 or rec.get("night_catch", "") != ""):
+	if e.items != null and (float(rec.get("trap", 0.0)) > 0.0 or float(rec.get("fish_trap", {}).get("chance", 0.0)) > 0.0 or rec.get("night_catch", {}).get("item", "") != ""):
 		traps.append(e)
 		_add_to(_role_chunks.traps, chunk, e)
 	if e.items != null:
 		stores.append(e)
-		if float(Items.get_item(e.item).get("hive", 0.0)) > 0.0:
+		if float(Items.get_item(e.item).get("hive", {}).get("days", 0.0)) > 0.0:
 			hives.append(e)
 		if rec.get("feeder", false):
 			feeders.append(e)

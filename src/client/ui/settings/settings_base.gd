@@ -430,6 +430,9 @@ const DEFAULTS := {
 	"world_smooth": 1,
 	# New worlds have hot springs with level water (WorldGen pools 1); worlds made before keep theirs, in steps (0).
 	"world_pools": 1,
+	# New worlds have a net of rivers with tributaries, arms and deltas (WorldGen nets 1); worlds made before keep their
+	# rivers (0).
+	"world_nets": 1,
 	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow. Read by KnownBiomes.start.
 	"world_start": 0,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
@@ -576,7 +579,8 @@ var debug_tips := false
 ## Playtest switch: what the animals near have in mind, drawn over them (AiDebug; F4). Only
 ## in a single game and for a host of a server (Protocol.AI_DEBUG). Not saved.
 var ai_debug := false
-## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT).
+## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT) and to a board for chess and draughts
+## (a row of a new game, Protocol.BOARD_BEGIN).
 var card_bots := false
 ## Playtest switch: under a sign's window, what the page did with the keys (SignWindow
 ## KEYS_LOG: the element that has them, the last keys, input and focus). Not saved.

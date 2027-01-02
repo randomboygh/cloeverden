@@ -1,5 +1,5 @@
 extends RefCounted
-## The players of cards the server plays («Боты за карточным столом» of «Тестирование», Protocol.CARD_BOT; the user's wish
+## The players of cards the server plays («Боты в настольных играх» of «Тестирование», Protocol.CARD_BOT; the user's wish
 ## 2026-12-30): one who may cheat here calls them to the table they sit at, to durak and to poker, and may so play alone. A bot is
 ## only a seat of the party, its number from CardParty.BOT_ID up; it says its word through CardGames.act like anybody, a while
 ## after the table changed. It knows what a player at its seat does: the open part of the party and its own hand (`choose`). Its

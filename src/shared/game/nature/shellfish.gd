@@ -2,7 +2,7 @@ extends RefCounted
 ## Shellfish in the sand (decision 213, backlog 2г.1): on the wet sand at the water's edge
 ## a few cells breathe little bubbles each game day; dug up, such a cell gives its shellfish
 ## (an item with `burrows`) along with its sand. A sea clam lives by the sea's water, a
-## freshwater mussel by a lake's or a river's (`burrows_by`), never by a swamp's pools.
+## freshwater mussel by a lake's or a river's (`burrows.by`), never by a swamp's pools.
 ## Which cells breathe, and what lives in each, follows from the cell and the day alone (no
 ## state to keep or send): the server gives the find when the cell is dug (ActionsDig.dig),
 ## the client draws the bubbles over the same cells (src/client/game/clam_bubbles.gd).
@@ -34,9 +34,9 @@ static func burrowers() -> Dictionary:
 		var sums := {"sea": 0.0, "fresh": 0.0}
 		for id: String in Items.IDS:
 			var item := Items.get_item(id)
-			var p := float(item.get("burrows", 0.0))
+			var p := float(item.get("burrows", {}).get("share", 0.0))
 			if p > 0.0:
-				var by := str(item.get("burrows_by", "sea"))
+				var by := str(item.get("burrows", {}).get("by", "sea"))
 				_by[by].append([id, p])
 				sums[by] += p
 		_by.most = maxf(sums.sea, sums.fresh)

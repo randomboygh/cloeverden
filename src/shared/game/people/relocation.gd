@@ -23,6 +23,7 @@ extends RefCounted
 ## Plain data all through (a bundle is written to a file between the two worlds): cells as [x, y, z] off the origin,
 ## materials and items by id, so the other world's numbers (Mat.remap, its bundles) do not matter.
 
+const Growth := preload("res://src/shared/world/growth.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -102,7 +103,8 @@ static func gather(world, placed, center: Vector3i, radius: int, me: int) -> Dic
 	var turf: Array = []
 	for key: Vector2i in _keys_round(center, radius):
 		for cell: Vector3i in world.fields_in(key):
-			if _within(cell, center, r2):
+			# The woods' undergrowth stays where it stands.
+			if _within(cell, center, r2) and world.field_at(cell)[2] != Growth.UNDERGROWTH:
 				fields.append(cell)
 				cols[Vector2i(cell.x, cell.z)] = true
 		for cell: Vector3i in world.turf.get(key, {}):
