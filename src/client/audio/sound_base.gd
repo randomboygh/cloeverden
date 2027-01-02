@@ -162,7 +162,7 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 		return {}
 	_started[id] = _time
 	if variant < 0 or variant >= list.size():
-		variant = randi() % list.size()
+		variant = _any_of(id, list.size())
 	var stream: AudioStream = list[variant]
 	var db := linear_to_db(volume * records[id].volume)
 	var p_scale := pitch * randf_range(0.94, 1.06)
@@ -186,6 +186,11 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	if not mute:
 		v.play(from)
 	return {"variant": variant, "pitch": p_scale, "from": from}
+
+
+## Any of the `count` variants of a sound (the game's own way: Sound).
+func _any_of(_id: String, count: int) -> int:
+	return randi() % count
 
 
 ## The bus a sound from a place meant for `bus` goes through: the cave's round the player, if they are in one.

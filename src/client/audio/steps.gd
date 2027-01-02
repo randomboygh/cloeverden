@@ -18,7 +18,9 @@ const SKATE_STRIDE := 2.6
 ## Seconds between two cracks of thin ice under the feet.
 const CRACK := 0.9
 ## Seconds between strokes while swimming.
-const STROKE := 0.75
+const STROKE := 1.1
+## How loud a step is at the slowest pace, of one at a run.
+const CREEP := 0.5
 ## Falling this fast (cells a second) lands with a thud; MAX_FALL is the loudest.
 const LAND_SPEED := 9.0
 ## Snow lying this deep sounds under the feet on the open ground.
@@ -108,7 +110,8 @@ func update(delta: float) -> void:
 	_walked = 0.0
 	var id := _underfoot(p, in_water)
 	if id != "":
-		sound.play(id, p)
+		# The slower the walk, the softer the foot comes down.
+		sound.play(id, p, lerpf(CREEP, 1.0, clampf(moved / (Body.SPEED * CELL * maxf(delta, 0.001)), 0.0, 1.0)))
 
 
 ## The step sound of what the feet at `p` stand on.
