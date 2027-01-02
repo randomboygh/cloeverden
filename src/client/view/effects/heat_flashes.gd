@@ -22,6 +22,8 @@ var rng := RandomNumberGenerator.new()
 var glow := 0.0
 ## The benchmark holds a flash at its brightest.
 var held := false
+## The flash asked for by hand (flash) flickers still.
+var _asked := false
 var _to := 0.0
 var _place := 0.0
 var _left := 0
@@ -33,11 +35,21 @@ func _init(g) -> void:
 	game = g
 
 
+## One flash now, whatever the weather («Эффекты и явления»).
+func flash() -> void:
+	_asked = true
+	_left = FLICKERS
+	_next = 0.0
+	_place = rng.randf_range(-0.7, 0.7)
+
+
 ## The flashes `delta` seconds on, by the clock; fainter in the `daylight` (0..1).
 func step(delta: float, clock, daylight: float) -> void:
 	var near := 0.0
 	if game.player != null and not game.chunks.indoor and not game.view.perspective and not clock.dry_in(clock.biome):
 		near = HeatLightning.near(clock, game.player.position)
+	if _asked:
+		near = 1.0
 	_next -= delta
 	if near <= 0.0:
 		_left = 0
@@ -47,6 +59,7 @@ func step(delta: float, clock, daylight: float) -> void:
 			_left = rng.randi_range(2, FLICKERS)
 			_place = rng.randf_range(-0.7, 0.7)
 		_left -= 1
+		_asked = _asked and _left > 0
 		_to = lerpf(BRIGHT.x, BRIGHT.y, near) * rng.randf_range(0.6, 1.0)
 		_next = rng.randf_range(APART.x, APART.y) if _left > 0 else lerpf(REST.x, REST.y, near) * rng.randf_range(1.0, 1.5)
 	if _to > glow:

@@ -137,7 +137,7 @@ const SUN_PATH := "effects: sun path on water"
 const RAINBOW := "effects: rainbow"
 const AURORA := "effects: northern lights"
 var hidden := {}
-## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the
+## Effects held on by the developer's «Эффекты и явления» window (ScreenEffects), whatever the
 ## weather: "drops", "frost", "rainbow", "aurora", "heat" (each 0..1).
 var held := {}
 ## The settings of each (see Settings.apply).

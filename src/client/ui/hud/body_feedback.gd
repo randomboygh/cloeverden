@@ -93,7 +93,7 @@ var _chill := 0.0
 var _freezing := false
 ## The numbers rising: {"node": HBoxContainer, "age": seconds}.
 var floats := []
-## Held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body is:
+## Held on by the developer's «Эффекты и явления» window (ScreenEffects), whatever the body is:
 ## "heart" (the low health's beat) and "cold" (the icy frame), each 0..1.
 var held := {}
 
@@ -164,7 +164,7 @@ func glow(color: Color, fade: float) -> void:
 
 
 ## Shows a change of `n` points of `kind` ("hurt", "heal", "food") as one of the body
-## would: the developer's «Эффекты экрана» window (ScreenEffects).
+## would: the developer's «Эффекты и явления» window (ScreenEffects).
 func preview(kind: String, n: int) -> void:
 	_show(kind, n)
 

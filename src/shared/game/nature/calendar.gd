@@ -95,6 +95,11 @@ func runs(id: String) -> bool:
 	return running.any(func(p: Array) -> bool: return p[0] == id)
 
 
+## Whether an eclipse comes or goes on, on the client's copy too.
+func eclipse_runs() -> bool:
+	return running.any(func(p: Array) -> bool: return Phenomena.darkens(Phenomena.get_record(p[0])))
+
+
 ## How far phenomenon `id` has come at the time of `clock`, 0..1 (Phenomena.wave), 0 when it does not run.
 func wave(id: String, clock) -> float:
 	for p: Array in running:

@@ -63,6 +63,9 @@ const PhotoMode := preload("res://src/client/ui/photo/photo_mode.gd")
 const Settings := preload("res://src/client/ui/settings/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ScreenEffects := preload("res://src/client/ui/settings/screen_effects.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Calendar := preload("res://src/shared/game/nature/calendar.gd")
+const Whales := preload("res://src/shared/game/nature/whales.gd")
 const DeathFx := preload("res://src/client/view/effects/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const Covered := preload("res://src/client/common/covered.gd")
@@ -2542,7 +2545,7 @@ func _check_vitals_fit(panel: VitalsPanel) -> void:
 	_check(panel._wide() == whole + panel.columns.size() * (VitalsPanel.TILE - VitalsPanel.TILE_SHORT) and not panel._effects_below, "and all comes back with the room")
 
 
-## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets
+## «Эффекты и явления»: every effect has a name; a switch holds its effect on its owner and lets
 ## it go; a death look is shown and let go; closing lets everything go.
 ## The LCD looks among the screen effects (Crt.LCD): which are inverted, by day and at night, and an old file's palettes.
 func _test_lcd_looks() -> void:
@@ -2608,12 +2611,38 @@ func _test_screen_effects() -> void:
 				_check(w.has_method(e[2]), "the effects window plays %s" % e[2])
 			elif e[0] == "hold":
 				w.hold(e[2], true)
+				if e[2][0] == "scene":
+					_check(fake.effects.scenes.get(e[2][1]) == (true if e[2][2] is bool else e[2][2]), "the effects window holds %s" % [e[2]])
+					continue
+				if e[2][0] == "pin":
+					_check(fake.sky.get(e[2][1]) == e[2][2], "the effects window pins %s" % [e[2]])
+					continue
 				var owner = w._owner(e[2][0])
 				_check(owner != null and owner.held.get(e[2][1]) == e[2][2], "the effects window holds %s" % [e[2]])
 	_check(not plays.is_empty() and w._switches.size() > 10, "the effects window has buttons and switches")
+	# The rare phenomena: each of the mods' has its button or switch, asked of the server; the switches show what the world holds.
+	var lasting := Phenomena.ALL.filter(func(r: Dictionary) -> bool: return Phenomena.waits(r) <= 0.0)
+	_check(w._rare.size() == lasting.size() and w._rare_calls().size() == Phenomena.ALL.size() - lasting.size() + ScreenEffects.WHALES.size(),
+		"the effects window has every rare phenomenon")
+	_check(ScreenEffects.WHALES.keys() == Whales.KINDS, "and every whale")
+	fake.effects.wildfire = {Vector2i.ZERO: {}}
+	w._process(1.0)
+	_check(w._fire.button_pressed, "the fire's switch shows what burns")
+	fake.effects.wildfire = {}
+	w._process(1.0)
+	_check(not w._fire.button_pressed, "and that it went out")
+	w._rare[lasting[0].id].toggled.emit(true)
+	w.call_whale("sperm")
+	_check(fake.settings.asked == [{"phenomenon": lasting[0].id}, {"whale": "sperm"}], "both are asked of the server (%s)" % [fake.settings.asked])
+	fake.clock.calendar.take([[lasting[0].id, -1.0]])
+	_check(w._rare[lasting[0].id].button_pressed and not w._rare[lasting[1].id].button_pressed, "the switch of the one held is on")
 	w.show_death("snow")
 	_check(fake.death_fx.preview and fake.death_fx.force == "snow", "a death look is shown while alive")
 	w.close()
+	_check(fake.settings.asked.size() == 2 and fake.effects.scenes.values().all(func(v: Variant) -> bool: return v is bool and not v or v == Vector3.INF)
+		and [fake.sky.dust_pin, fake.sky.hoar_pin, fake.sky.dew_pin] == [-1.0, -1.0, -1.0], "closing leaves the world what was called into it")
+	w.all_off()
+	_check(fake.settings.asked[-1] == {"phenomenon": ""}, "«all off» ends the phenomenon held")
 	_check(fake.view.held.is_empty() and fake.sky.held.is_empty() and fake.effects.air.held.is_empty()
 		and fake.hud.feedback.held.is_empty() and fake.hud.fader.held.is_empty() and not fake.death_fx.preview, "closing the effects window lets every effect go")
 	host.free()
@@ -2622,6 +2651,13 @@ func _test_screen_effects() -> void:
 ## What the effects window reaches of the game: each owner's `held`, DeathFx's preview.
 class FakeHeld:
 	var held := {}
+	# What Effects.hold_… and the pins of Sky were given last.
+	var scenes := {}
+	var wildfire := {}
+	var dust_pin := -1.0
+	var hoar_pin := -1.0
+	var dew_pin := -1.0
+	var slow_now := false
 	var preview := false
 	var force := ""
 	var look := ""
@@ -2633,7 +2669,55 @@ class FakeHeld:
 		look = ""
 
 
+class FakeEffects:
+	extends FakeHeld
+
+	func hold_fall_bow(to: Vector3) -> void:
+		scenes.hold_fall_bow = to
+
+	func hold_whirls(to: Vector3) -> void:
+		scenes.hold_whirls = to
+
+	func hold_crater(to: Vector3) -> void:
+		scenes.hold_crater = to
+
+	func hold_wisps(on: bool) -> void:
+		scenes.hold_wisps = on
+
+	func hold_ash(on: bool) -> void:
+		scenes.hold_ash = on
+
+	func hold_wall(on: bool) -> void:
+		scenes.hold_wall = on
+
+	func hold_land_steam(on: bool) -> void:
+		scenes.hold_land_steam = on
+
+	func hold_blown(on: bool) -> void:
+		scenes.hold_blown = on
+
+
+class FakeAsked:
+	var asked := []
+
+	func may_cheat() -> bool:
+		return true
+
+	func send_cheats(d: Dictionary) -> void:
+		asked.append(d)
+
+	func set_phenomenon(id: String) -> void:
+		asked.append({"phenomenon": id})
+
+
+class FakeClock:
+	var calendar := Calendar.new()
+
+
 class FakeGame:
+	var settings := FakeAsked.new()
+	var clock := FakeClock.new()
+	var player := Node3D.new()
 	var view := FakeHeld.new()
 	var sky := FakeHeld.new()
 	var effects := FakeHeld.new()
@@ -2641,6 +2725,7 @@ class FakeGame:
 	var death_fx := FakeHeld.new()
 
 	func _init() -> void:
+		effects = FakeEffects.new()
 		effects.air = FakeHeld.new()
 		hud.feedback = FakeHeld.new()
 		hud.fader = FakeHeld.new()
@@ -5360,7 +5445,7 @@ func _test_hud_fade() -> void:
 	fade.held["aod"] = true
 	for i in 30:
 		fade._process(0.1)
-	_check(fade.dark == 1.0 and not fade.on_display(), "held from «Эффекты экрана»: the always-on screen, with the setting off")
+	_check(fade.dark == 1.0 and not fade.on_display(), "held from «Эффекты и явления»: the always-on screen, with the setting off")
 	fade.held.clear()
 	for i in 30:
 		fade._process(0.1)

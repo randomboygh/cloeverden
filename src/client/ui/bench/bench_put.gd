@@ -188,7 +188,7 @@ func _apply(c: Dictionary) -> bool:
 			var to: Vector2 = Vector2.from_angle(i * 2.4) * (1.0 + 0.3 * i)
 			game.effects.lantern_flies([ids[i % ids.size()], game.player.position + Vector3(to.x, 0.9, to.y), Vector2(0.3, 0.0), i * 997, "", false])
 	for k: String in c.get("held", {}):
-		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
+		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты и явления» holds it).
 		game.effects.hold_air(k, c.held[k])
 	for k: String in c.get("view_held", {}):
 		# An effect of the picture held on (CameraRig.held).

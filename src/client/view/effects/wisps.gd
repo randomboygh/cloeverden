@@ -15,6 +15,8 @@ const CELL := WorldData.CELL
 ## for, by FIND_TRIES columns every FIND_EVERY seconds while fewer hang.
 const WISPS := 4
 const REACH := 14.0
+## Those held are looked for so near that an upright phone shows them.
+const HELD_REACH := Vector2(5.0, 9.0)
 const FIND_TRIES := 40
 const FIND_EVERY := 2.0
 ## The player this near (world units) makes one slip away; it fades over FADE seconds.
@@ -31,6 +33,8 @@ var world
 ## Each: {"node": CPUParticles3D, "home": Vector3 (world), "phase": float, "fade": 0..1,
 ## "fleeing": Vector3 (the way away, zero while it hangs)}.
 var wisps: Array = []
+## They hang round the player over any ground at any hour («Эффекты и явления»).
+var held := false
 var _wait := 0.0
 var _clock := 0.0
 var rng := RandomNumberGenerator.new()
@@ -40,7 +44,7 @@ var rng := RandomNumberGenerator.new()
 ## middle, `player` the player's world position.
 func update(delta: float, view: Vector2, player: Vector3, night: float, winter: bool, on := true) -> void:
 	_clock += delta
-	var wanted := on and night > 0.5 and not winter and world != null
+	var wanted := on and world != null and (held or night > 0.5 and not winter)
 	for i in range(wisps.size() - 1, -1, -1):
 		var w: Dictionary = wisps[i]
 		var p: CPUParticles3D = w.node
@@ -73,12 +77,17 @@ func update(delta: float, view: Vector2, player: Vector3, night: float, winter: 
 
 ## Looks for murky water near `view`, away from `player`, for one more wisp.
 func _find(view: Vector2, player: Vector3) -> void:
+	var reach := HELD_REACH if held else Vector2(REACH, REACH)
 	for i in FIND_TRIES:
-		var at := PixelView.world_at(view + Vector2(rng.randf_range(-REACH, REACH), rng.randf_range(-REACH, REACH)), player.y)
+		var at := PixelView.world_at(view + Vector2(rng.randf_range(-reach.x, reach.x), rng.randf_range(-reach.y, reach.y)), player.y)
 		var x := floori(at.x / CELL)
 		var z := floori(at.z / CELL)
 		var y: int = WorldCells.top_level(world.water_col(x, z))
-		if y < 0 or world.get_cell(x, y + 1, z) != Mat.AIR or world.murk(x, y, z) == 0:
+		if held:
+			y = world.surface_y(x, z) - 1
+			if y < 0:
+				continue
+		elif y < 0 or world.get_cell(x, y + 1, z) != Mat.AIR or world.murk(x, y, z) == 0:
 			continue
 		var home := Vector3((x + 0.5) * CELL, (y + 1) * CELL + rng.randf_range(HOVER.x, HOVER.y), (z + 0.5) * CELL)
 		if Vector2(home.x - player.x, home.z - player.z).length() < SHY * 1.5:

@@ -611,7 +611,7 @@ const AI_DEBUG := "ai_debug"
 ## The playtest page's switches that changed, from one who may cheat here (src/server/cheats.gd,
 ## Requests.may_cheat, CHEATS_MAY): [{speed, air, skill, heavy, endless, hunger, thirst, fatigue, cold,
 ## free_build, tool_wear, instant_craft, free_items, animal_attacks, boost, and once:
-## season, weather, moon, hour, at (a teleport: Vector3), world_back (the world's switches as the
+## season, weather, moon, hour, phenomenon (its id, "" for none), whale (true or its kind), at (a teleport: Vector3), world_back (the world's switches as the
 ## server has them)}]; true when taken.
 const CHEATS := "cheats"
 ## The playtest kit put into the bag (Cheats.give_kit, «Выдать инструменты»), with the

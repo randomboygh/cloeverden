@@ -319,7 +319,7 @@ var _rain_clock := 0.0
 var haze_drift := Vector2.ZERO
 ## 1 while it rains, fading to 0 over AFTER_RAIN_DAYS once it stops.
 var after_rain := 0.0
-## The haze held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the
+## The haze held on by the developer's «Эффекты и явления» window (ScreenEffects), whatever the
 ## weather: "fog", "blizzard" or "sand" (each 0..1).
 var held := {}
 ## How far the ice has grown over the puddles round the player, 0 none .. 1 frozen
@@ -1613,6 +1613,11 @@ func update_surf(delta: float, storm_wind: float) -> void:
 	sea_rough = lerpf(sea_rough, rough, minf(1.0, delta / SEA_SETTLE)) if _sea_known else rough
 	_sea_known = true
 	surf_clock = fmod(surf_clock + delta / lerpf(SURF_PERIOD, SURF_PERIOD_STORM, sea_rough), SURF_WRAP)
+
+
+## One flash of heat lightning now, whatever the weather («Эффекты и явления»).
+func flash_afar() -> void:
+	heat.flash()
 
 
 ## The benchmark holds a flash of heat lightning (HeatFlashes.held).

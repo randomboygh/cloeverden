@@ -1151,7 +1151,7 @@ func glow(color: Color, fade: float) -> void:
 
 
 ## Shows a change of `n` points of `kind` ("hurt", "heal", "food") as one of the body
-## would (BodyFeedback.preview; «Эффекты экрана»).
+## would (BodyFeedback.preview; «Эффекты и явления»).
 func show_body(kind: String, n: int) -> void:
 	feedback.preview(kind, n)
 
