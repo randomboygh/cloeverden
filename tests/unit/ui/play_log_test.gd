@@ -5,7 +5,9 @@ extends "res://tests/unit/test_case.gd"
 const PlayLog := preload("res://src/client/game/play_log.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
+const PlayPage := preload("res://src/client/ui/debug/play_page.gd")
 const DIR := "user://play_test"
+var FAR := Lang.line("[s_too_far]", ["[player_n2]"])
 
 
 class Hero extends RefCounted:
@@ -61,15 +63,26 @@ func _test_refused(log: PlayLog) -> void:
 	log._on_told(said)
 	_check(log.data.refused.is_empty(), "a message by itself is no refusal")
 	log.heard(Protocol.FRONT, [0], false)
-	_check(log.data.refused == {"[s_too_far]": 1.0}, "the reason told just before the answer: %s" % [log.data.refused])
+	_check(log.data.refused == {FAR: 1.0}, "the reason told just before the answer: %s" % [log.data.refused])
 	log.heard(Protocol.FRONT, [0], false)
 	log._on_told(said)
 	log._on_told(said)
-	_check(log.data.refused == {"[s_too_far]": 2.0}, "why it was refused, without the values: %s" % [log.data.refused])
+	_check(log.data.refused == {FAR: 2.0}, "why it was refused, without the name: %s" % [log.data.refused])
 	log._said = ""
 	log.heard(Protocol.FRONT, [0], false)
 	log._on_told({"kind": MessageLog.SAID, "text": "Маша ушла"})
 	_check(log.data.refused.size() == 1, "words that are no key are not kept")
+	log.data.refused = {}
+	for percent: float in [43.0, 51.0]:
+		log._refuse(PlayLog.nameless(Lang.line("[not_ripe_yet]", ["[bag_is_full]", percent])))
+	log._refuse(PlayLog.nameless(Lang.line("[not_ripe_yet]", ["[too_far]", 51.0])))
+	_check(log.data.refused.values() == [2.0, 1.0] and "51" in log.data.refused.keys()[0],
+		"a refusal is counted by what it is about, with the last numbers: %s" % [log.data.refused])
+	_check(PlayLog.nameless(Lang.line("[territory_no_entry]", ["Маша"])) == "[this_is_someone_elses_territory]", "no name of a land")
+	_check(PlayLog.nameless(Lang.line("[dog_is_hungry]", ["Маша"])).contains("dog]"), "no name of a dog")
+	_check(PlayPage.whole("%s: больше ничего до весны") == "Больше ничего до весны" and PlayPage.whole("В сумке нет: %s") == "В сумке нет"
+		and PlayPage.whole("Нечем стрелять: «%s»") == "Нечем стрелять" and PlayPage.whole("Ещё не созрело: %s, %d%%") == "",
+		"one kept without its values reads whole or not at all")
 
 
 func _test_died(log: PlayLog) -> void:
