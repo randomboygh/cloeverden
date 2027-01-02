@@ -273,12 +273,6 @@ def pup_icons():
     young_icons("dog_pup", "dog", "live_pup", ["%s_%s" % (look, coat) for look in small_dogs.LOOKS for coat in small_moves.BREEDS["dog_pup"]])
 
 
-def pigling_icons():
-    """The breeds are called as in creatures.yaml: a boar's brown one first."""
-    names = ["jack_brown" if breed == "wild" else "jack_" + breed for breed in small_moves.PIGS]
-    young_icons("pigling", "pig", "live_pigling", names)
-
-
 def sheet_columns(name):
     """The frames of a row of the sheet of beast `name`."""
     states = small_moves.build(LOOKS.get(name, [name])[0])[0]
@@ -296,8 +290,6 @@ def main():
         print(name, im.size)
         if name == "dog_pup":
             pup_icons()
-        if name == "pigling":
-            pigling_icons()
 
 
 if __name__ == "__main__":

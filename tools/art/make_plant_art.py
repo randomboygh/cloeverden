@@ -515,8 +515,8 @@ def crops():
     sprite("carrot", CARROT)
     sprite("peas", PEAS)
     sprite("sown_flax", SOWN_FLAX, "flax")
-    sprite("oak_sapling", OAK_SAPLING, "oak", 2)
-    sprite("spruce_sapling", SPRUCE_SAPLING, "spruce", 2)
+    sprite("oak_sapling", grown(OAK_SAPLING), "oak", 2)
+    sprite("spruce_sapling", grown(SPRUCE_SAPLING), "spruce", 2)
     for name, rows in CROP_ICONS.items():
         icon(name, name, rows, PAL)
     seeds("turnip_seeds", "turnip", (120, 70, 90))
@@ -725,14 +725,20 @@ def sedge():
     print(path)
 
 
+def grown(frames):
+    """A sapling's sprout and shoot, the shoot again for its two small trees: they are seen only in 3D
+    (tools/art/trees/src/grow_sizes.py), a flat card is no higher."""
+    return frames + 2 * frames[-1:]
+
+
 def main():
     import sys
     if sys.argv[1:] == ["wheat"]:
         sprite("wheat", WHEAT, "ears")
         return
     if sys.argv[1:] == ["saplings"]:
-        sprite("oak_sapling", OAK_SAPLING, "oak", 2)
-        sprite("spruce_sapling", SPRUCE_SAPLING, "spruce", 2)
+        sprite("oak_sapling", grown(OAK_SAPLING), "oak", 2)
+        sprite("spruce_sapling", grown(SPRUCE_SAPLING), "spruce", 2)
         return
     if sys.argv[1:] == ["grass"]:
         sprite("clover", CLOVER, across=2, shades=CLOVER_SHADES)

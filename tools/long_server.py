@@ -59,7 +59,10 @@ GROWTH = [
     ("sent, KB/s", lambda s: s["sent"], 60.0),
     ("chunks held", lambda s: s["chunks"], 1000.0),
     ("animals", lambda s: s["animals"], 400.0),
-    ("things set down", lambda s: s["things"], 100.0),
+    ("things set down but the beasts' homes", lambda s: s["things"] - s["homes"], 100.0),
+    # Each family of beasts lays a home in the land the players walk (WildlifeHomes), fewer every lap: 123 and 128 an hour
+    # in the first two nights with them (2026-12-29, 12-30).
+    ("homes of beasts", lambda s: s["homes"], 250.0),
 ]
 
 
@@ -89,7 +92,7 @@ def read_load(told):
         "steps": {name: float(share) for name, share in re.findall(r"(\w+) ([\d.]+)%", steps)},
         "sent": number(r"sent ([\d.]+) KB/s", besides), "got": number(r"got ([\d.]+) KB/s", besides),
         "chunks": number(r"chunks (\d+)", besides), "animals": number(r"animals (\d+)", besides),
-        "things": number(r"things (\d+)", besides), "save": number(r"the last (\d+) ms", besides),
+        "things": number(r"things (\d+)", besides), "homes": number(r"homes of beasts (\d+)", besides), "save": number(r"the last (\d+) ms", besides),
     }
 
 
@@ -237,7 +240,7 @@ class Run:
         mean = lambda of: statistics.fmean(of(r) for r in rows)
         pings = [ping for r in rows for ping in r["bots"].get("pings", [])]
         return {
-            **{key: mean(lambda r, key=key: r[key]) for key in ["load", "ticks", "work", "sent", "got", "memory", "chunks", "animals", "things"]},
+            **{key: mean(lambda r, key=key: r[key]) for key in ["load", "ticks", "work", "sent", "got", "memory", "chunks", "animals", "things", "homes"]},
             "steps": {step: mean(lambda r, step=step: r["steps"].get(step, 0.0) * 10.0 / max(r["ticks"], 1.0)) for step in [*STEPS, "world"]},
             "slow": mean(lambda r: r["slow"]) * 60.0 / TELL,
             "ping": statistics.median(pings) if pings else float("nan"), "ping_most": max(pings, default=float("nan")),
@@ -257,10 +260,10 @@ class Run:
             out += ["", f"Too short to say what grows: that takes three laps of {GROWN} players."]
         longest = sorted(self.longest, reverse=True)[:8]
         out += ["", "The longest ticks: " + ("; ".join(f"{what} with {players} players" for _, players, what in longest) or "none over 50 ms") + "."]
-        head = ["minute", "players", "load, %", "ticks", "work, ms", "world, ms", "long ticks", "sent, KB/s", "memory, MB", "chunks", "animals", "things"]
+        head = ["minute", "players", "load, %", "ticks", "work, ms", "world, ms", "long ticks", "sent, KB/s", "memory, MB", "chunks", "animals", "things", "homes"]
         every = [[f"{r['at'] / 60:.1f}", r["players"], f"{r['load']:.0f}", f"{r['ticks']:.0f}", f"{r['work']:.1f}",
                   f"{r['steps'].get('world', 0.0) * 10.0 / max(r['ticks'], 1.0):.1f}", r["slow"], f"{r['sent']:.0f}", f"{r['memory']:.0f}",
-                  f"{r['chunks']:.0f}", f"{r['animals']:.0f}", f"{r['things']:.0f}"] for r in self.rows[::3]]
+                  f"{r['chunks']:.0f}", f"{r['animals']:.0f}", f"{r['things']:.0f}", f"{r['homes']:.0f}"] for r in self.rows[::3]]
         out += ["", "<details><summary>Every half a minute</summary>", "", row_of(head), row_of(["--:"] * len(head)), *map(row_of, every), "", "</details>", ""]
         title = "something is wrong" if self.wrong else "it keeps up and nothing grows"
         return "\n".join([f"## The server with {', '.join(map(str, STAGES))} players: {title}", "", *[f"- **{w}**" for w in self.wrong], "", *out, ""])

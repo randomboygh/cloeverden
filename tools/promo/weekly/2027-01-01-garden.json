@@ -1,0 +1,15 @@
+{
+  "about": "Themed video «Garden and yard» of 2027-01-01: novelties of the garden and the yard of #2027-#2081 (tools/promo/README.md, The weekly video). Shots in 2027-01-01-garden.gd.",
+  "fps": 24,
+  "week": ["2026-12-29", "2027-01-01"],
+  "scenes": [
+    {"shot": "garden-grapes", "seconds": 5.5, "kind": "new", "title": "Grow your own grapes", "prs": [2078]},
+    {"shot": "garden-guests", "seconds": 5.5, "kind": "new", "title": "Gardens draw visitors", "caption_y": 0.86, "prs": [2068]},
+    {"shot": "garden-young", "seconds": 5.5, "kind": "new", "title": "Spring brings babies", "prs": [2027]},
+    {"shot": "garden-dog", "seconds": 6.5, "kind": "new", "title": "Your dog herds sheep", "caption_y": 0.84, "prs": [2073, 2076]},
+    {"shot": "garden-ivy", "seconds": 6.5, "kind": "new", "title": "Ivy climbs your walls", "prs": [2040]},
+    {"shot": "garden-lemon", "seconds": 8.5, "kind": "new", "title": "Lemons in winter", "prs": [2081]}
+  ],
+  "music": {"score": "tools/promo/weekly/2027-01-01-garden.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Garden and yard", "line": "What's new: Dec 29 - Jan 1"}
+}

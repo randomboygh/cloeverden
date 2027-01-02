@@ -12,6 +12,7 @@ same.
   second along the river (across the slope the layout's `side`), downstream, in the middle `SPEED`,
   at the bank the share `AT_BANK`; on a lake, in the sea, outside rivers and in a world with no layout of
   rivers (the test one) — zero; a column is laid out once (`lay_out` of three columns across) and stored.
+  In a world with a net of rivers (setting `nets` 1) the net tells the way at once (`_by_net`); what follows is for the others.
   Where its water steps down a fall or a rapid it runs to the lower water (its level `LEVEL_LOOK` cells up and
   down the river). Elsewhere its way belongs to the river's middle line, never to where it was asked first (the server
   and each client ask in an order of their own and must be told the same): the line (the river's noise is zero) is taken
@@ -124,6 +125,20 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `POOL_SPOT` too and judged by the same `_swamp_pools`: its water is level, with banks and islets where the ground
   goes up, where in old worlds each column's water lay at its own ground's height and fell in steps from one to the
   next. Test `volcanic_test._test_level_pools`.
+- **The net of rivers.** With the setting `nets` 1 (new worlds, folder letter `t`; 0 — old ones: rivers apart along the zero
+  lines of `n_river`) rivers are told by `RiverNet` (`src/shared/world/river_net.gd`, the layout's `net`), not by the noise. The
+  land is cut into squares of `S` cells with a node in each. A node lies as high as the continent noise round it says
+  (`pot`, higher on mountains and volcanoes); its water goes to a lower neighbour, the one deepest in a valley of a slow noise
+  (`down`), so it always comes to the sea, seldom to a hollow (a lake). What it carries is the rain of all above it (`carries`); a
+  stream shows from `net_source` of `terrain.yaml` on (by the setting `rivers`), or where a brook rises on a mountain (`_brook`).
+  From what it carries come its width, its arms (`_arm`), the bends it has left (`_oxbows`: still water, the feature `LAKE`)
+  and its delta (`_delta`). Its level (`climb`) never rises downstream: it comes down a mountain by the same rapids and falls
+  (`_river_level`). `_water_row` asks `at` for each column: the cells from the middle, half the width, the climb, the kind of water
+  (kept in the layout's `flows` plus one, 0 for no river within `REACH` of its bank). For each square of `FINE` cells it keeps the
+  few pieces a column there is measured to (`_square`) and how the net is bent at its corners; for columns far apart (`apart`, a map) it does not. All is worked out from the noises alone and kept, so
+  windows agree; a chunk's job works it out first, a node a step (`settle`). `Currents` asks the net which way the water runs
+  (`line_by`), at once. A map that looks at every few columns sets `net_least`, so a brook is still drawn a pixel wide. Tests
+  `river_net_test.gd`; the land is pinned in `generation_test._test_terrain`.
 - With the setting `springs` 1 (new worlds, folder letter `f`; 0 — old ones; backlog 2н.7) each `SPRING_GRID` square
   has one spot (`spring_spot`, a hash, kept `SPRING_CLEAR` / `SPRING_CLEAR_SOUTH` from the square's edges) where a
   spring may rise with its biome's `spring_chance` (+`SPRING_WOODS` on a wooded mountainside, `WOODS`). `_springs`
@@ -278,6 +293,20 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   looks and grown to each tree's own height)
   again as their looks in its last restore steps (`Growth.outgrown` / `regrow`, `WorldGen.Job.regrow`); stumps
   and young trees stay. Not by `standing_look`: an old tree's trunk may be as high as a look's, its crown over it.
+  A great tree (`Growth.GREAT`, size 3; one look a species, `has_great`, none of the dead tree) never comes of a column's
+  roll: the generator makes `GREAT_CHANCE` (4 %) of a wood's trees great (`WorldGen._greats`, off the chunk's edges, no
+  other tree within `GREAT_ROOM`), and a planted one becomes it in `great_years`
+  ([interaction/hands.md](interaction/hands.md)). Its column is noted in `WorldData.tree_age` (`GREAT_AGE`; a `TREE_MAPS`
+  record, saved and sent with the chunk), which tells its stump's size. Under the open sky a tree needs room only for its
+  trunk and the lowest leaves over it (`open_height`, a look's `room`): the rest of a crown rises over the world's
+  ceiling, drawn whole, with no cells there.
+  A wood is planted a quarter thinner than its biome's chance says (`WorldGen._crowded`, decision 455): of two trees
+  within 4 columns the one of the later roll is left out, the nearest places looked at first and only so many of them
+  (`CROWD_TREES`) that woods of any thickness lose about a quarter, the closest pairs first. It reads the columns' rolls alone, so
+  it comes out the same from any chunk.
+  Undergrowth: near some 4 trees in 10, where there is ground for it, stands a sapling of their kind at one of its four
+  stages (`WorldGen._undergrowth`, `_sprout`: an ordinary sapling's record with `Growth.UNDERGROWTH` for its third
+  field). All three come only in chunks made anew: a saved chunk keeps what it has. Test `tree_sizes_test`.
   Pieces of wood lying in the woods (decision 5А of the trees' redraw): a log, a fallen trunk with its limbs, a broken
   trunk with a sprout (`Growth.PIECE_LOG` / `PIECE_FALLEN` / `PIECE_BROKEN`, TreeLooks `pieces`, drawn in 3D from
   the species' `volume.yaml`, `tools/art/trees/src/p3d_wood.py`). One place in each `Growth.PIECE_BLOCK` (8) square of
@@ -461,7 +490,7 @@ as any other tree's ([chunks/foliage-trees.md](chunks/foliage-trees.md)). A
 chunk is made only by stages and in pieces: no generation of a whole chunk in a frame
 (`tests/frame_test.gd`).
 
-**Tests.** `tests/unit/world/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
+**Tests.** `tests/unit/world/tree_sizes_test.gd` (great trees and undergrowth), `tests/unit/world/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
 `cave_shape`, `grottos` (grottos and sinkholes: a roof, open to the sky, a body walks out, the same in any order), `relief`, `trees`, `bushes`, `custom_plants`), `tools/bench_gen.gd`, `tools/map.gd` (the map from
 above), `tools/cave_map.gd` (the caves of a patch: from above and in slices from the side),
 `tools/escape_map.gd` (the places of a patch a body falls into and cannot walk out of: a list of pits and a

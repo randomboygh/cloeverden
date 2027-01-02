@@ -8,6 +8,7 @@ extends RefCounted
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const CrownRoom := preload("res://src/client/world/crown_room.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")

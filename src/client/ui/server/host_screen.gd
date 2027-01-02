@@ -32,6 +32,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## running. It covers the whole screen over a shade of the world behind (a window of the
 ## UI kit, its choices ChoiceRows, «Остановить сервер» a TwoTap). `game` is the Main node.
 
+const PageEnd := preload("res://src/client/ui/kit/page_end.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
@@ -40,6 +41,7 @@ const Switch := preload("res://src/client/ui/kit/switch.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
@@ -135,6 +137,8 @@ const BUILDING_DECAY_DAYS := [3.0, 5.0, 10.0, 20.0, 40.0]
 const DECAY_MODES := ["rights", "radius", "both"]
 const DECAY_TITLES := ["[rights]", "[radius]", "[rights_and_radius]"]
 const DAY_LENGTH := Clock.DAY_LENGTH
+## Milliseconds in which a server apart from the game has surely answered with what was changed here.
+const HEARD_IN := 1500
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
 	"peace_radius", "revive_shield", "duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
@@ -224,6 +228,8 @@ var _cheaters: VBoxContainer
 var _shown_cheats := []
 var _title: LineEdit
 var _motd: MotdField
+## When something was changed in «Настройки» of the server that runs last, in milliseconds of the game.
+var _told_at := -HEARD_IN
 var _port: LineEdit
 var _password: LineEdit
 var _tunnel: Switch
@@ -597,6 +603,8 @@ func _turn_part(on: bool) -> void:
 ## The settings built now (_main_now) into `page`, under the strips of their sections.
 func _add_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_strip("power", "[server_name]")
+	if running() and _main_now:
+		_build_called(page, rows)
 	if _shows(page, "[port]"):
 		_port = _field(page, rows, "[port]", str(_set.port), ABOUT["[port]"])
 		_port.max_length = 5
@@ -648,6 +656,35 @@ func _add_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_pick(page, rows, "[home_lasts]", "territory_home_days", HOME_DAYS, _or_none.bind("[up_to_real_days]", "[as_any_land]"))
 	_check(page, rows, "[building_decay]", "building_decay")
 	_pick(page, rows, "[building_decay_stage]", "building_decay_days", BUILDING_DECAY_DAYS, _days)
+
+
+## The server's name and password while it runs (before that they stand on «Сервер», _build_making): they hold once the
+## field lets the keys go. Who plays stays; who comes in is asked the new password.
+func _build_called(page: VBoxContainer, rows: ChoiceRows) -> void:
+	_show_strip(page)
+	_title = _field(page, rows, "[title]", str(_set.title))
+	_title.max_length = ServerFacts.TITLE_MOST
+	_title.focus_exited.connect(_put_title)
+	_title.tree_exiting.connect(_put_title)
+	_password = _field(page, rows, "[password]", str(_set.password), "[password_while_it_runs]")
+	_password.placeholder_text = "[no_password]"
+	_password.focus_exited.connect(_put_password)
+	_password.tree_exiting.connect(_put_password)
+
+
+func _put_title() -> void:
+	var called := Protocol.clean_text(_title.text, ServerFacts.TITLE_MOST)
+	if called == "":
+		# A server goes by some name: the one it has.
+		called = str(_set.title)
+	_title.text = called
+	if called != str(_set.title):
+		_put("title", called)
+
+
+func _put_password() -> void:
+	if _password.text != str(_set.password):
+		_put("password", _password.text)
 
 
 ## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats, ServerLink.CHEATS) and, while
@@ -721,6 +758,16 @@ func _strip(icon: String, title: String) -> void:
 	_due = [icon, title]
 
 
+## Puts the strip of the section begun (_strip) into `page`, unless it stands there.
+func _show_strip(page: VBoxContainer) -> void:
+	if _due.is_empty():
+		return
+	var strip := Kit.section(_due[0], _due[1], _due[1])
+	strip.custom_minimum_size.x = WIDTH
+	page.add_child(strip)
+	_due = []
+
+
 ## Whether the setting called `caption` is one of those built now (_main_now), the strip of its section, as wide as the
 ## rows, put before it.
 func _shows(page: VBoxContainer, caption: String) -> bool:
@@ -728,11 +775,7 @@ func _shows(page: VBoxContainer, caption: String) -> bool:
 		return false
 	if not _main_now:
 		_part_marks.append(_news_id(caption))
-	if not _due.is_empty():
-		var strip := Kit.section(_due[0], _due[1], _due[1])
-		strip.custom_minimum_size.x = WIDTH
-		page.add_child(strip)
-		_due = []
+	_show_strip(page)
 	return true
 
 
@@ -754,19 +797,33 @@ func _value(key: String) -> Variant:
 func _put(key: String, v: Variant) -> void:
 	if _set.rules.has(key):
 		_set.rules[key] = v
+		_live({"rules": {key: v}})
 	else:
 		_set[key] = v
-	_live()
+		_live({key: v})
 
 
-## While the server runs, what «Настройки» changed takes effect at once (ServerMain.apply_settings;
+## While the server runs, `values`, what «Настройки» changed and no more, take effect at once (ServerMain.apply_settings;
 ## «Читы» by the command of its own, _set_cheats).
-func _live() -> void:
+func _live(values: Dictionary) -> void:
 	if running():
-		var values := _set.duplicate()
-		values.erase("motd")
-		values.rules = _rules_shown()
+		_told_at = Time.get_ticks_msec()
 		game.link.apply_host_settings(values)
+
+
+## The rules of «Настройки» as the server that runs plays by them now: «Тестирование» changes some of them too. What was
+## changed here is not looked at till the server has surely heard of it.
+func _take_rules() -> void:
+	if Time.get_ticks_msec() - _told_at < HEARD_IN:
+		return
+	var now: Dictionary = game.link.host_rules()
+	var other := false
+	for k: String in WINDOW_RULES:
+		if now.has(k) and _set.rules.has(k) and now[k] != _set.rules[k]:
+			_set.rules[k] = now[k]
+			other = true
+	if other:
+		_rows[1].refresh()
 
 
 ## A row «name ‹ value ›» choosing setting `key` among `options` (the file's value among
@@ -828,10 +885,14 @@ func _defaults() -> void:
 	for k in ["max_players", "autosave", "backup_every", "backup_keep", "day_minutes", "season_days", "wait_empty", "real_time", "real_season", "real_weather"]:
 		_set[k] = d[k]
 	_set.rules = d.rules
+	var values := _set.duplicate()
+	values.rules = _rules_shown()
+	for k in ["title", "password", "motd"]:
+		values.erase(k)
 	if not running():
 		_set.port = d.port
 		_port.text = str(d.port)
-	_live()
+	_live(values)
 	_set_cheats(d.cheats)
 	_rows[1 if running() else SETUP_SETTINGS].refresh()
 
@@ -1358,6 +1419,7 @@ func _refresh() -> void:
 			_backups.show_backups(copies)
 	# The command `motd` writes it too.
 	_motd.show_text(node.config.motd)
+	_take_rules()
 	if _tunnel_label != null and node.tunnel != null:
 		var t: Dictionary = node.tunnel.told()
 		var said := _tunnel_words(t)
@@ -1568,7 +1630,7 @@ func _tallest_page() -> float:
 		for c in page.get_children():
 			if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.custom_minimum_size.x <= 0.0:
 				c.custom_minimum_size.x = WIDTH
-		tallest = maxf(tallest, page.get_combined_minimum_size().y)
+		tallest = maxf(tallest, page.get_combined_minimum_size().y + PageEnd.lacks(page))
 	return tallest
 
 

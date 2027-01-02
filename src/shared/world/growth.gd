@@ -64,13 +64,56 @@ static func trunk_box(species: int, col: Vector2i, k: int, young := false) -> Re
 	return Rect2i(side + lean, side, width, width)
 
 
+## The scale of a great tree (`place`): the largest size, 3, its species may have (TreeLooks: one look, the same for every
+## variant). None grows so by its column's roll (look_index): the generator stands a few in the woods, and a planted thick
+## tree becomes one over the years (ActionsNature.grow_great). Its column is noted (WorldData.tree_age, GREAT_AGE), which
+## tells its stump's size too.
+const GREAT := 1.5
+const GREAT_SIZE := 3
+const GREAT_AGE := -1
+
+
+## Whether `species` has a great look (GREAT).
+static func has_great(species: int) -> bool:
+	var p: Dictionary = Trees.SPECIES[species].pictures
+	return p.get("looks", []).size() > GREAT_SIZE * int(p.get("variants", TreeLooks.VARIANTS))
+
+
+## The third field of the record of a sapling the generator stood in the woods (WorldGen._undergrowth): it waits in the
+## shade of the trees round it and grows on once they are gone (ActionsFarm._grow_beds). 0 of any other sapling, 1 of a
+## young tree.
+const UNDERGROWTH := -1.0
+
+
+## The record (WorldData.fields) of undergrowth of tree `species`: its sapling `id` in the middle of its stage `stage`.
+static func undergrowth(id: String, stage: int, species: int) -> Array:
+	return [id, Plants.days_at(id, stage), UNDERGROWTH, Trees.SPECIES[species].id]
+
+
+## The sapling plant tree species `tree` (its id) grows from: its own, else one of a tree of
+## the same leaves; "" for none.
+static func sapling_of(tree: String) -> String:
+	var t := Trees.index(tree)
+	var alike := ""
+	for id: String in Plants.BY_ID:
+		if not Plants.is_sapling(id):
+			continue
+		var of: String = Plants.BY_ID[id].get("tree", "")
+		if of == tree:
+			return id
+		var o := Trees.index(of)
+		if alike == "" and o >= 0 and t >= 0 and Trees.SPECIES[o].leaves == Trees.SPECIES[t].leaves:
+			alike = id
+	return alike
+
+
 ## Most cells a tree of `species` grown at `scale` takes above the ground it stands on.
 static func height(species: int, scale := 1.0) -> int:
 	var s: Dictionary = Trees.SPECIES[species]
 	# Its largest look the scale allows grown its largest own height (own_of), the crown's top point's leaves a cell
 	# over it (a crown of no point gets one over the trunk, see _offsets).
 	var top := 0
-	var size := _size_of(scale)
+	var size := _size_of(s, scale)
 	var looks: Array = s.pictures.get("looks", [])
 	var variants: int = s.pictures.get("variants", TreeLooks.VARIANTS)
 	for i in looks.size():
@@ -79,20 +122,33 @@ static func height(species: int, scale := 1.0) -> int:
 	return top
 
 
-## The largest scale up to 1 at which a tree of `species` fits under `room` cells, or 0
-## if it does not fit even at 0.6.
-static func fit(species: int, room: int) -> float:
+## How many cells under the world's ceiling a tree of `species` grown at `scale` needs in the `open`: its trunk's and, over
+## it, its look's `room` for the lowest leaves, which tell it from a stump (standing_look); the rest of its crown free to rise out of the world.
+static func open_height(species: int, scale: float) -> int:
+	var s: Dictionary = Trees.SPECIES[species]
+	var size := _size_of(s, scale)
+	var looks: Array = s.pictures.get("looks", [])
+	var variants: int = s.pictures.get("variants", TreeLooks.VARIANTS)
+	var top := 0
+	for i in looks.size():
+		if i / variants == size:
+			top = maxi(top, looks[i].trunk + looks[i].room)
+	return top
+
+
+## The largest scale up to 1 at which a tree of `species` fits under `room` cells, or 0 if it does not fit even at 0.6.
+## `open`: only the world's ceiling is over them (open_height), not a roof.
+static func fit(species: int, room: int, open := false) -> float:
 	var scale := 1.0
 	while scale >= 0.6:
-		if height(species, scale) <= room:
+		if (open_height(species, scale) if open else height(species, scale)) <= room:
 			return scale
 		scale -= 0.1
 	return 0.0
 
 
 ## Grows a tree of `species` with its trunk on cell x, y, z (x and z odd, y the first
-## cell above the ground). `scale` makes it smaller or larger than usual, about 0.6..1.3,
-## for stunted or old trees.
+## cell above the ground). `scale` makes it smaller than usual, from 0.6, for a stunted tree, or GREAT.
 static func place(w, x: int, y: int, z: int, species: int, scale := 1.0) -> void:
 	var crown := grow(w, x, y, z, species, scale)
 	fill(w, crown, 0, crown.size())
@@ -119,6 +175,8 @@ static func place_young(w, x: int, y: int, z: int, species: int) -> int:
 static func grow(w, x: int, y: int, z: int, species: int, scale := 1.0) -> Array[Vector3i]:
 	var s: Dictionary = Trees.SPECIES[species]
 	w.add_tree(x, z, species)
+	if scale >= GREAT and has_great(species):
+		w.tree_age[Vector2i(x, z)] = GREAT_AGE
 	# Every species is drawn as pictures (Trees.check); one that is not grows nothing.
 	if s.pictures.is_empty():
 		return []
@@ -128,16 +186,20 @@ static func grow(w, x: int, y: int, z: int, species: int, scale := 1.0) -> Array
 ## A species drawn as pictures (Trees: `pictures`): the index of the look (TreeLooks) a tree
 ## in column `col` grown at `scale` (see fit) takes: its variant (of the species' `variants`)
 ## and its turn in the world by the column, its size the largest the scale lets it reach, and
-## smaller for some, so a wood has trees of three ages.
+## smaller for some, so a wood has trees of three ages; a GREAT one's is its species' great look.
 static func look_index(s: Dictionary, col: Vector2i, scale: float) -> int:
 	var roll := posmod(hash(Vector3i(col.x, 17, col.y)), 100)
-	var size := mini(_size_of(scale), 0 if roll < 20 else (1 if roll < 55 else 2))
+	var size := _size_of(s, scale)
+	if size < GREAT_SIZE:
+		size = mini(size, 0 if roll < 20 else (1 if roll < 55 else 2))
 	var variants: int = s.pictures.get("variants", TreeLooks.VARIANTS)
 	return size * variants + variant_of(col, variants)
 
 
-## Which of its sizes (0 thin, 1 middle, 2 thick) a tree with looks grown at `scale` may reach.
-static func _size_of(scale: float) -> int:
+## Which of its sizes (0 thin, 1 middle, 2 thick, 3 great) a tree of species record `s` grown at `scale` may reach.
+static func _size_of(s: Dictionary, scale: float) -> int:
+	if scale >= GREAT and s.pictures.get("looks", []).size() > GREAT_SIZE * int(s.pictures.get("variants", TreeLooks.VARIANTS)):
+		return GREAT_SIZE
 	return 2 if scale > 0.95 else (1 if scale > 0.75 else 0)
 
 
@@ -244,7 +306,7 @@ static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 		var crowned := probes.is_empty()
 		var over: int = ~((1 << (y0 + k)) - 1)
 		for p in probes:
-			if w.leaf_col(col.x + p.x, col.y + p.z) & (7 << maxi(y0 + p.y - 1, 0)) & over != 0:
+			if w.leaf_col(col.x + p.x, col.y + p.z) & (7 << clampi(y0 + p.y - 1, 0, 60)) & over != 0:
 				crowned = true
 				break
 		if not crowned:
@@ -277,12 +339,12 @@ static func young_look(w, col: Vector2i, foot: Array = []) -> int:
 	return variant_of(col, TreeLooks.YOUNG_VARIANTS)
 
 
-## The size (0 thin .. 2 thick) of the stump a felled tree left in column `col` (its look:
+## The size (0 thin .. 3 great) of the stump a felled tree left in column `col` (its look:
 ## TreeLooks.stump_of, by the column's variant), -1 for none: a species with looks and
 ## stumps, one cell of log on its foot with nothing over it (Felling leaves that much; a
 ## taller stump, cut before stumps were drawn, stays in cells), the foot's level in `foot`.
 ## Its size is the one the column's tree came to (look_index at the full scale: a stunted
-## tree's stump may come out a size larger).
+## tree's stump may come out a size larger; a great one is noted, GREAT_AGE).
 static func stump_look(w, col: Vector2i, foot: Array = []) -> int:
 	var species: int = w.trees.get(col, -1)
 	if species < 0 or species >= Trees.SPECIES.size():
@@ -300,7 +362,7 @@ static func stump_look(w, col: Vector2i, foot: Array = []) -> int:
 		foot.append(y0)
 	else:
 		foot[0] = y0
-	return look_index(Trees.SPECIES[species], col, 1.0) / int(p.get("variants", TreeLooks.VARIANTS))
+	return look_index(Trees.SPECIES[species], col, GREAT if w.tree_age.get(col, 0) == GREAT_AGE else 1.0) / int(p.get("variants", TreeLooks.VARIANTS))
 
 
 ## The piece of wood lying in column `col` (PIECE_LOG, PIECE_FALLEN, PIECE_BROKEN), -1 for
@@ -437,25 +499,35 @@ static func _crowned(w, col: Vector2i, low: int, k: int) -> bool:
 	return false
 
 
-## The points of the crown of the tree grown (grow) in column x, z from level `y` that reach the columns `into`, whose
-## chunk was made after it; none when its trunk does not stand whole any more (the player cut it).
-static func crown_into(w, x: int, y: int, z: int, species: int, scale: float, into: Rect2i) -> Array[Vector3i]:
+## The points of the crown of the tree standing in column x, z from level `y` that reach the columns `into`, whose
+## chunk was made after it: of the look its trunk tells (as high as it stands, whatever it would grow to now); none when
+## the trunk is no look's any more (the player cut it, or a young tree grows there).
+static func crown_into(w, x: int, y: int, z: int, species: int, into: Rect2i) -> Array[Vector3i]:
 	var points: Array[Vector3i] = []
 	var s: Dictionary = Trees.SPECIES[species]
 	if s.pictures.is_empty():
 		return points
 	var col := Vector2i(x, z)
-	var look: Dictionary = s.pictures.looks[look_index(s, col, scale)]
+	var k := 0
+	while y + k < w.size_y and w.get_cell(x, y + k, z) == Mat.LOG:
+		k += 1
+	if k == 0 or young_at(w, x, y, z):
+		return points
+	var v := variant_of(col, s.pictures.get("variants", TreeLooks.VARIANTS))
+	var look := {}
+	for l: Dictionary in s.pictures.looks:
+		if l.variant == v and l.trunk == k:
+			look = l
+			break
+	if look.is_empty():
+		return points
 	# The points' lattice may begin a column farther, and a point fills the columns beside its own too (fill).
 	var far := _reach_of(look, own_scale(col)) + 2
 	if not Rect2i(x - far, z - far, 2 * far + 1, 2 * far + 1).intersects(into):
 		return points
-	for i in mini(look.trunk, w.size_y - y):
-		if w.get_cell(x, y + i, z) != Mat.LOG:
-			return points
 	var near := into.grow(1)
 	for p in _offsets(look, turn_of(col), y & 1, own_step(col)):
-		if near.has_point(Vector2i(x + p.x, z + p.z)):
+		if y + p.y <= w.size_y and near.has_point(Vector2i(x + p.x, z + p.z)):
 			points.append(Vector3i(x + p.x, y + p.y, z + p.z))
 	return points
 
@@ -467,7 +539,8 @@ static func _reach_of(look: Dictionary, grown: float) -> int:
 
 ## A tree drawn as pictures: the trunk of its look's cells of logs, and the points of its
 ## crown (filled 3x3x3 as any crown's) on the crowns' lattice where its look has crown,
-## its own frame turned as the tree stands (turn_of), grown its own height (own_step).
+## its own frame turned as the tree stands (turn_of), grown its own height (own_step). What of them
+## is over the world's ceiling is left out.
 static func _pictured(w, x: int, y: int, z: int, s: Dictionary, scale: float) -> Array[Vector3i]:
 	var col := Vector2i(x, z)
 	var look: Dictionary = s.pictures.looks[look_index(s, col, scale)]
@@ -475,7 +548,8 @@ static func _pictured(w, x: int, y: int, z: int, s: Dictionary, scale: float) ->
 		w.set_cell(x, y + i, z, Mat.LOG)
 	var points: Array[Vector3i] = []
 	for p in _offsets(look, turn_of(col), y & 1, own_step(col)):
-		points.append(Vector3i(x + p.x, y + p.y, z + p.z))
+		if y + p.y <= w.size_y:
+			points.append(Vector3i(x + p.x, y + p.y, z + p.z))
 	return points
 
 
@@ -594,6 +668,7 @@ static func fill(w, points: Array[Vector3i], from: int, count: int) -> int:
 ## True when a bush can stand in cell x, y, z: air on level grass.
 static func bush_fits(w, x: int, y: int, z: int) -> bool:
 	return y > 0 and y < w.size_y and w.get_cell(x, y - 1, z) == Mat.GRASS and w.get_cell(x, y, z) == Mat.AIR \
+		and w.field_at(Vector3i(x, y - 1, z)) == null \
 		and w.slope_mask(x, y - 1, z) == w.FULL
 
 
