@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const Whales := preload("res://src/shared/game/nature/whales.gd")
 const Cheats := preload("res://src/server/cheats.gd")
 const Moves := preload("res://src/shared/game/nature/whale_moves.gd")
+const WhaleBody := preload("res://src/shared/game/nature/whale_body.gd")
+const Vessels := preload("res://src/shared/game/placed/vessels.gd")
 const WhaleModel := preload("res://src/client/view/models/whale_model.gd")
 const WhaleFeel := preload("res://src/client/view/effects/whale_feel.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -93,6 +95,7 @@ func run() -> void:
 	_test_saved()
 	_test_moves()
 	_test_flukes()
+	_test_solid()
 	_test_felt()
 	_test_scent()
 	_test_incense()
@@ -362,6 +365,91 @@ func _test_flukes() -> void:
 	var left := WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2.ZERO, 1.0, -1.0)
 	_check(right.z > 1.0 and absf(right.z + left.z) < 0.001 and right.z < long, "its tips lie as far out on both sides (%s, %s)" % [left, right])
 	_check(WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2(-0.9, 0.0), 1.0, 0.5).y > 5.1, "flukes turned up have their edge over the tail")
+
+
+## Nobody goes through a whale: not a boat rowed at it, not a swimmer, and one that comes up against a boat puts it aside. One deep under
+## a keel, and flukes held high over it, are in nobody's way.
+func _test_solid() -> void:
+	const WIDE := 120
+	var land := WorldData.new(8, Vector2i(WIDE, WIDE))
+	for z in WIDE:
+		for x in WIDE:
+			land.set_cell(x, 0, z, Mat.STONE)
+			for y in range(1, 4):
+				land.set_cell(x, y, z, Mat.WATER)
+	var middle := Vector2(WIDE, WIDE) * 0.5 * WorldData.CELL
+	var sea := (3.0 + WorldData.WATER_TOP) * WorldData.CELL
+	var w: Whales = _made()[0]
+	for kind: String in Whales.KINDS:
+		# A small one, lying along x with its back out, its middle in the middle of the sea.
+		var c := w.course(kind, 3.0, 0.0, "pass")
+		c.bend = 0.0
+		var up: float = c.acts[0][1] + 0.4 * c.length
+		c.at = middle - Vector2(up - 0.45 * c.length, 0.0)
+		c.age = up / Moves.pace_of(c)
+		var half := _half_at(c, middle)
+		_check(half > 0.8, "%s: its back is out (%.2f)" % [kind, half])
+		for afloat: bool in [true, false]:
+			var who := "%s, %s" % [kind, "a boat" if afloat else "a swimmer"]
+			var body := _body(land, afloat)
+			body.whales = [c]
+			var at := Vector3(middle.x, sea, middle.y + 9.0)
+			body.move_input = Vector2(0.0, -1.0)
+			for i in 60 * 8:
+				at = body.step(at, 1.0 / 60.0, false)
+			_check(at.z > middle.y + half and at.z < middle.y + half + 2.5, "%s comes up to its side and no farther (%.2f, half %.2f)" % [who, at.z - middle.y, half])
+			body.whales = []
+			for i in 60 * 8:
+				at = body.step(at, 1.0 / 60.0, false)
+			_check(at.z < middle.y - 1.0, "%s goes on once it is gone" % who)
+		# It comes at one who lies still, from every side of its way.
+		for aside: float in [-1.5, -0.2, 0.0, 0.9]:
+			for afloat: bool in [true, false]:
+				var body := _body(land, afloat)
+				var go := c.duplicate()
+				go.at = middle - Vector2(c.acts[0][1] + 0.2 * c.length, aside)
+				go.age = 0.0
+				body.whales = [go]
+				var at := Vector3(middle.x, sea, middle.y)
+				var in_it := 0.0
+				var step := 0.0
+				while not Moves.over(go, go.age):
+					go.age += 1.0 / 30.0
+					var was := at
+					at = body.step(at, 1.0 / 30.0, false)
+					step = maxf(step, Vector2(at.x - was.x, at.z - was.z).length())
+					in_it = maxf(in_it, WhaleBody.off(body.whales, Vector2(at.x, at.z), 0.0, -0.3, 0.5).length())
+				_check(in_it < 0.4 and step < 0.35 and at != Vector3(middle.x, sea, middle.y),
+					"%s, %s %.1f off its way: put aside smoothly (in it %.2f, a step %.2f)" % [kind, "a boat" if afloat else "a swimmer", aside, in_it, step])
+		var deep := w.course(kind, 10.0, 0.0, "under")
+		deep.at = middle - Moves.ground(deep, deep.meets)
+		var most := 0.0
+		deep.age = 0.0
+		while not Moves.over(deep, deep.age):
+			most = maxf(most, WhaleBody.off([deep], middle, 0.5, -0.3, 1.2).length())
+			deep.age += 0.1
+		_check(most == 0.0, "%s: one that goes by right beneath leaves the boat alone (%.2f)" % [kind, most])
+	_check(WhaleBody.off([], middle, 0.5, 0.0, 1.0) == Vector2.ZERO, "no whales, nothing in the way")
+	for kind: String in Whales.KINDS:
+		var drawn: Array = WhaleModel.KINDS[kind].fluke
+		_check(drawn[1] == WhaleBody.FLUKES[kind][0] and drawn[3] == WhaleBody.FLUKES[kind][1], "%s: its flukes are as wide as they are drawn" % kind)
+
+
+func _body(land: WorldData, afloat: bool) -> Body:
+	var body := Body.new()
+	body.world = land
+	if afloat:
+		body.vessel = 1.0
+		body.hull = Vessels.hull_of("tools:boat")
+	return body
+
+
+## How far from its middle line the whale of course `c` is solid at the water, abreast of `p`.
+func _half_at(c: Dictionary, p: Vector2) -> float:
+	var half := 0.0
+	while half < 20.0 and WhaleBody.off([c], p + Vector2(0.0, half + 0.01), 0.0, -0.3, 1.2) != Vector2.ZERO:
+		half += 0.05
+	return half
 
 
 ## The song is felt as a low tremble as long as it sounds, fainter from afar; a browser, which has no strength, gets short pulses.

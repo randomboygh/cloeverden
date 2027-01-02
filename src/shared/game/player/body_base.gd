@@ -8,6 +8,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Whirls := preload("res://src/shared/game/nature/whirls.gd")
+const WhaleBody := preload("res://src/shared/game/nature/whale_body.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
@@ -154,6 +155,11 @@ const WHIRLS_REACH := 4.0
 ## deck), and a hull no item measures (see `hull`) reaches this far round the middle
 ## (cells): all of it on water. The hull is looked at in points at most HULL_STEP apart.
 const DECK := 0.0
+## How far under the water and over it (world units) a hull meets a whale, and how fast (cells a second) one that comes up against a body puts
+## it aside: faster than it swims.
+const HULL_DEEP := 0.3
+const HULL_HIGH := 1.2
+const WHALE_PUSH := 16.0
 const HULL := 0.45
 const HULL_STEP := 0.5
 ## How far (cells) a hull turning beside the bank may push off it, nearest first (_pivot).
@@ -193,6 +199,8 @@ var clock
 ## The whirls of wind that may come near (Whirls.candidates), and the seconds till they are looked for again.
 var _whirls := []
 var _whirls_left := 0.0
+## The whales about, which it does not go through in the water (courses with their `age`, WhaleBody.off): the server's own list, or the client's.
+var whales: Array = []
 ## How big the snowdrifts are (Drifts.size_for the clock's snow), set each step: the
 ## body stands and walks on them (_drift), none without a clock.
 var drift_size := 0.0

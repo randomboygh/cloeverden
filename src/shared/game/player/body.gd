@@ -162,6 +162,8 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 		reach = -INF
 	var from := p
 	p = _move_flat(p, delta, jump, reach)
+	if water_depth > 0.0:
+		p = _off_whales(p, delta)
 	if wheels and on_ground and _no_road(p) and not _no_road(from):
 		# Along the bank rather than stopped by it, where one of the two ways is open.
 		var along := Vector3(p.x, p.y, from.z)

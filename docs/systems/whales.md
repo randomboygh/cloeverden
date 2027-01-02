@@ -26,6 +26,13 @@ Nothing announces it, no map marks it. It hurts nobody and nobody can hurt it, s
 server sends a course once (`Protocol.WHALE`, ten fields, checked by `Whales.from_record`), again only when it changed, and every client sees the same.
 A course: where from, which way, how bent, the size, the pace, `acts` (`BREATH`, `DIVE`, `LEAP`, `UNDER`, each at a length along it) and `till`.
 
+## Solid: `src/shared/game/nature/whale_body.gd`
+
+Nobody in the water goes through a whale. `WhaleBody.off(courses, at, radius, low, high)` tells how far one must go aside to be out of its body (`RINGS`, which the model is drawn
+by too) and its flukes, where they are between `low` and `high` over the water; so a boat floats over one deep beneath it and under flukes held up. `Body._off_whales` (a boat,
+a swimmer, a diver) puts the body aside by it, `WHALE_PUSH` at the most, and takes away what it rowed straight in with. `Body.whales` is the list: `Whales.courses` on the server,
+`WhaleView.solid` in the client. A moored boat with nobody in it is not moved.
+
 ## The drawing
 
 - `src/client/view/models/whale_model.gd` builds the body (rings round the spine, fins, flukes) a few milliseconds a frame once a whale is told of;
@@ -39,8 +46,9 @@ A course: where from, which way, how bent, the size, the pace, `acts` (`BREATH`,
 - **The froth** is one flat sheet over the water about a whale (`shaders/whale_foam.gdshader`), told each frame where the body cuts the surface and
   up to 48 spots of froth (`WhaleFx.lay`: the ring and the middle of a splash, the wake). Thick froth stands in lumps with a lit top and a blue foot, thin
   froth opens into a lace; the tile it is laid by is made by `tools/art/whales/make_foam.py`. Water runs off the flukes' hind edge (`WhaleModel.fluke_at`).
-- **The camera** draws back by itself while one is near (`CameraRig.draw_back`: half as near at the most, `BACK_FAR`) and leans towards it (`lean`), and comes home a while
-  after. What the player set stays as it is.
+- **The camera** draws back by itself while some of one is seen in the picture as it is drawn back (`CameraRig.half_drawn_back`; not too deep, `WhaleView.FAINT`) and leans
+  towards it (`lean`); it comes home `BACK_WAIT` seconds after the last of it has gone out of the picture or out of sight, and draws back anew for the next pass. What the player
+  set stays as it is.
 
 ## What ambergris is for
 

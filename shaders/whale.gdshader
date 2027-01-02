@@ -89,7 +89,9 @@ void vertex() {
 		n.yz = spin(n.yz, fluke.x);
 	}
 	vec4 at = node(v.z);
-	vec3 ahead = normalize(node(v.z - 2.5).xyz - node(v.z + 2.5).xyz);
+	// (Past the last node both would be that node, and the flukes' ends without a way to go: lost.)
+	float on = min(v.z, length_px);
+	vec3 ahead = normalize(node(on - 2.5).xyz - node(on + 2.5).xyz);
 	vec3 right = vec3(-heading.y, 0.0, heading.x);
 	right = normalize(right - ahead * dot(right, ahead));
 	vec3 up = cross(right, ahead);

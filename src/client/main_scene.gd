@@ -306,6 +306,7 @@ func _build_scene() -> void:
 	effects.add_child(effects.meteor)
 	effects.whales = WhaleView.new(self, effects)
 	effects.add_child(effects.whales)
+	player.body.whales = effects.whales.solid
 	effects.splashes = RainSplashes.new(self, effects)
 	effects.add_child(effects.splashes)
 	effects.land_steam = Steam.new(self, effects)

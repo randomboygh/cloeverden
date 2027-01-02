@@ -1072,9 +1072,17 @@ func set_zoom(to: float, least := BACK_OFF) -> void:
 ## Draws the camera back, `part` 0 (not at all) to 1: by whole pixels of the screen where the picture's are several wide, so that they
 ## are all alike once it stands still. Not in the first person, nor seen from behind.
 func draw_back(part: float) -> void:
-	var far := maxf(BACK_FAR, ceilf(_whole_scale * BACK_FAR - 0.1) / _whole_scale) if _whole_scale >= 2.0 else BACK_FAR
-	back = lerpf(1.0, far, part) if not perspective else 1.0
+	back = lerpf(1.0, _back_far(), part) if not perspective else 1.0
 	_zoom_picture()
+
+
+func _back_far() -> float:
+	return maxf(BACK_FAR, ceilf(_whole_scale * BACK_FAR - 0.1) / _whole_scale) if _whole_scale >= 2.0 else BACK_FAR
+
+
+## Half the picture (units of the screen plane) as it is once the camera is drawn all the way back, whatever it is now.
+func half_drawn_back() -> Vector2:
+	return game.get_viewport().get_visible_rect().size * 0.5 / maxf(_whole_scale * _asked * _back_far(), 0.01) / PixelView.PIXELS_PER_UNIT
 
 
 func _zoom_picture() -> void:

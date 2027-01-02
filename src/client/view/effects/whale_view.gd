@@ -5,6 +5,7 @@ extends Node3D
 ## `game` is the Main node.
 
 const Moves := preload("res://src/shared/game/nature/whale_moves.gd")
+const WhaleBody := preload("res://src/shared/game/nature/whale_body.gd")
 const WhaleModel := preload("res://src/client/view/models/whale_model.gd")
 const WhaleFx := preload("res://src/client/view/effects/whale_fx.gd")
 const WhaleFeel := preload("res://src/client/view/effects/whale_feel.gd")
@@ -15,11 +16,12 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const PXU := 1.0 / 16.0
 ## Milliseconds of a frame for a mesh that is being made: it is done long before its whale comes up.
 const WORK := 2.0
-## How far the camera draws back (CameraRig.draw_back) for one how near (units, to the nearest of its body), over how many seconds;
-## and how long it waits after the last was seen: it goes by more than once.
-const BACK_FOR := 34.0
+## The seconds the camera takes to draw back (CameraRig.draw_back) for one that is in the picture, and to come home, which it does so long after the last
+## of it has left the picture or sunk out of sight (FAINT of the depth the shader still draws it at): each pass draws it back anew.
 const BACK_TIME := 3.0
-const BACK_WAIT := 14.0
+const HOME_TIME := 2.0
+const BACK_WAIT := 2.5
+const FAINT := 0.75
 ## A whale with its spine less deep than this (times its size) is seen, at least as a shadow.
 const SHADOW := 1.75
 ## How far the wave of one going by, and of a leap, is felt.
@@ -30,6 +32,8 @@ var game
 var effects
 ## Its id -> {c (the course), age, m (the body, null while it is made), fx, was (how far its blowhole was out), marks (what it did)}.
 var swimmers := {}
+## The courses of those that are real, each with its `age` as it is drawn: what the player's body does not go through (Body.whales).
+var solid := []
 var _making := {}
 var _back := 0.0
 var _back_left := 0.0
@@ -50,7 +54,9 @@ func take(c: Dictionary) -> void:
 		var one: Dictionary = swimmers[c.id]
 		if absf(one.age - c.age) > 0.5:
 			one.age = c.age
+		_let_by(one)
 		one.c = c
+		_make_solid(one)
 		return
 	_let_in(c)
 
@@ -73,8 +79,21 @@ func go_round() -> void:
 
 func _let_in(c: Dictionary) -> void:
 	swimmers[c.id] = {"c": c, "age": c.age, "m": null, "fx": null, "was": -1.0, "marks": {}}
+	_make_solid(swimmers[c.id])
 	if not WhaleModel.is_built(c.kind) and not _making.has(c.kind):
 		_making[c.kind] = WhaleModel.new(c.kind)
+
+
+func _make_solid(one: Dictionary) -> void:
+	one.c.age = one.age
+	if not one.c.has("stays"):
+		solid.append(one.c)
+
+
+func _let_by(one: Dictionary) -> void:
+	for i in range(solid.size() - 1, -1, -1):
+		if is_same(solid[i], one.c):
+			solid.remove_at(i)
 
 
 ## The level of the sea's water (world units).
@@ -103,6 +122,7 @@ func step(delta: float) -> void:
 		if Moves.over(one.c, one.age):
 			_leave(id)
 			continue
+		one.c.age = one.age
 		if one.m == null:
 			if not WhaleModel.is_built(one.c.kind):
 				continue
@@ -141,15 +161,17 @@ func _leave(id: int) -> void:
 	if one.m != null:
 		one.m.queue_free()
 		one.fx.queue_free()
+	_let_by(one)
 	swimmers.erase(id)
 
 
-## Puts the whale `one` where it is by now. How far what is seen of it is from the player.
+## Puts the whale `one` where it is by now. How far what is seen of it in the picture is from the player, INF for nothing.
 func _swim(one: Dictionary, delta: float) -> float:
 	var c: Dictionary = one.c
 	var level: float = c.get("level", sea())
-	var s: Dictionary = Moves.state(c, one.age)
-	var pts: PackedVector4Array = s.spine
+	var s: Dictionary = WhaleBody.pose(c)
+	# (A copy: its heights from the water are the body's, Body.whales.)
+	var pts: PackedVector4Array = s.spine.duplicate()
 	var kind: Dictionary = WhaleModel.KINDS[c.kind]
 	var side := Vector3(-s.way.y, 0, s.way.x)
 	# Where its body cuts the surface (whale_foam.gdshader `body`).
@@ -157,19 +179,26 @@ func _swim(one: Dictionary, delta: float) -> float:
 	var wet := PackedVector3Array()
 	var me: Vector3 = game.player.position
 	var near := INF
+	var drawn := false
+	var half_seen: Vector2 = game.view.half_drawn_back()
+	var mine := PixelView.screen_plane(me)
 	var low := Vector3.INF
 	var high := -Vector3.INF
 	for i in pts.size():
 		if pts[i].y > -SHADOW * c.size:
-			var off := Vector2(pts[i].x - me.x, pts[i].z - me.z).length()
-			if off < near:
-				near = off
-				one.near_at = Vector3(pts[i].x, level, pts[i].z)
+			drawn = true
 		pts[i].y += level
 		var p := Vector3(pts[i].x, pts[i].y, pts[i].z)
 		low = low.min(p)
 		high = high.max(p)
 		var r: Vector4 = WhaleModel.ring_at(kind.rings, kind.length * i / (pts.size() - 1.0)) * PXU * c.size
+		# Seen: not too deep, and in the picture as it is with the camera drawn back.
+		if p.y + r.y > level - FAINT * 4.4 * sqrt(c.size):
+			var at := PixelView.screen_plane(Vector3(p.x, maxf(p.y, level), p.z)) - mine
+			var off := Vector2(p.x - me.x, p.z - me.z).length()
+			if off < near and (_in_picture(at, half_seen, r.x) or _in_picture(at - game.view.lean, half_seen, r.x)):
+				near = off
+				one.near_at = Vector3(p.x, level, p.z)
 		var half := 0.0
 		if p.y + r.y > level and p.y - r.z < level:
 			half = sqrt(maxf(1.0 - pow((level - p.y) / (r.y if level > p.y else r.z), 2.0), 0.0)) * r.x
@@ -189,7 +218,7 @@ func _swim(one: Dictionary, delta: float) -> float:
 	# Its height is drawn up the screen, whichever way the camera is turned (common.gdshaderinc, shear).
 	var wide: Vector3 = Vector3(2.5, 0.0, 2.5) * c.size + Vector3(1.0, 0.0, 1.0) * maxf(high.y - level, 0.0) * 1.5
 	one.m.custom_aabb = AABB(low - wide - Vector3(0, 20, 0), high - low + wide * 2.0 + Vector3(0, 60, 0))
-	one.m.visible = near < INF
+	one.m.visible = drawn
 	one.fx.follow(cut, wet, level, delta)
 	var leaps := _acts(one, pts, s, level)
 	_blows(one, pts, s, level, leaps, delta)
@@ -251,16 +280,21 @@ func _wave(at: Vector3, reach: float, power: float) -> void:
 		game.boats.rock(at, reach, power)
 
 
-## The camera goes back from one `near` the player and comes home a while after the last.
+## Whether what reaches `round_it` about `at` (the screen plane, from the picture's middle) shows in a picture `half` of which is so large.
+static func _in_picture(at: Vector2, half: Vector2, round_it: float) -> bool:
+	return absf(at.x) < half.x + round_it and absf(at.y) < half.y + round_it
+
+
+## The camera goes back from one seen `near` the player (INF for none) and comes home once it is gone.
 func _draw_back(near: float, delta: float) -> void:
-	_back_left = BACK_WAIT if near < BACK_FOR else maxf(0.0, _back_left - delta)
+	_back_left = BACK_WAIT if near < INF else maxf(0.0, _back_left - delta)
 	var to := 1.0 if _back_left > 0.0 else 0.0
 	var view = game.view
 	var half: Vector2 = game.get_viewport().get_visible_rect().size * 0.5 / maxf(view.view_scale, 0.01) / PixelView.PIXELS_PER_UNIT
 	var most := half * LEAN
-	var lean := _to.clamp(-most, most) if near < BACK_FOR else Vector2.ZERO
+	var lean := _to.clamp(-most, most) if near < INF else Vector2.ZERO
 	view.lean = view.lean.lerp(lean, minf(1.0, delta * 0.9)) if _back > 0.0 else Vector2.ZERO
 	if _back == to:
 		return
-	_back = move_toward(_back, to, delta / BACK_TIME)
+	_back = move_toward(_back, to, delta / (BACK_TIME if to > _back else HOME_TIME))
 	view.draw_back(smoothstep(0.0, 1.0, _back))

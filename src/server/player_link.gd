@@ -320,6 +320,7 @@ func _init(s) -> void:
 	# The server's body walks the world when the client's claims are checked (3А).
 	who.body.world = session.world
 	who.body.clock = session.clock
+	who.body.whales = session.whales.courses
 	who.inventory.changed.connect(_mark_bag)
 	who.state_changed.connect(_mark_you)
 	workshop.knowledge.learned.connect(_on_learned)

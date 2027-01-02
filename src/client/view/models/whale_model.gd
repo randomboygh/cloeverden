@@ -3,29 +3,28 @@ extends RefCounted
 ## (assets/whale_<kind>.png, tools/art/whales/make_skins.py). The shader bends it along the spine it is given, turns its flippers and
 ## its flukes.
 
+const WhaleBody := preload("res://src/shared/game/nature/whale_body.gd")
+
 ## How a kind is built. `rings`: [from the snout, half its width, how high its back and how deep its belly lie from the spine, how
 ## square it is (2 round)]. `fin`: the fin on its back [from, to, height]. `flipper`: [shoulder aside, up, from the snout, length, width at
-## the shoulder, at the tip]. `fluke`: [from the snout, half its spread, how deep it is cut].
+## the shoulder, at the tip]. `fluke`: [from the snout, half its spread, how deep it is cut between its
+## halves, how far back its tips lie from its root, how ragged its hind edge is].
 ## `hole`: where it blows [from the snout, how far round from the back (turns)].
 const KINDS := {
 	"humpback": {
 		"length": 100.0,
-		"rings": [[0, 1.6, 0.8, 1.0, 2.0], [2, 4.2, 1.6, 3.0, 2.2], [6, 6.6, 2.6, 5.6, 2.4], [12, 8.2, 3.8, 8.6, 2.5], [20, 9.8, 5.6, 11.2, 2.4],
-			[30, 11.2, 7.6, 12.2, 2.2], [40, 11.2, 8.8, 11.6, 2.1], [50, 10.2, 8.8, 10.0, 2.0], [60, 8.3, 7.8, 7.8, 2.0],
-			[70, 5.9, 6.2, 5.6, 2.0], [80, 3.6, 4.6, 3.8, 1.9], [88, 2.2, 3.3, 2.7, 1.8], [95, 1.5, 2.0, 1.7, 1.8], [100, 0.9, 0.9, 0.8, 2.0]],
+		"rings": WhaleBody.RINGS["humpback"],
 		"fin": [59.0, 70.0, 4.6],
 		"flipper": [9.0, -6.5, 27.0, 31.0, 8.0, 3.6],
-		"fluke": [91.0, 18.5, 4.0],
+		"fluke": [91.0, 18.5, 5.6, 13.5, 0.5],
 		"hole": [20.3, 0.0],
 	},
 	"sperm": {
 		"length": 112.0,
-		"rings": [[0, 5.2, 5.6, 3.6, 3.4], [1.5, 7.2, 7.6, 5.2, 3.4], [8, 8.4, 9.0, 6.0, 3.2], [20, 9.2, 9.6, 6.8, 2.9], [32, 9.8, 9.4, 8.6, 2.5],
-			[44, 10.4, 9.0, 10.4, 2.2], [56, 9.8, 8.8, 9.8, 2.0], [68, 8.2, 8.2, 8.0, 2.0], [80, 5.8, 6.6, 6.0, 2.0],
-			[92, 3.4, 4.6, 4.0, 1.9], [102, 1.9, 2.8, 2.4, 1.8], [112, 0.1, 0.1, 0.1, 2.0]],
+		"rings": WhaleBody.RINGS["sperm"],
 		"fin": [68.0, 82.0, 2.6],
 		"flipper": [8.6, -5.0, 38.0, 13.0, 8.0, 5.0],
-		"fluke": [102.0, 17.0, 2.5],
+		"fluke": [102.5, 18.0, 7.4, 14.0, 0.16],
 		"hole": [3.4, -0.05],
 	},
 }
@@ -183,9 +182,11 @@ static func fluke_at(kind: String, spine: PackedVector4Array, way: Vector2, fluk
 	return Vector3(p.x, p.y, p.z) + (right * turned.x + right.cross(ahead) * turned.y - ahead * maxf(z - k.length, 0.0)) * size / 16.0
 
 
-## How far from the snout the flukes' hind edge is, `f` of the way to a tip.
+## How far from the snout the flukes' hind edge is, `f` of the way to a tip: out of the notch in their middle round each half, and in to
+## its pointed tip, so that the tail does not end as if it were sawn off.
 static func _trail(d: Array, f: float) -> float:
-	return d[0] + 9.0 + d[2] * sin(minf(f * 2.4, 1.0) * PI * 0.5) - 1.2 * sin(f * PI) + 1.6 * f * f
+	var half := sqrt(sin(minf(f * 2.6, 1.0) * PI * 0.5))
+	return lerpf(d[0] + 9.0 + d[2] * half, d[0] + d[3], smoothstep(0.3, 1.0, f) * 0.55 + 0.45 * pow(f, 6.0))
 
 
 ## `part` as whale.gdshader's UV2.
@@ -402,10 +403,10 @@ func _fluke(k: Dictionary, side: float) -> void:
 	for a in rows:
 		var f := a / (rows - 1.0)
 		var x: float = side * f * d[1]
-		var lead: float = d[0] + 11.0 * pow(f, 1.25)
+		var lead: float = d[0] + d[3] * pow(f, 1.3)
 		var trail := _trail(d, f)
 		# The aft edge is ragged, as an old whale's is.
-		trail += 0.5 * sin(a * 1.9) * sin(a * 0.7 + 1.0) * sin(f * PI)
+		trail += d[4] * sin(a * 1.9) * sin(a * 0.7 + 1.0) * sin(f * PI)
 		fore.append(Vector3(x, 0.0, lead))
 		aft.append(Vector3(x, 0.0, maxf(trail, lead)))
 	_blade(fore, aft, Vector3.UP, 2.2, func(a: float, b: float, u: bool) -> Vector2: return _on_strip(1, a, b, u),

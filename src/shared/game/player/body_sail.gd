@@ -110,6 +110,35 @@ func _sail(p: Vector3, delta: float) -> Vector3:
 		elif axis == 1 and glide.y * push.y > 0.0:
 			glide.y = _hit(glide.y)
 	nudge = Vector2.ZERO
+	return _off_whales(p, delta)
+
+
+## The body at `p` (cells) in the water or afloat, put out of a whale it has come into, or that has come up against it (WhaleBody), as far as
+## nothing else stops it. What it swam or rowed with straight into the whale is lost; what it goes along its side is not.
+func _off_whales(p: Vector3, delta: float) -> Vector3:
+	if whales.is_empty() or water_level == -INF:
+		return p
+	var push := Vector2.ZERO
+	if afloat:
+		var ahead := Vector2(sin(heading), cos(heading))
+		for along: float in [0.0, hull.y - hull.x, hull.x - hull.y]:
+			var at := (Vector2(p.x, p.z) + ahead * along) * CELL
+			var one := WhaleBody.off(whales, at, hull.x * CELL, -HULL_DEEP, HULL_HIGH)
+			if one.length_squared() > push.length_squared():
+				push = one
+	else:
+		var low := (p.y - water_level) * CELL
+		push = WhaleBody.off(whales, Vector2(p.x, p.z) * CELL, HALF_WIDTH * CELL, low, low + HEIGHT * CELL)
+	if push == Vector2.ZERO:
+		return p
+	var out := push.normalized()
+	glide -= out * minf(glide.dot(out), 0.0)
+	shove -= out * minf(shove.dot(out), 0.0)
+	push = (push / CELL).limit_length(WHALE_PUSH * delta)
+	for axis in 2:
+		var q := p + (Vector3(push.x, 0.0, 0.0) if axis == 0 else Vector3(0.0, 0.0, push.y))
+		if (not afloat or absf(_hull_surface(q) - water_level) < 0.01) and not _collides(q + Vector3(0.0, 0.05, 0.0)):
+			p = q
 	return p
 
 
