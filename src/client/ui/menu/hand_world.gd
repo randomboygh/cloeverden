@@ -1,5 +1,5 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Передать мир» (decision 245, backlog 2ю item 6): the world picked on «Загрузить игру» becomes a file for another
+## «Передать мир» (decision 245, backlog 2ю item 6): the world picked in «Мир» becomes a file for another
 ## player (WorldFile). First what goes and what does not: its characters side by side (WorldPeople), the lines of the file,
 ## what is left here; «Сохранить файл» packs it a few files a frame (the button says how far) and hands it to the system,
 ## as the saves' file (SavesFile.hand_over). Then where the file is and what the other player does with it, step by step; on
@@ -17,8 +17,6 @@ const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 ## This script, for the callable the system's dialog keeps (it holds no window).
 const PATH := "res://src/client/ui/menu/hand_world.gd"
 const ROW_H := 36
-## Time a frame the packing may take.
-const STEP_MS := 12
 ## What goes into the file and what does not, a line each.
 const GOES := ["[world_file_has_the_world]", "[world_file_has_characters]"]
 const STAYS := ["[world_file_has_no_keys]", "[world_file_has_no_map]"]
@@ -95,29 +93,18 @@ func _ask() -> void:
 	_buttons.add_child(_save)
 
 
-## Packs the world and hands the file over, unless somebody else on this computer plays it by now (SaveGame.taken). The world in
-## play is written first and not again till it is packed: the file is of one moment.
+## Packs the world (WorldFile.run) and hands the file over.
 func save() -> void:
 	if _job != null:
 		return
-	if game.save.taken(world.dir):
-		_tell("[world_played_already]")
-		return
-	var job := WorldFile.new()
-	game.save.flush()
-	var was: bool = game.save.active
-	game.save.active = false
-	var ok := job.pack(world.dir, game.link.own_keys(), SavesFile.PACKED)
-	_job = job
+	_job = WorldFile.new()
 	_save.disabled = true
-	while ok and not job.step(STEP_MS):
-		_save.text = Lang.line("[packing_saves_d]", [job.percent()])
-		await get_tree().process_frame
+	var packed: bool = await _job.run(game, world, func(percent: int) -> void: _save.text = Lang.line("[packing_saves_d]", [percent]))
+	var job := _job
+	_job = null
 	_save.disabled = false
 	_save.text = "[save_the_file]"
-	_job = null
-	game.save.active = was
-	if job.out.error != "":
+	if not packed:
 		_tell(job.out.error)
 		return
 	# The window may be left while the system's dialog asks where to.

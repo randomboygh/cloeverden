@@ -373,7 +373,7 @@ const DEFAULTS := {
 	"ui_volume": 3,
 	# How often the music comes (Music.GAPS): rarely, sometimes, often.
 	"music_often": 1,
-	# The world made at the start (see WorldSetup and WorldGen.DEFAULT_SETTINGS).
+	# The world made at the start (see NewWorld and WorldGen.DEFAULT_SETTINGS).
 	"world_seed": 20261018,
 	"world_size": 1,
 	"world_water": 1,
@@ -451,7 +451,7 @@ const DEFAULTS := {
 	## The bundles (or whole mods) a new world is made without, comma-separated ids
 	## (everything found is on).
 	"world_mods_off": "",
-	# The saved worlds marked with a star in «Загрузить игру» (WorldList), the names of
+	# The saved worlds marked with a star in «Мир» (WorldList), the names of
 	# their folders, comma-separated: shown first, and not deleted until the star is taken off.
 	"favorite_worlds": "",
 }
@@ -759,7 +759,7 @@ func survival_on() -> bool:
 	return true
 
 
-## The folders' names of the worlds starred in «Загрузить игру» (see favorite_worlds).
+## The folders' names of the worlds starred in «Мир» (see favorite_worlds).
 func favorite_worlds() -> Array:
 	return Array(str(values.favorite_worlds).split(",", false))
 

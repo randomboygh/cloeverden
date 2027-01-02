@@ -45,7 +45,8 @@ var info := {}
 ## world.json as read, or as last written but the things placed.
 var meta := {}
 ## Whose world it is (OwnPlayer.settle), {} on a server that knows no owner: the player of `own.key` has
-## the world's own character; `own.keys` are those the player of this computer goes by (Server.owned_by).
+## the world's own character; `own.keys` are those the player of this computer goes by, whichever of their characters plays
+## (Server.owned_by).
 var own := {}
 ## Asks the game that made the server for what it alone keeps of its player (SaveGame.own_parts); not valid without one.
 var own_parts := Callable()
@@ -106,6 +107,14 @@ func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}, whose :=
 ## Whether the player of `key` (Server's Account.key) is the one whose world it is.
 func is_own(key: String) -> bool:
 	return key != "" and key == str(own.get("key", ""))
+
+
+## The keys of all characters `others` (Config.others) in one list.
+static func all_of(others: Array) -> Array:
+	var out := []
+	for keys: Array in others:
+		out.append_array(keys.filter(func(k: String) -> bool: return k != ""))
+	return out
 
 
 ## What the player of `key` is named by in the folder: the first half of the hash in it.

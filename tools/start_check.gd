@@ -5,7 +5,7 @@ extends SceneTree
 ## StartFinder, StartLook):
 ## godot --headless --path . --script res://tools/start_check.gd -- [--seeds 4] [--from 50000] [--kinds 0,2]
 ##   [--biomes taiga,desert] [--rows]
-## `--kinds`: numbers in WorldSetup.KINDS, all by default; `--biomes`: ids, the mod left out or not; `--rows` prints
+## `--kinds`: numbers in WorldKinds.KINDS, all by default; `--biomes`: ids, the mod left out or not; `--rows` prints
 ## every start as well (tab separated). The worlds are measured side by side in worker threads: a world is about 10 s of a
 ## core with all the biomes, so 20 worlds take about a minute on four cores.
 ## The table has a row a biome, «meadow» being the start without a choice: in how many worlds a place was found, then in
@@ -18,7 +18,7 @@ const Settings := preload("res://src/client/ui/settings/settings_base.gd")
 const StartFinder := preload("res://src/shared/world/start_finder.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-const WorldSetup := preload("res://src/client/ui/menu/world_setup.gd")
+const WorldKinds := preload("res://src/client/ui/menu/world_kinds.gd")
 
 ## The seeds go so far apart.
 const SEED_STEP := 7919
@@ -39,7 +39,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var seeds := int(_arg(args, "--seeds", "4"))
 	var from := int(_arg(args, "--from", "50000"))
-	var kinds := Array(_arg(args, "--kinds", ",".join(range(WorldSetup.KINDS.size()).map(str))).split(","))
+	var kinds := Array(_arg(args, "--kinds", ",".join(range(WorldKinds.KINDS.size()).map(str))).split(","))
 	var names := Array(_arg(args, "--biomes", "").split(",", false))
 	for b in Biomes.RECORDS.size():
 		var id: String = Biomes.RECORDS[b].id
@@ -67,8 +67,8 @@ static func options_of(kind: int) -> Dictionary:
 	var out := {}
 	for k: String in LandLayout.SETTING_KEYS:
 		out[k] = int(Settings.DEFAULTS["world_" + k])
-	for i in WorldSetup.OPTIONS.size():
-		out[WorldSetup.OPTIONS[i]] = WorldSetup.KINDS[kind][1][i]
+	for i in WorldKinds.OPTIONS.size():
+		out[WorldKinds.OPTIONS[i]] = WorldKinds.KINDS[kind][1][i]
 	return out
 
 

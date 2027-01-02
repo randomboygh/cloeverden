@@ -91,8 +91,9 @@ saved world and to convert the saves of old versions.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
 - `src/client/map_keeper.gd` — the player's map on their device, whatever world they play (`MapKeeper`; decision 245,
-  queue 2ю item 3): the regions of the land and of the caves, `map/marks.json` (`{"format", "saved" (Unix time),
-  "markers", "trail"}`: `Markers`, `Trail`), `map/passed.bin` (what the teammates were passed of it, `MapShare.to_dict`)
+  queue 2ю item 3): the regions of the land and of the caves, `map/marks.json` (`{"format", "saved" (Unix time), "of" (whose it
+  is, the key of the character), "markers", "trail"}`: `Markers`, `Trail`; the maps of the device's other characters wait in
+  `maps/<key>/` beside `map`, `MapKeeper.take_turn`, [network/identity.md](network/identity.md)), `map/passed.bin` (what the teammates were passed of it, `MapShare.to_dict`)
   and, on a server, `map/seen.bin` (what the player saw of strangers, `Seen.pack`, [network/client.md](network/client.md)),
   and `map/notices.bin` (what was told on the screen, `MessageLog.pack`, [ui/hud.md](ui/hud.md)),
   and `map/deposits.bin` (the deposits the player has seen, `Deposits.pack`, [ui/maps-settings-debug.md](ui/maps-settings-debug.md)).
@@ -173,13 +174,16 @@ saved world and to convert the saves of old versions.
 - Test: `world_backups_test.gd`, `save_test` (`_world_given`, `_saves_asked`).
 
 **A world given to another player** (decision 245, queue 2ю item 6; `src/client/ui/menu/world_file.gd`, `WorldFile`; its windows
-in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a zip of one world, «Load…» there and on
-«Create a server» → «World» takes it in.
+in [ui/screens.md](ui/screens.md)). «World» → «To a file…» → «For a friend» makes a zip of one world, «Load…» there takes it in, for a
+server to be made too. «For yourself» (`WorldToFile`) makes the same file with the player's own character
+(its code, name and looks: `PlayerCode.given`) and their map of the world beside it: on another device of theirs the
+character plays from then on and finds itself in the world, the one who played there stays among the characters. Such a file is as
+secret as the code; the window says so.
 - What is in it: `saves.json` with `kind` `world` (so the saves are not mixed up with it), under `world/` the
   `world.json`, the changed chunks, the record of everyone who played there and of `access.json` only who may come in
   (`WorldFile.LISTS`: the bans, the list of one's own, the codes given up); under `content/` the mods of the world that the
   game does not bring itself (`own_mods`). The files are named one by one, so whatever else lies in the folder stays: the
-  map explored, the markers, a character set aside, the backup. **Nothing in it lets anybody in anywhere**: no `player.code`,
+  map explored, the markers, a character set aside, the backup. **Nothing in a friend's file lets anybody in anywhere**: no `player.code`,
   `player.key`, `servers.cfg` or `server.cfg`, no key in the giver's record, no owner, host, author or cheater.
 - Whose who is ([network/identity.md](network/identity.md) «The world's own character»): the giver's character goes as any
   other player's, by the hash of their key (`OwnPlayer.handed`), and the world is nobody's (`own` 0). The one who takes it
@@ -205,7 +209,7 @@ in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a
 - A mod comes whole and only where there is none of its name; the game's own are never written over. `mod.yaml` is written
   last, so one that came in part is none and comes again. Bundles that are neither here nor in the file are named in the window.
 
-**An old world updated to the land of now** (the button «Update the world…» of «Load game», for a world whose settings of
+**An old world updated to the land of now** (the button «Update the world…» of «World», for a world whose settings of
 the land lack what new worlds have; `src/client/ui/menu/update_world.gd`, `UpdateWorld`, its table `LAND` says what each
 setting brings: a new setting of the generator gets a line there). A save keeps only the changed chunks, so the world is
 updated where it stands, by the same seed: `src/shared/game/world_update.gd` (`WorldUpdate`) gives it the settings of new

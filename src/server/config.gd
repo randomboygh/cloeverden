@@ -91,6 +91,8 @@ var wait_empty := true
 ## Who the player of this computer is to a server (ServerLink.own_keys), as the game that made the server last says:
 ## whose the worlds here are (OwnPlayer.settle).
 var owner: Array[String] = []
+## Who the other characters of that player are, the keys of each (ServerLink.other_keys): a world's own one of them stays theirs.
+var others: Array = []
 ## The game makes the server a process of its own (LocalHost.launch): what its window was set to last. Nothing to a server.
 var apart := false
 ## The weather is the real one where the server is (RealWeather).
@@ -162,6 +164,7 @@ func read(path := "") -> void:
 	var whose: Variant = cfg.get_value("server", "owner", owner)
 	if whose is Array:
 		owner.assign(whose.filter(func(k: Variant) -> bool: return k is String))
+	others = others_in(cfg.get_value("server", "others", others))
 	world = str(cfg.get_value("world", "folder", world))
 	seed_value = int(cfg.get_value("world", "seed", seed_value))
 	for k: String in settings:
@@ -175,6 +178,12 @@ func read(path := "") -> void:
 	if cfg.has_section("rules"):
 		for k: String in cfg.get_section_keys("rules"):
 			rules[k] = cfg.get_value("rules", k)
+
+
+## The keys of characters in `said` (`others`) that are some.
+static func others_in(said: Variant) -> Array:
+	return said.filter(func(keys: Variant) -> bool: return keys is Array and not keys.is_empty() and keys.all(
+		func(k: Variant) -> bool: return k is String)) if said is Array else []
 
 
 ## Writes the settings to `path`.
@@ -205,6 +214,7 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "apart", apart)
 	cfg.set_value("server", "cheats", cheats)
 	cfg.set_value("server", "owner", owner)
+	cfg.set_value("server", "others", others)
 	cfg.set_value("world", "folder", world)
 	cfg.set_value("world", "seed", seed_value)
 	for k: String in settings:

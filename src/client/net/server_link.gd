@@ -81,11 +81,12 @@ static var offered := ""
 ## The server made from the menu on a computer (С5.2, LocalHost.host): it lives under
 ## the tree's root over the restarts, and the game joins it over a socket. `host_ask`
 ## holds its settings over the restart that starts it; `host_error` why it did not
-## start; `show_host` opens the menu on its window after that restart.
+## start; `show_host` opens the menu on its window after that restart, and `host_world` is the world of it, as HostScreen has it.
 static var hosted: Node = null
 static var host_ask := {}
 static var host_error := ""
 static var show_host := false
+static var host_world := {}
 ## Until when (msec) a server going over to another world is tried again.
 static var rejoin_until := 0
 ## What the loading screen says meanwhile.
@@ -206,7 +207,7 @@ func start_hosting() -> void:
 	host_ask = {}
 	show_host = true
 	var player := _ready_to_host(values)
-	var node := LocalHost.host(values, game.get_tree().root, own_keys())
+	var node := LocalHost.host(values, game.get_tree().root, own_keys(), other_keys())
 	if node.failed != "":
 		host_error = node.failed
 		node.free()
@@ -267,7 +268,7 @@ func _start_apart(values: Dictionary, player: String) -> void:
 	# Asked again with one on its way (its window left and opened anew): that one is waited for. A second would find the
 	# world taken, and its note would take the place of the first one's, which then runs with the game knowing nothing of it.
 	if not server.starting:
-		server.launch(values, own_keys())
+		server.launch(values, own_keys(), other_keys())
 	while server.starting:
 		await game.get_tree().process_frame
 		if not game.is_inside_tree():
@@ -323,7 +324,7 @@ func hand_over() -> bool:
 	hosted = null
 	join = {}
 	var next: ApartServer = ApartServer.one
-	next.launch(values, own_keys())
+	next.launch(values, own_keys(), other_keys())
 	while next.starting:
 		await game.get_tree().process_frame
 	_handing = false
@@ -481,7 +482,7 @@ func _say_hello() -> void:
 	var key: CryptoKey = Seal.make_key() if game.bot != null else PlayerKey.mine()
 	if key == null:
 		return
-	if _joined_apart and game.bot == null and not ApartServer.one.knows(own_keys()):
+	if _joined_apart and game.bot == null and not ApartServer.one.knows(own_keys(), other_keys()):
 		# Asked again meanwhile too.
 		return
 	_said = true
@@ -520,6 +521,30 @@ func own_keys() -> Array[String]:
 	for old in _old_keys():
 		out.append(Seal.KEPT + old.sha256_text())
 	return out
+
+
+## Whether the player is on a server now, one made here too: it has them as who they came in as, so nobody else may play on.
+func on_server() -> bool:
+	return hosted != null or join_url != "" and welcomed() and join_error == ""
+
+
+## The looks of the character who plays were changed in a window of the game: a world of one's own behind it has them at once.
+func looks_changed() -> void:
+	if hosted == null and join_url == "" and game.host != null:
+		game.host.take_looks()
+
+
+## The player is in a world: a character whose looks this device does not know (one brought by its code alone) has them here.
+func know_looks() -> void:
+	var looks: Dictionary = game.character.looks
+	if game.bot == null and not looks.is_empty() and ServerList.player_looks().is_empty():
+		ServerList.set_player_looks(looks)
+
+
+## Who the other characters of this device are to a server (PlayerCode.others): the world's own one of them is theirs, not the
+## player's.
+func other_keys() -> Array:
+	return PlayerCode.others()
 
 
 ## What `new_allowed` is for this server and the player's character of now.
@@ -613,6 +638,7 @@ func _on_welcome(v: Variant) -> void:
 	if game.bot == null:
 		ServerList.remember(join_url, str(v.get("title", "")))
 		ServerList.set_met(join_url, own_keys()[0].trim_prefix(Seal.KEPT))
+		ServerList.set_last({"url": join_url, "title": str(v.get("title", ""))})
 	game.hidden.join()
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
@@ -625,6 +651,15 @@ func _on_welcome(v: Variant) -> void:
 		saves.own_parts = game.save.own_parts
 	elif _own_apart():
 		ApartServer.one.own_parts = game.save.own_parts
+
+
+## Keeps what the character has on this server by now, for «Присоединиться» (ServerList.life).
+func keep_life() -> void:
+	if welcome.is_empty() or game.bot != null or game.character == null or game.character.born < 0.0:
+		return
+	var skills = game.character.skills
+	ServerList.set_life(join_url, str(welcome.get("title", "")), own_keys()[0].trim_prefix(Seal.KEPT),
+		maxi(int(game.clock.now() - game.character.born), 0) + 1, skills.total())
 
 
 ## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.

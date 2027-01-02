@@ -113,22 +113,23 @@ export async function openGame(dir, { view, args = [], scripts = [] }) {
     return found;
   }
 
-  // Presses Enter till a line `like` this shows, `wait` seconds a press: the menu may lose one as it opens a page.
-  async function enter(like, what, wait) {
+  // Presses Enter till a world begins, `wait` seconds a press: the menu may lose one as it opens a page. A new player makes a
+  // character («Персонаж») and a world («Мир») on the way; a build of before had the page «Одиночная игра» there.
+  async function enter(wait) {
     for (let i = 0; i < 20; i += 1) {
       const from = log.length;
       await page.keyboard.press('Enter', { delay: 100 });
-      if (await line(like, wait, from)) return;
+      const next = await line(/^(menu page single|characters shown|world setup shown|world \d+ )/, wait, from);
+      if (next && /^world \d+ /.test(next[1])) return;
     }
-    console.log(`${what} did not come after 20 presses of Enter`);
+    console.log('The world did not come after 20 presses of Enter');
     await finish(1);
   }
 
   // From the main menu into the world: the game's own times of its start (StartTimes.line), the world's from the
   // moment it was asked for, and what its shaders took («Warm-up: …»). `most`: the longest waits, seconds.
   async function enterWorld(wait, most) {
-    await enter(/^menu page single/, 'The page «Одиночная игра»', wait);
-    await enter(/^world \d+ /, 'The world', wait);
+    await enter(wait);
     const [, load] = await need(/^Loading, s: .*to menu/, most.world, 'The world');
     say(load);
     const [, warm] = await need(/^Warm-up: /, most.warm, 'The end of the shaders\' warm-up');

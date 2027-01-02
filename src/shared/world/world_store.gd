@@ -7,6 +7,7 @@ extends RefCounted
 ##   chunks/<cx>_<cz>.bin  a changed chunk: WorldGen.pack, store_var, zstd
 ##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, FastLZ
 ##   map/marks.json        what the player put on it, and more of it (MapKeeper)
+##   maps/<key>/           the same of each other character of the device who was here (MapKeeper.take_turn)
 ##   backups/              the copies kept of the world (world_backups.gd)
 ##   world.json.bak        the world.json before the last save, opened when world.json
 ##                         cannot be read (open_world)
@@ -46,6 +47,8 @@ const READY := "ready.json"
 ## What a server keeps in the world's folder beside it (ServerStore): its players'
 ## records and who may come in.
 const PLAYERS := "players"
+## The maps of the device's other characters in a world's folder, a folder by the key of each (MapKeeper.take_turn).
+const MAPS := "maps"
 const ACCESS := "access.json"
 ## Lies in the folder of a world its player gave away as a file (WorldFile): `saved` of world.json as it was then (mark_handed).
 const HANDED := "handed.json"
@@ -97,7 +100,7 @@ static func mend(path: String) -> void:
 	var from := path + "/" + RESTORED
 	if not FileAccess.file_exists(from + "/" + READY):
 		return
-	for part: String in ["chunks", PLAYERS, "map"]:
+	for part: String in ["chunks", PLAYERS, "map", MAPS]:
 		if DirAccess.dir_exists_absolute(from + "/" + part):
 			erase_dir(path + "/" + part)
 			DirAccess.rename_absolute(from + "/" + part, path + "/" + part)

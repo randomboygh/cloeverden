@@ -17,7 +17,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 
 ## The least width of its buttons.
@@ -160,7 +160,7 @@ func where(m: Array) -> String:
 		return Lang.t("[not_in_the_game]")
 	# In local time: «вчера» turns at the player's midnight.
 	var now := int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
-	return Lang.f("[was_here]", [WorldList.ago_unix(now - away, now)])
+	return Lang.f("[was_here]", [Ago.unix(now - away, now)])
 
 
 ## "120 m, NE" for a way `d` in cells, `cell` metres a cell; "near" closer than BY cells.

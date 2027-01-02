@@ -66,7 +66,6 @@ const MARKS := {
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
 	"paint/room": ["new", "2027-01-01"],
-	"code": ["new", "2026-12-23"],
 	"bag/lock": ["changed", "2026-12-22"],
 	"bag/manual": ["changed", "2026-12-22"],
 	"bag/order": ["changed", "2026-12-25"],
@@ -106,6 +105,7 @@ const MARKS := {
 	"worlds/hand": ["new", "2026-12-25"],
 	"worlds/from_file": ["better", "2027-01-02"],
 	"worlds/copies": ["new", "2027-01-02"],
+	"worlds/characters": ["new", "2027-01-02"],
 	"running/access/owner": ["new", "2026-12-25"],
 	# What an option does said under its name, on every tab: the first of them stands for all.
 	"settings/game/simple_mode": ["better", "2026-12-26"],

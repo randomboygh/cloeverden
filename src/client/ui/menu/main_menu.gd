@@ -2,15 +2,15 @@ extends "res://src/client/ui/menu/menu_pages.gd"
 ## The main menu (plan/design/ui.md, section 2; plan/architecture/server.md, «Меню и
 ## экраны»): the first screen, over a painted landscape coloured for the time of day of
 ## the device's clock (stars only at night). No world is made behind it: the world is
-## loaded only once the player picks one. Its first page: «Продолжить» (only over a
-## running world: closes the menu, back into it), «Одиночная игра»,
-## «Мультиплеер», «Редакторы», «Что нового», «Настройки», «Выход»; the first three open pages of their
+## loaded only once the player picks one. Its first page: «Продолжить» (over a
+## running world it closes the menu, back into it; else where the character who plays was last: the server, if it answers, or
+## the world of this device, said under the word with their name; decision 454), «Одиночная игра»,
+## «Мультиплеер», «Редакторы», «Что нового», «Настройки», «Выход»; «Мультиплеер» and «Редакторы» open pages of their
 ## own in the same panel, with the arrow «Назад» in its left corner.
-## «Одиночная игра»: "Играть" ("Продолжить" once the world has a save) loads the world
-## played last, "Новый мир" opens WorldSetup over the menu and loads the world asked for,
-## "Загрузить мир" lists the saved worlds to load one or delete it (WorldList); a world other than
+## «Одиночная игра» opens the window «Мир» (WorldList): the saved worlds and the new one; on a device without a character
+## «Персонаж» comes before it (CharactersWindow). A world other than
 ## the one the scene was started for is loaded by a restart of the scene (Main.restart),
-## which comes up on the loading screen at once. Joined to a server, each of them leaves
+## which comes up on the loading screen at once. Joined to a server, it leaves
 ## it for a world of this device.
 ## «Мультиплеер»: «Присоединиться» opens JoinScreen (a link with `?server=` opens it
 ## at the start, its address filled in; a failed joining opens it again with why),
@@ -157,6 +157,7 @@ func _process(delta: float) -> void:
 			visible = is_open)
 	if not is_open:
 		return
+	_hear_server()
 	_update_loading(delta)
 	_title.visible = _column.visible
 	_version.visible = game.settings.testing_unlocked
@@ -192,8 +193,9 @@ func _process(delta: float) -> void:
 		# Up on another page (a cancelled loading goes back to the page it was asked from),
 		# the page's own line names its buttons.
 		if page_now == "top":
-			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s%s" % [buttons.single.get_global_rect(),
+			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s%s%s" % [buttons.single.get_global_rect(),
 				buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect(),
+				", play %s" % buttons.play.get_global_rect() if buttons.has("play") else "",
 				", report %s" % buttons.report.get_global_rect() if buttons.has("report") else ""])
 	_screen.queue_redraw()
 

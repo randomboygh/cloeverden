@@ -1,7 +1,7 @@
 extends RefCounted
 ## Looks through the maps of the worlds saved before the game kept the biomes the player was in (KnownBiomes.old), so
 ## that what was explored in them is not lost: a map says which chunks the player saw, the world's generator which biome
-## each lies in. «New world» (WorldSetup) calls `step` every frame while it is open: a little of it is done, what is
+## each lies in. «New world» (NewWorld) calls `step` every frame while it is open: a little of it is done, what is
 ## found is known at once, and a world looked through is not looked at again.
 
 const Biomes := preload("res://src/shared/content/biomes.gd")

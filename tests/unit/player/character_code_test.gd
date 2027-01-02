@@ -51,6 +51,7 @@ func run() -> void:
 	_test_change()
 	_test_take()
 	_test_aside()
+	_test_several()
 	_test_met()
 	_test_joining()
 	_test_spoiled_file()
@@ -271,6 +272,71 @@ func _test_aside() -> void:
 		"the last ones are kept, and the device's own, whose code may be known nowhere else: %s" % [list.map(func(a: Dictionary) -> String: return a.name)])
 	_new_device()
 	_check(PlayerCode.take(CODE, "") and PlayerCode.aside().is_empty() and PlayerCode.known() == CODE, "a device that was nobody sets nobody aside")
+
+
+## Several characters on one device: each new one has a code, a name and looks of its own, comes back as it was, and what the
+## device knows of the others tells whose a world is.
+func _test_several() -> void:
+	_new_device()
+	DirAccess.remove_absolute(ServerList.path)
+	_check(PlayerCode.add("Аня", {"hair": 1}) and PlayerCode.known() == "" and not PlayerCode.made() and ServerList.player_name() == "Аня"
+		and ServerList.player_looks() == {"hair": 1}, "the first one on a device is its own")
+	var own := PlayerCode.mine()
+	var own_names := PlayerCode.names()
+	_check(PlayerCode.others().is_empty(), "and the only one")
+	_check(PlayerCode.add("Вова", {"hair": 2}) and PlayerCode.made() and PlayerCode.entered() and PlayerCode.known() != own
+		and CharacterCode.is_code(PlayerCode.known()) and ServerList.player_name() == "Вова" and ServerList.player_looks() == {"hair": 2},
+		"a new one has a code of its own")
+	_check(PlayerCode.who().entered and not PlayerCode.who().asks, "no server is asked whether it knows one just made")
+	var pair := Seal.KEPT + Seal.name_of(Seal.public_of(PlayerKey.known()))
+	_check(PlayerCode.others() == [[own_names[0], pair, ""]], "the first one is known by its code and by the pair, and worlds of before the keys are its: %s" % [PlayerCode.others()])
+	var second := PlayerCode.known()
+	PlayerCode.change()
+	PlayerCode.forget()
+	var aside := PlayerCode.aside()
+	_check(PlayerCode.made() and aside.size() == 1 and aside[0].name == "Аня" and aside[0].looks.hair == 1, "all of it is in the file: %s" % [aside])
+	_check(PlayerCode.go_back(0, ServerList.player_name()) and PlayerCode.known() == own and ServerList.player_name() == "Аня"
+		and ServerList.player_looks().hair == 1 and not PlayerCode.made(), "the first one is back with its name and looks")
+	var theirs: Array = PlayerCode.others()[0]
+	_check(theirs.size() == 2 and not "" in theirs and not pair in theirs
+		and theirs[1] == Seal.KEPT + CharacterCode.name_of(CharacterCode.public_of(CharacterCode.key_of(second))), "the other is known by both its codes: %s" % [theirs])
+	PlayerCode.remove(3)
+	PlayerCode.remove(0)
+	_check(PlayerCode.aside().is_empty() and PlayerCode.others() == [theirs], "one removed is gone, and its life in the worlds stays nobody else's")
+	_check(not FileAccess.get_file_as_string(PlayerCode.path()).contains(second), "with its code")
+	for i in PlayerCode.ASIDE:
+		_check(PlayerCode.add("%d" % i, {}), "one more")
+	_check(not PlayerCode.has_room() and not PlayerCode.add("more", {}) and ServerList.player_name() == "%d" % (PlayerCode.ASIDE - 1)
+		and PlayerCode.others().size() == PlayerCode.ASIDE + 1, "no more than there is room for, and none is lost")
+	# One who has a name alone so far: in a browser a world of one's own needs no key.
+	_new_device()
+	DirAccess.remove_absolute(ServerList.path)
+	_check(not PlayerCode.somebody() and PlayerCode.add("Аня", {"hair": 1}) and PlayerCode.somebody() and PlayerKey.known() == null, "one with a name is somebody")
+	_check(PlayerCode.add("Вова", {"hair": 2}) and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня" and "" in PlayerCode.others()[0],
+		"and is set aside as any other, the worlds of no key theirs")
+	_check(PlayerCode.go_back(0, "Вова") and ServerList.player_name() == "Аня" and not PlayerCode.entered() and CharacterCode.is_code(PlayerCode.known())
+		and PlayerCode.names().size() == 1, "back, they are the device's own still, with a code by now")
+	# The servers are each character's own.
+	_new_device()
+	DirAccess.remove_absolute(ServerList.path)
+	PlayerCode.mine()
+	ServerList.remember("ws://10.0.0.1:7777", "Дача")
+	ServerList.set_met("ws://10.0.0.1:7777", PlayerCode.names()[0].trim_prefix(Seal.KEPT))
+	PlayerCode.add("Вова", {})
+	_check(PlayerCode.not_met().is_empty() and ServerList.met_by(PlayerCode.names()).is_empty(), "a server of the other one's is not one of a new character's")
+	PlayerCode.change()
+	_check(PlayerCode.not_met().is_empty(), "nor waits for its new code")
+	ServerList.remember("ws://10.0.0.2:7777", "Сад")
+	ServerList.set_met("ws://10.0.0.2:7777", PlayerCode.names()[0].trim_prefix(Seal.KEPT))
+	PlayerCode.change()
+	_check(Array(PlayerCode.not_met()) == ["Сад"] and ServerList.met_by(PlayerCode.names()).map(func(r: Dictionary) -> String: return r.title) == ["Сад"]
+		and ServerList.met_by(PlayerCode.others()[0]).map(func(r: Dictionary) -> String: return r.title) == ["Дача"], "each has those that met it")
+	# A file that says of a character that it is somebody else is not believed.
+	var all: Dictionary = PlayerCode._all().duplicate(true)
+	all.aside[0].keys = [Seal.KEPT + NAME]
+	all.gone = [[Seal.KEPT + NAME]]
+	var came := PlayerCode.of_file("", JSON.stringify(all))
+	_check(not came.has("gone") and not came.aside[0].has("keys"), "who a character of a file is gets worked out here")
 
 
 ## The recent servers that have not met the player by this code.

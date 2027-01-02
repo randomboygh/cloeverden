@@ -202,12 +202,12 @@ func url() -> String:
 
 ## Starts the server with the settings `values` as a process of its own (LocalHost.launch); `up` once it listens, or
 ## `failed` says why it did not start.
-func launch(values: Dictionary, own_keys: Array) -> void:
+func launch(values: Dictionary, own_keys: Array, other_keys: Array = []) -> void:
 	_forget()
 	failed = ""
 	stopping = false
 	ServerNote.clear()
-	pid = load(LOCAL_HOST).launch(values, own_keys)
+	pid = load(LOCAL_HOST).launch(values, own_keys, other_keys)
 	starting = true
 	_next = 0.0
 	Journal.info("server", "started apart from the game: process %d" % pid, true)
@@ -248,15 +248,16 @@ func apply_settings(values: Dictionary) -> void:
 	_next = 0.0
 
 
-## Whether it knows that the player of this computer goes by `keys` (ServerLink.own_keys): it is told the first time. The game
+## Whether it knows that the player of this computer goes by `keys` (ServerLink.own_keys), their other characters by `others`
+## (ServerLink.other_keys): it is told the first time. The game
 ## waits for that before it says hello there: whose the world's own character is follows from it (Server.owned_by).
-func knows(keys: Array) -> bool:
+func knows(keys: Array, others := []) -> bool:
 	if not up():
 		return true
 	if keys != _keys:
 		_keys = keys.duplicate()
 		_known = false
-		_ask({"ask": Door.KEYS, "keys": keys}, _on_known)
+		_ask({"ask": Door.KEYS, "keys": keys, "others": others}, _on_known)
 	return _known
 
 

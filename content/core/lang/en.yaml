@@ -1314,22 +1314,15 @@
 "[consent_again_text]": "New: with «Help improve the game» the device also keeps a summary of how you play and your last actions, after you leave the game too. You see them yourself in «How I play»; turning the option off erases them.\n\nSo your earlier consent to «%s» no longer holds. Give it again?"
 "[short_text]": "In short"
 
-# src/client/ui/character/code_window.gd
-"[character_code]": "Character code"
-"[your_code]": "Your code"
-"[your_code_about]": "Enter it on another device to go on there as the same character. Save the code in case this device is lost: it brings the character back."
+# src/client/ui/character/save_character.gd, load_character.gd
 "[your_code_will_come]": "You have no character on servers here yet. The code comes once you join a server."
 "[show_code]": "Show"
 "[hide_code]": "Hide"
-"[who_knows_the_code]": "Whoever knows the code comes in as your character. Give it to nobody."
 "[change_code]": "Change the code"
 "[change_code_about]": "The old one will stop working: your other devices will need the new one."
 "[code_changed]": "Done: your character has a new code. Save it and enter it on your other devices."
 "[code_works_after_a_visit]": "Servers that do not know the code yet: %s. It works there once you have been there."
 "[new_code_works_after_a_visit]": "The old code still works here: %s. Go there so that only the new one does."
-"[code_leaves_worlds]": "The code does not carry your own worlds: export them in “Settings → Other”."
-"[code_of_another_device]": "Code from another device"
-"[code_of_another_device_about]": "Have a character on servers already? Enter its code to go on here."
 "[code_hint]": "16 letters and digits"
 "[symbols_left]": "Symbols left: %d"
 "[no_such_symbol]": "No code has the sign “%s”"
@@ -1338,27 +1331,19 @@
 "[you_changed_this_code]": "You have changed this code already: it does not work any more"
 "[leave_the_server_first]": "You are on a server now: another character can be chosen once you leave it."
 "[code_is_right]": "The code is right."
-"[code_is_right_yours_stays]": "The code is right. The character of this device stays: it can be brought back."
-"[play_this_character]": "Play this character"
-"[this_character_plays_now]": "Done: on servers you are this character now. Join them as usual: its things and skills are in place."
-"[your_character_is_back]": "Done: on servers you are the former character of this device again."
-"[characters_of_before]": "Former characters"
-"[was_here_till]": "here until %s"
-"[bring_back]": "Bring back"
-"[enter_a_code]": "Have a character? Enter its code"
 
 # src/client/ui/character/file_character.gd
 "[two_characters]": "Two characters"
 "[another_character_in_the_file]": "The file has another character than the one you play on servers here. Who goes on?"
 "[play_the_file_s]": "The one from the file"
 "[play_the_one_here]": "The one of this device"
-"[the_other_one_can_be_back]": "The other one is not lost: it can be brought back in “Multiplayer → Character code”."
+"[the_other_one_can_be_back]": "The other one is not lost: it can be picked in the window “Character”."
 
 # src/client/ui/hud/hud_menus.gd (code)
 "[save_your_code]": "Save the code of your character"
 "[save_your_code_about]": "If this device is lost, the code brings your character back to servers."
 "[open_the_code]": "Open the code"
-"[code_was_changed]": "The code of this character was changed. Enter the new one: “Character → Character code”."
+"[code_was_changed]": "The code of this character was changed. Load it by the new one: “Change” → “Load…”."
 "[character_is_new_here]": "This character has not been here yet. If you played here on another device, come in from it once and the code will work. To start here anew, press “Connect” again."
 
 # src/client/ui/character/continue_as.gd
@@ -1368,6 +1353,114 @@
 "[a_character_of_another_device]": "This world was played on another device too. Go on as the character from there or as yours from the server."
 "[the_other_one_stays]": "The other one stays in the world's folder."
 "[was_played]": "Played"
+
+# src/client/ui/character/characters_window.gd
+"[my_ones]": "Mine"
+"[new_one]": "New"
+"[change_dots]": "Change…"
+"[save_dots]": "Save…"
+"[choose_this]": "Choose"
+"[create_the_character]": "Create"
+"[remove_the_character_tap]": "Remove the character (tap twice)"
+"[this_character_plays]": "You play as this character now"
+"[removing_a_character]": "One more tap removes the character from this device. Without its code or file it cannot come back."
+"[worlds_d]": "worlds: %d"
+"[servers_d]": "servers: %d"
+"[has_been_nowhere]": "has not played yet"
+"[worlds_n]": "Worlds"
+"[servers_n]": "Servers"
+"[time_in_game]": "In the game"
+"[best_skills_in]": "Best skills: %s, %d in all."
+"[last_there]": "Last played: %s."
+"[last_there_too]": "Last played there too."
+
+# src/client/ui/character/edit_character.gd
+"[change_the_character]": "Change the character"
+"[keep_the_changes]": "Save"
+
+# src/client/ui/character/save_character.gd
+"[save_the_character]": "Save the character"
+"[save_the_character_about]": "With the code or the file you are the same character on another device. Give them to nobody."
+"[code_n]": "Code"
+"[file_n]": "File"
+"[what_the_character_file_has]": "The name, the looks and the code."
+"[save_to_a_file]": "Save to a file"
+"[no_files_here]": "This device has no files to save to or load from: take the code."
+"[character_file_in_s]": "The character's file is saved: %s"
+
+# src/client/ui/character/load_character.gd
+"[load_the_character]": "Load a character"
+"[by_code]": "By code"
+"[load_by_code]": "Load by code"
+"[load_by_code_about]": "Brings the character back to the servers it played on."
+"[from_a_file]": "From a file"
+"[a_file_of_all_saves_will_do]": "A file of all saves will do too: the worlds and the servers come with it."
+"[pick_a_file_dots]": "Pick a file…"
+"[no_character_in_the_file]": "No character can be read from this file"
+"[this_character_plays_already]": "This character plays here already"
+"[character_s_plays_now]": "Done: you play as %s now."
+
+# src/client/ui/character/skills_from.gd
+"[skills_of_a_world]": "Skills from a world"
+"[s_has_no_skills_yet]": "%s has no skills in any world yet."
+"[day]": "Day"
+"[goes_along]": "Goes along"
+"[skills_and_knowledge]": "Skills and what is known of things and recipes"
+"[stays_in_that_world]": "Stays in that world"
+"[things_cards_land_beasts_stay]": "Things, cards, land and animals. All there stays as it was."
+"[take_these_skills]": "Take these skills"
+
+# src/client/ui/character/world_life.gd
+"[s_in_this_world]": "%s in this world"
+"[plots_of_land]": "Plots of land"
+"[bed_here]": "Bed"
+"[pets_here]": "Pets"
+"[none_here]": "none"
+"[one_here]": "yes"
+"[more_skills]": "More skills"
+"[bag_taken_d_of_d]": "Bag: %d of %d taken"
+"[s_is_here_first]": "%s has not been here"
+"[begins_from_scratch_here]": "Begins from scratch: things and skills of other worlds do not come along."
+"[lives_in_this_world]": "Lives here"
+"[pick_them]": "Choose"
+"[day_d_skills_d]": "day %d, skills %d"
+"[skills_d]": "skills %d"
+"[first_time_here]": "here for the first time"
+"[s_there]": "“%s”: %s"
+
+# src/client/ui/menu/last_server.gd
+"[server_s]": "server “%s”"
+"[s_does_not_answer]": "“%s” does not answer"
+
+# src/client/ui/menu/new_world.gd
+"[how_s_begins_here]": "How %s begins in this world"
+"[from_scratch]": "From scratch"
+"[with_skills_dots]": "With skills…"
+"[with_skills_d_dots]": "With skills (%d)…"
+"[with_skills_tip]": "Take the skills and the knowledge from one of your worlds"
+
+# src/client/ui/menu/take_world.gd
+"[its_character_plays_s]": "The file holds the character %s: you will play as it."
+
+# src/client/ui/menu/world_list.gd
+"[world]": "World"
+"[your_character]": "your character"
+"[change_who_plays]": "Change"
+"[to_a_file_dots]": "To a file…"
+"[to_a_file_tip]": "Save the world picked as a file: for yourself or for another player"
+"[begin_here_from_scratch]": "Begin here from scratch"
+"[the_world_day_d]": "World: day %d"
+"[next_the_server]": "Next: the server"
+"[the_world_day_d_s]": "World: day %d, %s"
+"[s_of_play]": "%s of play"
+
+# src/client/ui/menu/world_to_file.gd
+"[world_to_a_file]": "World to a file"
+"[for_yourself]": "For yourself"
+"[with_your_character_and_map]": "with your character and map"
+"[for_a_friend]": "For a friend"
+"[without_map_code_passwords]": "without the map, the code and passwords"
+"[own_world_file_in_s]": "The world is saved: %s. Your character is in the file: give it to nobody."
 
 # src/client/ui/character/saved_character.gd
 "[has_lived]": "Lived"
@@ -4377,13 +4470,7 @@
 "[world_n3]": "World"
 "[settings]": "Settings"
 "[start_the_server]": "Start the server"
-"[you_go_on_as_this_one]": "You enter the server as this character, with all their things, skills and land."
-"[two_characters_asked_later]": "You have two characters in this world. The game asks who goes on when the server starts."
 "[back]": "Back"
-"[new_world_dots]": "New world…"
-"[worlds_to_host]": "Worlds"
-"[a_new_world_is_set_up]": "A new world is set up as in single play: the seed, the kind of world, the map and the mods. The server makes it when it starts."
-"[choose_this_world]": "Choose this world"
 "[title]": "Title"
 "[password]": "Password"
 "[no_password]": "no password"
@@ -4467,12 +4554,7 @@
 "[defaults]": "Defaults"
 "[h]": "%d h"
 "[n_days]": "%s d"
-"[test_world_day]": "Test world · day %d"
-"[demo_world_day]": "Demo world · day %d"
-"[seed_kind_new]": "%d · %s · new"
 "[seed_kind_day]": "%d · %s · day %d"
-"[made_anew_when_the_server_starts]": "Made anew when the server starts: the saved world of this seed is deleted"
-"[made_when_the_server_starts]": "Made when the server starts"
 "[saved_played_min]": "Saved %s, played %d min"
 "[mods]": "\nMods: %s"
 "[the_port_is_a_number_n2]": "The port is a number from 1024 to 65535 (“Settings” tab)"
@@ -4885,7 +4967,6 @@
 "[recent]": "Recent"
 "[connect]": "Connect"
 "[remove_the_server_from_the]": "Remove the server from the list (tap twice)"
-"[enter_a_name]": "Enter a name"
 
 # src/client/ui/settings/keys_page.gd
 "[keys_how]": "Tap a key to change it, then press the new one."
@@ -5284,7 +5365,6 @@
 "[quit]": "Quit"
 "[tab]": "tab"
 "[in_a_browser_the_game]": "In a browser the game closes together with its tab"
-"[load_game]": "Load a game"
 "[back_to_the_server]": "Back to the server"
 "[disconnect]": "Disconnect"
 "[leaves_at_once]": "leaves at once"
@@ -6173,8 +6253,6 @@
 
 # src/client/ui/menu/hand_world.gd (and take_world.gd, world_file.gd, world_from_file.gd, world_list.gd, host_screen.gd)
 "[hand_world]": "Give the world away"
-"[hand_world_dots]": "Give away…"
-"[hand_world_tip]": "Save the world picked as a file for another player"
 "[load_dots]": "Load…"
 "[load_tip]": "A file of any kind: all saves, one world from another player or mods"
 "[copies_dots]": "Backups…"
@@ -6211,7 +6289,7 @@
 "[hand_world_stayed]": "Here the world is marked “given away”. Go on in it, and they are two different worlds."
 "[hand_world_next]": "What next"
 "[hand_world_step_send]": "Send the file to your friend."
-"[hand_world_step_take]": "They open “Multiplayer” → “Create a server” → “World” → “From a file…” and start the server."
+"[hand_world_step_take]": "They open “Multiplayer” → “Create a server” → “Load…” and start the server."
 "[hand_world_step_join]": "Everyone joins at the new address, each as their own character."
 
 # src/client/ui/menu/update_world.gd (and world_list.gd)
@@ -6278,7 +6356,6 @@
 "[no_saved_worlds_yet]": "No saved worlds yet"
 "[take_the_star_off]": "Take the star off"
 "[star_the_world]": "Star the world: it goes to the top of the list"
-"[seed_day]": "seed %d\n%s · day %d"
 "[this_world_is_being_played]": "This world is being played"
 "[delete_the_world_tap_twice]": "Delete the world (tap twice)"
 "[reset_the_test_world_tap]": "Reset the test world (tap twice)"
@@ -6287,7 +6364,7 @@
 "[custom_world]": "custom"
 "[play_on_the_server]": "Play on the server"
 
-# src/client/ui/menu/world_setup.gd
+# src/client/ui/menu/new_world.gd
 "[few]": "few"
 "[medium_amount]": "medium"
 "[many]": "many"
@@ -6297,7 +6374,6 @@
 "[mountains]": "Mountains"
 "[plains]": "Plains"
 "[create_a_world]": "Create a world"
-"[new_world]": "New world"
 "[a_world_with_this_seed]": "A world with this seed and these settings is saved. «Create a world» makes it anew with the mods chosen now and deletes the saved one: tap it twice. To go on with the saved one, open it from the list of worlds."
 "[world_type]": "World type"
 "[custom]": "Custom"
@@ -7381,7 +7457,6 @@
 "[core.guide.load]": "Load"
 "[core.guide.stamina.about]": "Stamina is the thin bar under the health, 100 at most. Jumps cost 4, a swing of an axe 5, of a pickaxe or a shovel 3, gathering 1; swimming costs 5 a second, and walking against a blizzard eats it too. A skilled hand spends less per swing.\nAt rest it comes back 12 a second: a little slower just after work, twice as fast asleep, half as fast overloaded. Hungry, thirsty, sleepy or cold, it fills only to 60 and comes back half as fast; hot, only to 75. Below 10 you walk slower.\nIn deep water with no stamina left you drown: get ashore in time. A strengthening tea, or a rested morning after a good night in a bed under a roof, makes work cheaper for a while."
 "[core.guide.stamina]": "Stamina"
-"[seed_day_ago]": "seed %d · %s\n%s · day %d"
 "[ago_now]": "just now"
 "[ago_minutes]": "%d min ago"
 "[ago_hours]": "%d h ago"
@@ -8538,8 +8613,6 @@
 "[asking_the_server]": "Asking the server…"
 "[an_old_server_tells_nothing]": "The server is of an older version: it does not tell its rules before you join"
 "[pick_a_server]": "Type or pick an address: the server will tell the rules it plays by"
-"[no_server_picked]": "No server picked"
-"[pick_it_on_the_tab_server]": "Pick one on the tab «Server»"
 "[you_are_safe_for]": "You are safe for the first %s"
 "[if_you_strike_nobody]": "As long as you strike nobody yourself"
 "[you_may_be_struck_at_once]": "You may be struck at once"

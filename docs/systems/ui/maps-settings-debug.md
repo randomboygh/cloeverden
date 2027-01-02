@@ -336,5 +336,5 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   neither scrolls nor stretches and leaves its wheel to the list around it; the stretch moves the content after
   each sort of the ScrollContainer, its scroll stays within bounds; the engine's own touch drag of the list is
   off; `DragScroll.attach`: every `Kit.scroll` (settings, testing, main menu pages, host and join windows,
-  «Load world», «New world», the gallery), the bag, crafting, «Land», «Team», the server log). The crafting recipe list taller than four rows
+  «World», the gallery), the bag, crafting, «Land», «Team», the server log). The crafting recipe list taller than four rows
   (`CraftPanel.ROWS`) or than the window's room scrolls.

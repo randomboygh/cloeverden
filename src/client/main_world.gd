@@ -488,7 +488,8 @@ func _build_menu() -> void:
 	elif ServerLink.show_host:
 		# The server was made (or not) by the restart: its window.
 		ServerLink.show_host = false
-		menu.open_host()
+		menu.open_host(ServerLink.host_world)
+		ServerLink.host_world = {}
 	elif ServerLink.offered != "":
 		# A link with `?server=`: «Присоединиться» with its address.
 		menu.open_join(ServerLink.offered)
@@ -518,6 +519,7 @@ func _watch_menu() -> void:
 	menu.opened.connect(map_keeper.flush)
 	menu.closed.connect(save.begin)
 	menu.closed.connect(hud.menu_closed)
+	menu.closed.connect(link.know_looks)
 
 
 ## The main menu's own scene `start` (start.gd) gives way to this one, made behind it: its menu goes on here as it stands,

@@ -87,6 +87,13 @@ static func picked(v: Variant) -> Dictionary:
 	return out
 
 
+## When the looks `v` were picked for a character that has lived already («Изменить…» of «Персонаж»; `at`, unix seconds), 0 for
+## those a character begins with: they go nowhere it has others (Character.take_looks).
+static func picked_at(v: Variant) -> int:
+	var at: Variant = v.get("at") if v is Dictionary else null
+	return int(at) if (at is int or at is float) and at > 0 and at < 1e11 else 0
+
+
 ## The look of a character nobody picked one for.
 static func default_look() -> Dictionary:
 	return clean({})
