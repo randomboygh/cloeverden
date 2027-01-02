@@ -6,7 +6,7 @@ This page is the overview; the detail is split by topic into `ui/`. Read the ove
 change reaches (`grep -n '^#' docs/systems/ui/<page>.md` first if it is long).
 
 **Purpose.** A pixel interface after the mock-ups: the main menu over a drawn landscape and the loading screen,
-«New world» and «Load world», the HUD (clock, the slice of levels, the panel, buttons), the bag window with
+the windows «Character» and «World», the HUD (clock, the slice of levels, the panel, buttons), the bag window with
 crafting and chests, maps, the death screen, settings and the «Testing» page, the performance panel and the
 freeze log, the journal's windows. The layout adapts to the screen's proportions and switches between touch and mouse by the last
 input.

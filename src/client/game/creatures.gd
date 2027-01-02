@@ -35,6 +35,7 @@ const Pictures := preload("res://src/shared/content/pictures.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const Flinch := preload("res://src/client/common/flinch.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const PlayerScript := preload("res://src/client/view/figures/player.gd")
 ## How far over or under the player one that hangs under the vault is drawn (world units).
@@ -193,26 +194,14 @@ const BODY_WAIT := 1.0
 ## falls: the reply naming the blow that killed it comes after the beast's going (its
 ## kill is done at once, Wildlife.hurt) and tells when the blade meets it (felled).
 const BLOW_WAIT := 0.15
-## An animal struck flinches (the user's ask, 2026-11-20) as the weapon meets it, frames 3
-## and 4 of the swing: its picture jerks FLINCH_UP pixels up, down again over FLINCH_JERK
-## seconds (seen on one that bolts at once, Wildlife.hurt), and FLINCH_PX pixels along the
-## screen away from the one who struck, then shakes to and fro, FLINCH_HZ times a second,
-## dying away by FLINCH_DAMP, still after FLINCH_TIME seconds. A blow at a point (another
-## player's, struck_at) is taken by the animal drawn within FLINCH_SLACK of where blows
+## An animal struck flinches as the weapon meets it, frames 3 and 4 of the swing (Flinch: its jerk, its shake, its red
+## flash by sprite.gdshader, and the shove of a strong blow, less for one heavier than SHOVED_KG, SHOVED_LEAST at least).
+## A blow at a point (another player's, struck_at) is taken by the animal drawn within FLINCH_SLACK of where blows
 ## land on it (BLOW_HEIGHT over its feet; the copy lags the server a little) whose striker
 ## stood within STRIKE_REACH of its body, with FLINCH_SLACK to spare.
-const FLINCH_PX := 2.0
-const FLINCH_UP := 2.0
-const FLINCH_JERK := 0.1
-const FLINCH_HZ := 7.0
-const FLINCH_DAMP := 7.0
-const FLINCH_TIME := 0.25
 const FLINCH_SLACK := 0.75
-## As it flinches it flashes red (the user's ask, 2026-11-21: drawn by sprite.gdshader,
-## not into its frames): wholly for FLASH_HOLD seconds, then fading by
-## PixelView.FLASH_STEPS steps, gone after FLASH_TIME (no longer than FLINCH_TIME).
-const FLASH_HOLD := 0.08
-const FLASH_TIME := 0.22
+const SHOVED_KG := 90.0
+const SHOVED_LEAST := 0.4
 const BLOW_HEIGHT := 0.3
 ## A bird of the flocks in the air (Wings): how much later in their beat the wings of each next one are (shares of it), how many
 ## beats it makes from a glide to the next, and how far off its way (of an eighth of a turn) it keeps the view it has.
@@ -555,6 +544,8 @@ class Look:
 	## along the screen it jolted first (1 right, -1 left).
 	var flinch := 0.0
 	var flinch_side := 1.0
+	## How strong that blow was past a plain one, 0..1 (Flinch.px).
+	var flinch_power := 0.0
 	## When its hurt frames began (-1: it is not hurt now, see _flinch_step), and its cry (-1: silent, see cry), which
 	## lasts this many seconds.
 	var hurt_at := -1.0
@@ -602,6 +593,8 @@ class Body:
 	## `wait_until`), -INF for one that lay there before it came in view.
 	var dies_at := -INF
 	var wait_until := 0.0
+	## Since when it is white, the blow that killed it landing (finish; INF: not).
+	var white_from := INF
 	## The id of the beast it was, once it took its sprite (-1 before; see felled).
 	var beast := -1
 	## Its frame of death drawn (-1: none yet).
@@ -655,6 +648,8 @@ var _blows := []
 var _flinching: Array[Look] = []
 ## Whether some fish was drawn under a vessel last (_under_hulls).
 var _some_under := false
+## Whether one killed flashes white first (FightFx: not with the effects off).
+var whitens := true
 ## chunk -> {[species, where] -> Body}: the bodies lying in the chunks drawn (show_bodies).
 var _bodies := {}
 ## The bodies dying or waiting for their beasts now (walked every frame while there are
@@ -1335,7 +1330,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.change_at = now
 		var gone := now - look.bite_at
 		if ready:
-			_look_up(a, look, k.views)
+			if a.after_me:
+				_look_up(a, look, k.views)
+			elif look.view == SIDE and not _in_pit(a, look, k.views):
+				# At another (a cat at a mouse): the way it came at it, never at the player who stands by.
+				_turn(look, Vector2(a.facing, 0.0), k.views)
 			if k.warns > 1:
 				# It paws the ground.
 				return frames - tail - attack + int(gone / WARN_FRAME * 2.0) % k.rears
@@ -1843,25 +1842,25 @@ func tail(a) -> Vector3:
 
 ## Animal `a` (of the copy) is struck by one standing at `from` (world units): it flinches
 ## in `delay` seconds, as the blow lands (Controls._did: one's own blow, the server's reply
-## names the animal).
-func flinch(a, delay: float, from: Vector3) -> void:
+## names the animal), a blow of `power` 0..1 past a plain one.
+func flinch(a, delay: float, from: Vector3, power := 0.0) -> void:
 	var look: Look = _looks.get(a)
 	if look == null or _blows.size() >= BLOWS_MOST:
 		return
-	_blows.append([delay, look, from])
+	_blows.append([delay, look, from, power])
 
 
 ## The animal with `id`, gone from the copy before the reply naming one's own blow came
 ## (Controls._did: the blow killed it), is struck in `delay` seconds: its body, still
 ## waiting to fall, falls as the blow lands.
 ## Its tufts come off as the blow lands too (Effects.tufts), struck from `from`.
-func felled(id: int, delay: float, from := Vector3.INF) -> void:
+func felled(id: int, delay: float, from := Vector3.INF, power := 0.0) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	for b in _dying:
 		if b.beast == id and now < b.dies_at and b.dies_at != INF:
 			b.dies_at = now + maxf(delay, 0.0)
 			if from.is_finite():
-				_coat_off(b.kind, b.tint, b.at, from, maxf(delay, 0.0))
+				_coat_off(b.kind, b.tint, b.at, from, maxf(delay, 0.0), power)
 
 
 ## The kind of the beast `id` whose body is about to fall, "" for none (FightFx).
@@ -1870,6 +1869,19 @@ func kind_of_dying(id: int) -> String:
 		if b.beast == id:
 			return b.kind
 	return ""
+
+
+## The beasts whose death the blow landing now brings stand white for `seconds`, then fall (FightFx.freeze). Whether there is one.
+func finish(seconds: float) -> bool:
+	var now := Time.get_ticks_msec() * 0.001
+	var any := false
+	for b in _dying:
+		if b.dies_at != INF and absf(b.dies_at - now) < 0.1:
+			b.white_from = minf(b.white_from, now)
+			b.dies_at = now + seconds
+			_draw_body(b, now)
+			any = true
+	return any
 
 
 ## Animal `a` struck (null: the bodies about to fall) stands still in its flinch for `seconds` (FightFx).
@@ -1894,18 +1906,18 @@ func ran_on_spear(id: int, from: Vector3) -> void:
 
 ## Tufts of fur or feathers come off animal `a` (of the copy) struck from `from`, in
 ## `delay` seconds (Effects.tufts).
-func _tufts(a, from: Vector3, delay: float) -> void:
-	_coat_off(a.kind, a.tint, a.pos + Vector3(0.0, a.lift, 0.0), from, delay)
+func _tufts(a, from: Vector3, delay: float, power := 0.0) -> void:
+	_coat_off(a.kind, a.tint, a.pos + Vector3(0.0, a.lift, 0.0), from, delay, power)
 
 
-func _coat_off(kind, tint: int, feet: Vector3, from: Vector3, delay: float) -> void:
+func _coat_off(kind, tint: int, feet: Vector3, from: Vector3, delay: float, power := 0.0) -> void:
 	if effects == null or not looks.has(kind):
 		return
 	var k: Kind = looks[kind]
 	if k.coat == "none" or k.coat_colors.is_empty():
 		return
 	var up := minf(BLOW_HEIGHT, k.body.y * COAT_MIDDLE)
-	effects.tufts(feet + Vector3(0.0, up, 0.0), k.coat == "feathers", k.coat_colors[k.worn if k.worn >= 0 else posmod(tint, k.coat_colors.size())], from, delay)
+	effects.tufts(feet + Vector3(0.0, up, 0.0), k.coat, k.coat_colors[k.worn if k.worn >= 0 else posmod(tint, k.coat_colors.size())], from, delay, power)
 
 
 ## Animal `a` cries out now for `lasts` seconds (Voices; 0: unheard, CRY_TIME): one with frames of its cry shows them
@@ -1956,7 +1968,7 @@ func struck_at(at: Vector3, delay: float, from: Vector3) -> void:
 		best = look
 		best_d = d
 	if best != null:
-		_blows.append([delay, best, from])
+		_blows.append([delay, best, from, 0.0])
 
 
 ## The blows landing and the animals flinching this frame: a flinching one's picture is
@@ -1969,7 +1981,7 @@ func _flinch_step(delta: float) -> void:
 			continue
 		_blows.remove_at(i)
 		var look: Look = b[1]
-		_tufts(look.animal, b[2], 0.0)
+		_tufts(look.animal, b[2], 0.0, b[3])
 		if not _looks.has(look.animal):
 			# Gone by then (the blow that killed it).
 			continue
@@ -1981,6 +1993,7 @@ func _flinch_step(delta: float) -> void:
 			_flinching.append(look)
 		# The time since it landed, once this frame's is added below.
 		look.flinch = -b[0] - delta
+		look.flinch_power = b[3] * clampf(SHOVED_KG / maxf(1.0, float(AiRules.SPECIES[a.kind].mass)), SHOVED_LEAST, 1.0)
 		if looks[a.kind].hurt > 0:
 			# Its hurt frames from now on (_frame).
 			look.hurt_at = Time.get_ticks_msec() * 0.001
@@ -2001,10 +2014,10 @@ func _flinch_step(delta: float) -> void:
 			look.flinch += delta
 		var px := Vector2.ZERO
 		var red := 0
-		if look.flinch < FLINCH_TIME:
-			px = flinch_px(look.flinch)
+		if look.flinch < Flinch.lasts(look.flinch_power):
+			px = Flinch.px(look.flinch, look.flinch_power)
 			px.x *= look.flinch_side
-			red = flash_step(look.flinch)
+			red = Flinch.red(look.flinch)
 		else:
 			_flinching.remove_at(i)
 		if red != PixelView.sprite_flash(look.sprite):
@@ -2012,22 +2025,6 @@ func _flinch_step(delta: float) -> void:
 		var stands: Vector3 = a.pos if still.is_empty() else still[1]
 		look.sprite.position = PixelView.snap(stands + GroundShift.way(stands) + Vector3(0.0, a.lift, 0.0)) + right * px.x \
 			+ Vector3(0.0, px.y / PixelView.PIXELS_PER_UNIT, 0.0)
-
-
-## How far an animal that flinched `t` seconds ago is moved, in whole pixels: x along the
-## screen away from the blow (less than 0: back toward it), a jolt at once, then a
-## to-and-fro dying away; y up, a jerk at once, down again over FLINCH_JERK.
-static func flinch_px(t: float) -> Vector2:
-	return Vector2(roundf(FLINCH_PX * exp(-t * FLINCH_DAMP) * cos(t * FLINCH_HZ * TAU)),
-		roundf(FLINCH_UP * maxf(0.0, 1.0 - t / FLINCH_JERK)))
-
-
-## How red an animal that flinched `t` seconds ago flashes, in PixelView.FLASH_STEPS-ths.
-static func flash_step(t: float) -> int:
-	if t < 0.0 or t >= FLASH_TIME:
-		return 0
-	var left := clampf((FLASH_TIME - t) / (FLASH_TIME - FLASH_HOLD), 0.0, 1.0)
-	return ceili(PixelView.FLASH_STEPS * left)
 
 
 func _on_born(a) -> void:
@@ -2125,7 +2122,7 @@ func _on_gone(a) -> void:
 	if look.body != null:
 		# It fell, and its body lies there already: it takes the sprite.
 		_adopt(look.body, look, now)
-	elif looks.has(a.kind) and looks[a.kind].death > 0 and a.near:
+	elif looks.has(a.kind) and looks[a.kind].death > 0 and a.near and not a.taken:
 		# It may have fallen: its body comes with the things on the ground (show_bodies),
 		# drawn as it is till then.
 		_fallen.append([look, now + BODY_WAIT])
@@ -2325,15 +2322,19 @@ static func _turn(one, way: Vector2, views: int) -> void:
 
 
 ## Draws body `b`'s frame of death at time `now`, the last once it is over (nothing before
-## it begins), flashed red as the blow that killed it lands, as a flinch is (_flinch_step);
+## it begins), flashed white as the blow that killed it lands, then red as a flinch is (_flinch_step);
 ## whether it is over.
 func _draw_body(b: Body, now: float) -> bool:
-	if b.sprite == null or now < b.dies_at:
+	if b.sprite == null:
+		return false
+	if now < b.dies_at:
+		if now >= b.white_from and PixelView.sprite_flash(b.sprite) != PixelView.FLASH_WHITE:
+			PixelView.flash_sprite(b.sprite, PixelView.FLASH_WHITE)
 		return false
 	var k: Kind = looks[b.kind]
 	var death: int = k.death
 	var f := death - 1 if b.dies_at == -INF else mini(int((now - b.dies_at) / DEATH_FRAME), death - 1)
-	var red := 0 if b.dies_at == -INF else flash_step(now - b.dies_at)
+	var red := 0 if b.dies_at == -INF else PixelView.FLASH_WHITE if whitens and now - b.dies_at < Flinch.WHITE_TIME else Flinch.red(now - b.dies_at)
 	if red != PixelView.sprite_flash(b.sprite):
 		PixelView.flash_sprite(b.sprite, red)
 	if f != b.frame:

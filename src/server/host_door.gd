@@ -6,6 +6,7 @@ extends RefCounted
 
 const Door := preload("res://src/shared/world/door.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Config := preload("res://src/server/config.gd")
 
 var node
 ## What the game alone keeps of the host's own character, as it told last (OwnPlayer; ServerStore.own_parts).
@@ -37,7 +38,7 @@ func answer(asked: Dictionary) -> Dictionary:
 			var keys: Variant = asked.get("keys")
 			if not keys is Array or keys.is_empty() or not keys.all(func(k: Variant) -> bool: return k is String):
 				return {}
-			node.know_owner(keys)
+			node.know_owner(keys, Config.others_in(asked.get("others")))
 			return {"done": true, "own": _own_key()}
 		Door.HOST:
 			if not asked.get("id") is int:

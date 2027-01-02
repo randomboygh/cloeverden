@@ -13,12 +13,18 @@ const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Land := preload("res://src/client/game/land.gd")
 const Teams := preload("res://src/shared/game/people/teams.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
+const ServerMainConfig := preload("res://src/server/config.gd")
 
 const DIR := "user://test_saves/own_player"
 ## Players by their key (Account.key): the one of this device, one key servers gave them before, another's.
 const ME := "h:11111111111111111111111111111111aaaa"
 const OLD := "h:22222222222222222222222222222222bbbb"
 const FRIEND := "h:33333333333333333333333333333333cccc"
+## Another character of this device: its key, the one before its code was changed.
+const SECOND := "h:44444444444444444444444444444444dddd"
+const SECOND_WAS := "h:55555555555555555555555555555555eeee"
 
 
 func run() -> void:
@@ -41,6 +47,11 @@ func run() -> void:
 	_test_made_animals()
 	_test_moving()
 	_test_handed()
+	_test_change_places()
+	_test_change_places_old()
+	_test_learned()
+	_test_host_of_several()
+	_test_maps()
 	WorldStore.erase_dir(DIR)
 
 
@@ -562,3 +573,119 @@ func _test_handed() -> void:
 ## Whose each thing set down of the world `meta` is.
 func _by(meta: Dictionary) -> Array:
 	return meta.placed.map(func(e: Dictionary) -> int: return int(e.by))
+
+
+## Two characters of one device in one world (decision 454): each has a record, a number and a map of its own, and what it set
+## down stays its own whichever plays.
+func _test_change_places() -> void:
+	var by := func(meta: Dictionary) -> Array: return meta.placed.map(func(e: Dictionary) -> int: return int(e.by))
+	var placed := [{"item": "tools:chest", "cell": [1, 2, 3], "by": 1}, {"item": "tools:chest", "cell": [5, 2, 3], "by": 0}]
+	var meta := _world({OwnPlayer.FILE: _record(7, {"id": 1, "key": ME, "saved": "2027-01-01T10:00:00"})}, {"own": 1, "next_player": 3, "placed": placed})
+	var others := [[FRIEND], [ME, OLD, ""]]
+	var found := OwnPlayer.look(DIR, [SECOND, SECOND_WAS], others)
+	_check(found.other == ME and not found.ask and found.server.is_empty(), "the world is another character's of the device: %s" % [found.other])
+	_check(OwnPlayer.look(DIR, [SECOND, SECOND_WAS]).other == "" and OwnPlayer.look(DIR, [OLD, ME], [[SECOND]]).other == "", "nobody else's, and not one's own")
+	var own := OwnPlayer.settle(DIR, [SECOND, SECOND_WAS], meta, others)
+	_check(own.id == 3 and own.key == SECOND and not own.ask and OwnPlayer.is_new(own.record) and own.record == {"id": 3, "key": SECOND},
+		"the one who was never here begins anew under a number of their own: %s" % [own])
+	_check(by.call(meta) == [1, 0] and int(_world_again().own) == 3 and by.call(_world_again()) == [1, 0], "what the other set down stays theirs, nobody's nobody's")
+	var aside := WorldStore.read_json_at(DIR + "/" + _file(ME))
+	_check(_files() == [_file(ME).get_file(), "local.json"] and _branches(aside) == 7 and int(aside.id) == 1 and not aside.has("key"),
+		"the other waits where a server keeps its players: %s" % [_files()])
+	var store := ServerStore.new(WorldStore.new(DIR), null, {}, meta, own)
+	_check(store.is_own(SECOND) and not store.is_own(ME) and _branches(store.read_player(ME)) == 7 and store.next_player() == 4, "and comes in there as one")
+	# The game closed before anything was saved: the next opening finds the same.
+	meta = _world_again()
+	own = OwnPlayer.settle(DIR, [SECOND], meta, others)
+	_check(own.id == 3 and OwnPlayer.is_new(own.record) and by.call(meta) == [1, 0], "opened again before a save it is the same: %s" % [own.id])
+	# The second one played; the first comes back, its code changed meanwhile.
+	WorldStore.write_json_at(DIR + "/" + OwnPlayer.FILE, _record(2, {"id": 3, "key": SECOND_WAS}))
+	meta = _world_again()
+	meta.placed.append({"item": "tools:chest", "cell": [9, 2, 3], "by": 3})
+	own = OwnPlayer.settle(DIR, [FRIEND, ME, OLD], meta, [[SECOND, SECOND_WAS]])
+	_check(own.id == 1 and own.key == FRIEND and _branches(own.record) == 7 and by.call(meta) == [1, 0, 3] and int(meta.own) == 1,
+		"each goes on as they were: %s %s" % [own.id, by.call(meta)])
+	_check(_files() == [_file(SECOND).get_file(), "local.json"] and _branches(WorldStore.read_json_at(DIR + "/" + _file(SECOND))) == 2,
+		"the other one by the key of now: %s" % [_files()])
+	# No key yet, and a folder that came from elsewhere: as before.
+	_check(OwnPlayer.look(DIR, [""], [[FRIEND]]).other == "", "with no key made yet nobody makes room")
+	meta = _world({OwnPlayer.FILE: _record(7, {"id": 3, "key": FRIEND})}, {"own": 3, "next_player": 4})
+	own = OwnPlayer.settle(DIR, [SECOND], meta, [[ME, ""]])
+	_check(own.id == 3 and _branches(own.record) == 7 and own.record.key == SECOND, "one of nobody here is taken over")
+
+
+## What goes along into a new world is known there, and the one who knows it is new there all the same.
+func _test_learned() -> void:
+	var record := _record(7, {"id": 1, "key": ME, "skills": {"wood": [3, 40]}, "album": {"cards": {"a": [1]}}, "knowledge": {"seen": ["resources:branch"],
+		"known": ["tools:axe"], "creatures": {"animals:wolf": ["seen"]}, "places": [["cave", 1, 2]], "lands": [], "events": ["start"]}})
+	var learned := OwnPlayer.learned(record)
+	_check(learned == {"skills": {"wood": [3, 40]}, "knowledge": {"seen": ["resources:branch"], "known": ["tools:axe"]}} and OwnPlayer.is_new(learned)
+		and OwnPlayer.learned({}) == {}, "the skills, the things and the recipes, nothing of the world: %s" % [learned])
+
+
+## A world of before there were keys is of the device's own character; one that a server kept of them too, not asked about yet,
+## is not lost.
+func _test_change_places_old() -> void:
+	var placed := [{"item": "tools:chest", "cell": [1, 2, 3], "by": 0}, {"item": "tools:chest", "cell": [5, 2, 3], "by": 2}]
+	var by := func(meta: Dictionary) -> Array: return meta.placed.map(func(e: Dictionary) -> int: return int(e.by))
+	for asked: bool in [false, true]:
+		var files := {OwnPlayer.FILE: _record(7)}
+		if asked:
+			files[_file(ME)] = _record(5, {"id": 2})
+		var meta := _world(files, {"next_player": 3, "placed": placed})
+		var own := OwnPlayer.settle(DIR, [SECOND], meta, [[ME, ""]])
+		var first := 3
+		_check(own.id == 4 and OwnPlayer.is_new(own.record) and by.call(meta) == [first, 2], "number 0's is theirs who played it: %s %s" % [own.id, by.call(meta)])
+		_check(_files() == ([_file(ME).get_file(), "aside_1.json", "local.json"] if asked else [_file(ME).get_file(), "local.json"])
+			and _branches(WorldStore.read_json_at(DIR + "/" + _file(ME))) == 7, "both of theirs are kept: %s" % [_files()])
+		meta = _world_again()
+		own = OwnPlayer.settle(DIR, [ME], meta, [[SECOND]])
+		_check(own.id == first and not own.ask and _branches(own.record) == 7 and by.call(meta) == ([first, first] if asked else [first, 2]),
+			"back, all is theirs: %s %s" % [own.id, by.call(meta)])
+
+
+## On a running server the world's own character of another one of the host's is not given to the one who plays now.
+func _test_host_of_several() -> void:
+	var meta := _world({OwnPlayer.FILE: _record(7, {"id": 1, "key": ME})}, {"own": 1, "next_player": 2})
+	var store := ServerStore.new(WorldStore.new(DIR), null, {}, meta, OwnPlayer.settle(DIR, [ME], meta))
+	var server := preload("res://src/server/server.gd").new(null, ServerMainConfig.new(), {})
+	server.store = store
+	server.owned_by([SECOND], [ME], [[ME, OLD, ""]])
+	_check(store.is_own(ME) and store.own.keys == [SECOND, ME, OLD], "it stays the first one's, both come in past the lists: %s" % [store.own.keys])
+	server.owned_by([SECOND], [ME])
+	_check(store.is_own(SECOND), "a code changed is the same player's")
+	var config := ServerMainConfig.new()
+	config.file = DIR + "/server.cfg"
+	config.owner.assign([SECOND])
+	config.others = [[ME, OLD, ""], [FRIEND]]
+	var read := ServerMainConfig.new()
+	_check(config.write(config.file), "the settings are written")
+	read.read(config.file)
+	_check(read.others == config.others and ServerMainConfig.others_in([[], [3], "x", [ME]]) == [[ME]] and ServerMainConfig.others_in(7) == [],
+		"a server of its own reads who they are: %s" % [read.others])
+
+
+## The map of a world is each character's own (MapKeeper.take_turn), and a copy of the world has all of them.
+func _test_maps() -> void:
+	_world({}, {"own": 1})
+	var draw := func(who: Variant, spot: int) -> void:
+		DirAccess.make_dir_recursive_absolute(DIR + "/map")
+		WorldStore.write_json_at(DIR + "/" + MapKeeper.MARKS, {"of": who, "spot": spot} if who != null else {"spot": spot})
+	var spot := func() -> int: return int(WorldStore.read_json_at(DIR + "/" + MapKeeper.MARKS).get("spot", 0))
+	draw.call(ME, 1)
+	MapKeeper.take_turn(DIR, [ME], [[SECOND, SECOND_WAS]])
+	_check(spot.call() == 1, "one's own map stays")
+	MapKeeper.take_turn(DIR, [SECOND, SECOND_WAS], [[ME, ""]])
+	_check(spot.call() == 0 and not DirAccess.dir_exists_absolute(DIR + "/map"), "another one of the device's has none here yet")
+	draw.call(SECOND_WAS, 2)
+	MapKeeper.take_turn(DIR, [ME], [[SECOND, SECOND_WAS]])
+	_check(spot.call() == 1, "the first one's comes back")
+	var names := WorldBackups.paths(DIR, true)
+	_check("map/marks.json" in names and "maps/%s/marks.json" % OwnPlayer.name_of(SECOND) in names, "a copy of the world has both: %s" % [names])
+	MapKeeper.take_turn(DIR, [FRIEND, SECOND], [[ME, ""]])
+	_check(spot.call() == 2, "and the other's, by a code changed since too")
+	draw.call(null, 3)
+	MapKeeper.take_turn(DIR, [FRIEND], [[ME, ""]])
+	_check(spot.call() == 3, "a map that does not say whose it is is the player's")
+	MapKeeper.take_turn(DIR, [SECOND], [[FRIEND]], FRIEND)
+	_check(spot.call() == 0, "or theirs who was here till now")

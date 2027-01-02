@@ -189,7 +189,7 @@ func _goes_for_mice(a: Animal, spec: Dictionary) -> bool:
 	a.cause = "mouse"
 	a.think = minf(a.think, WAY_THINK)
 	if best_d < MICE_CATCH:
-		_remove(best)
+		_take(best)
 		a.hunger = 0.0
 		a.state = "wander"
 		a.target = a.pos

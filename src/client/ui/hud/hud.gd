@@ -1125,6 +1125,12 @@ func fade_to(seen: float) -> void:
 	modulate.a = seen
 
 
+## A blow from `from` of `power` 0..1 hurt the body and leaves `mark` on the screen (BodyFeedback.struck).
+func struck(from: Vector3, power: float, mark: String) -> void:
+	if feedback != null:
+		feedback.struck(from, power, mark)
+
+
 ## A blow that pushed the body along `push` hurt it: the screen reddens on the side it came from (BodyFeedback).
 func hurt_from(push: Vector2) -> void:
 	if feedback != null:

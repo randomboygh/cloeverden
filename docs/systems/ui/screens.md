@@ -9,7 +9,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the rest of the game loads behind it ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-menus-own-scene)); the first screen over a landscape in the
   colours of the time of day by the device's clock — a sun by day, a moon and stars by night; the world behind
   the menu is not built: `Main.begin_world` starts loading only when the player has chosen a world —
-  «Play/Continue», a world from «Worlds» or «New world»; another world — a restart of the scene, which at once
+  «Continue» or a world of «World», kept or new; another world — a restart of the scene, which at once
   opens the loading screen. The loading screen in place of the menu: a map around the start with the seed,
   under it a tip (the height by the longest, the text centred; those of the knowledge book, `MenuLoading.tips`, in a
   shuffled order, a new one every 6 s, a long one a little longer), below a bar in two lines — what is being done,
@@ -34,8 +34,13 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   `logo_glow.png`) and the places of its parts (`logo_places.gd`), all written by `tools/art/logo/make_logo.py`; it is
   drawn a UI pixel a pixel, twice as large where there is room (`MenuPages._fit`); the sparrow walks along its board.
   From 15 December to 15 January the far end of the board wears a New Year hat
-  (`assets/ui/santa_hat.png`, drawn by `tools/art/player/santa_hat.py`); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
-  «Load world». An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
+  (`assets/ui/santa_hat.png`, drawn by `tools/art/player/santa_hat.py`). «Continue» on the first page, lit, goes
+  on where the character who plays was last (`MenuPages._add_go_on`, `ServersFile.last`, written by `ServerList.set_last` as
+  one is in a world or on a server): the last world or the last server, which the line under it names with the character, «Mark ·
+  seed 20261018 · day 13» or «Mark · server “Dacha” · 3 of 8». The server is asked as the page shows (`last_server.gd`,
+  `LastServer`, compiled only for a player who was on one last); while it is silent the button goes on in the last world and a note
+  says which server does not answer; with neither a world nor a server there is no such button. A button that changes its place
+  by itself takes no press for `STEADY_MS`. An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
   the «Testing» buttons (a flask icon in the game and a line of the menu's first page, there at once, with or without a world behind it: before one
   what is done to a world, `SettingsMenuBase._may_now`, is faded; `Settings.testing_unlocked`, static: it holds on
   a move to another world, to a server and on creating a server; before that they are not there, and it is not
@@ -46,33 +51,33 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   burst a strong one (by the setting «Vibration»); after 12 s the sparrow flies back. In this developer mode
   the build number is written small under the logo, at the right edge (`MainMenu.version_text`, from
   `build_info.json`; «dev» without it; the shot `ui-main-menu-dev`). The pages in one panel: «Continue» (only
-  over a world — as the pause ([hud.md](hud.md)) or from the death screen: closes the menu, lit first), «Single player»,
-  «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
+  over a world — as the pause ([hud.md](hud.md)) or from the death screen: closes the menu, lit first), «Single player»
+  (the window «World», below), «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out whose changes were not looked at, `_update_dot`, `Updates.unseen`, shot `ui-main-menu-update`; a
   throbber there while one is still asked for, `Updates.busy`, shot `ui-main-menu-asks`),
-  after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game) and «Multiplayer» (Join,
-  Create a server — PC only, on a phone a touch explains, «Character code»; on a server first «Back to the server»,
+  after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Multiplayer» (Join,
+  Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
   «Disconnect»; while the server made in the game runs, «Single player», «Join» and «Disconnect» are closed: other
   bundles would load under the server; one apart from the game closes nothing, is named under «Multiplayer» with its players,
   puts «Join your own server» first there, and «Continue» says «on the server» when the chosen world is on it,
   [../network/apart.md](../network/apart.md)), «Editors» (every editor of the game, below); the buttons that open a page have
   the kit's arrow, `Kit.leads`, and each page has the arrow back in the left corner of its head; the pale word at a button's right end, what it waits for or where it works, goes under the
   name where the two have no room on a line; `main.restart()` reloads the scene; the world of a server one has
-  joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — the row of the server in the address field (a tap
-  goes to it), `character_page.gd`, the name, under it «Character code» («Have a character already? Enter the code» on a device that has none), opened first while no name is kept, Enter in the name goes on to «Server»; «Server» — address, under it what that server tells of itself
+  joined loads at once), `join_screen.gd` («Join», one page): the strip of who goes in, with «Change» (`CharacterRow.strip`, as over
+  «World»; it opens «Character» over the window; a device without a character makes one before this window opens), and under the name what
+  they have on the server of the address, kept from the last time there, «day 12, skills 18», or that they come there for the first time
+  (`ServerList.life`, `new_to`; [../network/client.md](../network/client.md)); the address, under it what that server tells of itself
   (`ServerAbout`), password, the servers of the home network and the recent ones from
   `src/client/net/server_list.gd` with their PvP and a newcomer's protection in each row (`ServerRow`; what is asked and
   when: [server-facts.md](../network/server-facts.md)), each group under a section strip with an icon (`Kit.section`); in
-  two halves side by side where the window is double (`Kit.double_fits`: a phone on its side, a PC); made as «Create a server»: the pages
-  in one scroll inset as the settings' rows (the bar only when they do not fit), the window as tall as its longest tab (`Kit.window_tall`
-  at most), «Connect» flush under the scroll, so a phone on its side keeps it on the screen; with the keyboard up
-  the panel goes to the top; the link `?server=` opens it with the address, a failed login — again with the
-  reason), `host_screen.gd` («Create a server» on PC, four tabs `TabRow.tabs`: «Character» — the host's `character_page.gd`, in a world played before the
-  character the host goes in as («Who goes on?» below); «World» — «New world…» (opens
-  `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in
-  the list and the server makes it with its mods on start, over a save of its seed only after the setup's
-  second tap) and «Load…» (a world another player gave or any other file, `load_file.gd` below) over the saved worlds, a button each
-  (the test world always among them, the demo world only in the developer mode); «Settings» —
+  two halves side by side where the window is double (`Kit.double_fits`: a phone on its side, a PC), the rows
+  in a scroll inset as the settings' (the bar only when they do not fit), «Connect» flush under it, so a phone on its side keeps it on the
+  screen; with the keyboard up the panel goes to the top; the link `?server=` opens it with the address, a failed login — again with the
+  reason); «Create a server» (PC only) goes first through «World» (`MenuPages.open_worlds(…, true)`, `WorldList.for_server`): the same window,
+  its button «Next: the server», with the worlds saved on «Mine» (the test world always among them, the demo world only in the developer
+  mode), «Load…», and a world set up on «New», made with its mods on start, over a save of its seed only after the second tap there
+  (`WorldList.hosted`); then `host_screen.gd` (`HostScreen`): the same strip with the seed of the world and what the one who goes in has there, two
+  tabs, and the cross back to the worlds: «Server», below, and «Settings» —
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», «Death» — what is lost: nothing, the bag or
@@ -82,9 +87,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   more), «Abandoned» (when land without its owners weakens, the step and kind of its decay, how long a home stands, the decay of
   buildings), «Defaults» (two touches); what a setting does is said under its name where the name does not say it
   (`HostScreen.ABOUT`); it begins with the main ones, the rest open under the strip «More settings» (`MainOptions`, `_shows`, [maps-settings-debug.md](maps-settings-debug.md)); the values from `user://server.cfg`
-  (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
+  (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the first tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
-  lets the keys go; while the server runs it stands in «Settings», under the name and the password, which change there too: `_build_called`), «Access from the internet» (С7, the cloudflared tunnel; where the program is not here, `tunnel_ask.gd` asks at the start whether to download it), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →
+  lets the keys go; while the server runs it stands in «Settings», under the name and the password, which change there too: `_build_called`), «Access from the internet» (С7, the cloudflared tunnel; where the program is not here, `tunnel_ask.gd` asks at the start whether to download it), «Apart from the game» (a computer's only) and «Start the server» (on this tab only; where the host has two characters in the world «Who goes on?» below asks first) →
   `ServerLink.host_server`, or `host_apart`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
   «Server», «Settings», «Access» and «Fights»; «Server»: the line «Load 12% · ping up to 187 ms» (`load_row.gd`, `LoadRow`: a square
   green, amber from a load of 60 % or under 25 ticks a second, red from 90 % or under 15), which opens the page «Server load»
@@ -111,24 +116,49 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Play», «Stop the server» (two touches); the same window is the «Server» item of the menu over the stopped game, and that of a server
   apart from the game, whose first line says so and for how long it runs, and whether the world waits; one of another version of the
   game has «Start it again» for «Play»;
-  taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`
-  («New game», two tabs: «Character» — `character_page.gd`, as large as «World», the figure where the map is: the map in the figure's frame
-  (`UiStyle.stage`, as large as `FigureStage`; its pixels 2 screen pixels where the frame is 200 wide, else 1), both tabs as tall as the taller, on a short screen the world's rows
-  and the looks' pictures scrolling in less so the buttons stay on it (the name and the looks' tabs stand still, the figure keeps its size: `CharacterPage.fit_in`);
-  «World» — seed, kind of world, generator settings with a map round the middle of the world (`land_map.gd`, `LandMap`, the same map as on «Load a game»; four arrows at the frame's sides move it 2/3 of its size: the part still in sight is shifted, only the new strip is laid out, a few rows a frame, `LandMap.move`; another seed takes it back to the middle, and once the start is found out of sight the map goes to it), the start a dot on it (clamped to the edge when out of sight) (not always round the start: the start moves with the biomes chosen, the land does not; laid out with the biomes of the bundles chosen there: `Biomes.refresh(only)`, the tables swapped in round each frame's rows by `Biomes.tables`/`use`, so the world behind keeps its own), under the map a line of what lies near the start (`start_line.gd`, `StartLine`: pictures and metres on foot to water, clay, woods and food by `StartLook`, then what makes the biome chosen hard: cold, heat, beasts that hunt people; a held finger or the pointer tells each in words; room for two lines always, so the window does not jump), the row «Start» (the biome to start in, the meadow by default) that opens the page «Start» (`start_page.gd`, `StartPage`: the biomes that have `start` and that the player has been in, `KnownBiomes`, the usual start always, their pictures three across under a strip for each kind of start, a paw where beasts hunt people, under them a note of how many of all are explored, or that the maps of earlier worlds are being looked through, `MapBiomes`; where there is more than one, «Random biome» over them, which passes over biomes without a place for a start in this world; a tap picks one, looks for the start and takes the map to it; a red note under the rows says when the biome has no such place and the game would start on a meadow; the choice is the setting `world_start`, dropped while the biome's mod is off or the player has not been there, `KnownBiomes.start`; [world-generation.md](../world-generation.md) «The start of a world»), the rows inset as the settings' (`UiStyle.inset`), the page «Mods» and a page per mod, its first row the mod as a whole switching all its bundles, `_whole_mod_row` (a switch keeps its place in the list: the page is made anew at the same scroll): under a dropped bundle the
+  taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `death_screen.gd`, and the windows of who plays and where (decision 454):
+- «World» (`world_list.gd`, `WorldList`): what «Single player» opens, once the device has a character. Over the tabs a strip says
+  who plays, with «Change» (`CharacterRow.strip`; it opens «Character» over the window, `_cover`).
+  - «Mine»: the saved worlds, the starred first, then the one saved last first, each in two lines: the seed with when it was saved
+    (`Ago`: «40 min ago», «last week»), and what the character who plays is there, its day and skills, or that it has not been
+    there. A tap picks a world (lit), «Play», Enter or a second tap on it plays it. Over the list (beside it on a wide screen):
+    the figure as it is in that world, a `LandMap` 8 cells a pixel round where it stood, the dot the character (never there:
+    round the world's start), the line of the world with its day and the biome its host chose to start in, else the kind of
+    world (`start_or_kind`), and what the character has there (`world_life.gd`, `WorldLife`; the user's ask of 2027-01-01: one
+    should not enter an old world as another character and think the things lost): days, land, bed, pets, the best skills, the
+    bag a cell a thing. In a world it has not been in, that it begins there from nothing, and a card of each character of the
+    device that lives there, with «Choose»; «Play» then says «Begin here from scratch», and a second tap on the row does not
+    do it. The records are read a world a frame, the whole of the world picked by a worker thread.
+  - A star at a row's start puts the world first (`Settings.favorite_worlds`, folders' names) and greys its trash until taken off;
+    the square trash button: the first touch paints it red, the second deletes; for the test world and the demo world (the first row
+    and the last, `WorldList.test_worlds` and `demo_worlds`, both in the developer mode only, saved or not) it resets. Under the
+    list «To a file…», «Backups (3)…» and «Load…», below; a world given away says so in the place of when it was saved. Recent
+    servers of «Join» have the same star and trash, `ServerList.forget`.
+  - «New» (`new_world.gd`, `NewWorld`; opens first while no world is saved): how the character begins there, «From scratch» or «With
+    skills…» of one of their worlds (`skills_from.gd`, `SkillsFrom`: a card a world, what goes along and what stays;
+    [../network/identity.md](../network/identity.md)); the seed, the kind of world, the generator settings with a map round the middle of the world (`land_map.gd`, `LandMap`, the same map as on «Mine»; four arrows at the frame's sides move it 2/3 of its size: the part still in sight is shifted, only the new strip is laid out, a few rows a frame, `LandMap.move`; another seed takes it back to the middle, and once the start is found out of sight the map goes to it), the start a dot on it (clamped to the edge when out of sight) (not always round the start: the start moves with the biomes chosen, the land does not; laid out with the biomes of the bundles chosen there: `Biomes.refresh(only)`, the tables swapped in round each frame's rows by `Biomes.tables`/`use`, so the world behind keeps its own), under the map a line of what lies near the start (`start_line.gd`, `StartLine`: pictures and metres on foot to water, clay, woods and food by `StartLook`, then what makes the biome chosen hard: cold, heat, beasts that hunt people; a held finger or the pointer tells each in words; room for two lines always, so the window does not jump), the row «Start» (the biome to start in, the meadow by default) that opens the page «Start» (`start_page.gd`, `StartPage`: the biomes that have `start` and that the player has been in, `KnownBiomes`, the usual start always, their pictures three across under a strip for each kind of start, a paw where beasts hunt people, under them a note of how many of all are explored, or that the maps of earlier worlds are being looked through, `MapBiomes`; where there is more than one, «Random biome» over them, which passes over biomes without a place for a start in this world; a tap picks one, looks for the start and takes the map to it; a red note under the rows says when the biome has no such place and the game would start on a meadow; the choice is the setting `world_start`, dropped while the biome's mod is off or the player has not been there, `KnownBiomes.start`; [world-generation.md](../world-generation.md) «The start of a world»), the rows inset as the settings' (`UiStyle.inset`), the page «Mods» and a page per mod, its first row the mod as a whole switching all its bundles, `_whole_mod_row` (a switch keeps its place in the list: the page is made anew at the same scroll): under a dropped bundle the
   whole chain of the reason, `Mods.why`; when a world of the seed and settings is saved, a red note says
   «Create a world» makes it anew with the mods chosen now on a second tap, `_check_saved`,
-  `SaveGame.replace_world` deletes the save), `world_list.gd` («Load a game»; the worlds saved last first, each row saying when in words, `WorldList.ago`: «40 min ago», «last week», and the biome its host chose to start in, else the kind of world, `start_or_kind`; a touch on a row picks the world (lit),
-  beside the list its character in the looks and clothes of its save (`players/local.json`, a `FigureStage` 4 pixels a pixel)
-  and a `LandMap` 8 cells a pixel round where it stood, the dot the character (a world never entered: round its start);
-  «Play», Enter or a second touch on the row picked plays it; upright the figure and map over the list, wide beside it;
-  a star at a row's start puts the world first (`Settings.favorite_worlds`, folders' names) and greys its trash
-  until taken off; a world has a square trash button:
-  the first touch paints it red, the second deletes, for the test world and the demo world (the first row and the last,
-  `WorldList.test_worlds` and `demo_worlds`, both in the developer mode only, saved or not; without it a device with no
-  world saved is told so) — resets; under the list «Give away…», «Backups (3)…» and «Load…», below; a world given away says so
-  in the place of when it was saved; recent servers on the «Join»
-  screen have the same, `ServerList.forget`), `death_screen.gd`. `character_page.gd` («Character», stage 3 of plan/mvp.md: a character belongs
+  `SaveGame.replace_world` deletes the save).
+  - Upright the window may be taller than the common height (`Kit.window_tall`), as the approved picture has it: what the character
+    has in the world would leave the list two rows. «New» stands as tall as «Mine» did.
+- «Character» (`characters_window.gd`, `CharactersWindow`): who plays. By itself it opens before «World» on a device that has no
+  character (`MenuPages._has_character`, `OwnCharacters.any`), then with «New» alone, and goes on to where one was going. «Mine»:
+  the character picked drawn big with what is known of it over all the worlds kept here (`own_characters.gd`, `OwnCharacters`, a
+  world a frame: how many worlds and servers, time in the game, when last, where its skills are best), «Change…»
+  (`edit_character.gd`, `EditCharacter`: a draft of the name and the looks), «Save…», every character of the device in a row
+  with its trash (two taps; the one who plays stays), «Load…» and «Choose». «New»: the name, the looks and «Create».
+  The one picked or made plays from then on, everywhere ([../network/identity.md](../network/identity.md)).
+- «Save the character» (`save_character.gd`, `SaveCharacter`): its code behind dots, hidden again as the game is left for another app, with
+  «Show», «Copy» and «Change the code» (two taps, the one who plays alone); or a file with its name, looks and code
+  (`character_file.gd`, `CharacterFile`). «Load a character» (`load_character.gd`, `LoadCharacter`): by the code, the line over the field
+  telling as it is typed how many symbols are left, that one is wrong, or that the code is of a character of this device or one given
+  up, or by a file of any kind. The one who played here till then stays among the characters. The card that reminds of the code
+  (`CodeReminder`) opens «Save the character» too. Neither window changes a thing while the player is on a server.
+- Shots `ui-main-menu-go-on`, `ui-main-menu-worlds`, `ui-main-menu-worlds-first`, `ui-setup`, `ui-characters`, `ui-character-save`,
+  `ui-character-load`; save_test `_newcomer`, `_characters_swept`, `_character_code`, `own_characters_test.gd`.
+
+`character_page.gd` («Character», stage 3 of plan/mvp.md: a character belongs
   to its world): `figure_stage.gd` (`FigureStage`, the same on the inventory's «Character»: the figure's frame,
   its size, 7 pixels a pixel upright and 5 on a wide screen, `set_wide`, and the arrows that turn it in the
   frame's bottom corners) holding `figure_preview.gd` (the player's sheet, `Figure`, only its standing frames
@@ -158,14 +188,15 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
 - «Update the world» (`update_world.gd`, `UpdateWorld`; [../saving.md](../saving.md) «An old world updated»): the button stands under the list
   only while the world picked is an old one; the window says what becomes new and what stays, with «Keep the old world in the list».
 - «Give the world away» (`hand_world.gd`, `HandWorld`; decision 245, queue 2ю item 6; the file —
-  [../saving.md](../saving.md) «A world given to another player»): the world picked on «Load a game» for another player. Two
+  [../saving.md](../saving.md) «A world given to another player»): the world picked in «World», «To a file…» → «For a friend»
+  (`world_to_file.gd`, `WorldToFile`; «For yourself» there packs it with one's own character and map, [../saving.md](../saving.md)). Two
   halves, side by side where the window is double (`Kit.double_fits`): who plays there, a card each (`world_people.gd`,
   `WorldPeople`), and what goes into the file and what does not, line by line; «Save the file» packs it a few files a frame, the
   button says how far, then the system's save dialog, the browser's download or the phone's Downloads. After it: where the file
   is and what to do next in three steps, on a phone «Send…» with the system's own sharing (`Share.stored`). A world with two
   characters of the player's asks first which one goes along (`ContinueAs`).
-- «World from a file» (`take_world.gd`, `TakeWorld`; opened by `load_file.gd`, `LoadFile`, from «Load a game» and
-  «Create a server» → «World»): the world a file holds before anything is written: its seed, kind and day, who plays there with
+- «World from a file» (`take_world.gd`, `TakeWorld`; opened by `load_file.gd`, `LoadFile`, from «World»):
+  the world a file holds before anything is written: its seed, kind and day, who plays there with
   the player's own character first, the mods that come with it and those it lacks here; «Take the world». Where the same world or
   another of its seed and settings stands here already the two stand beside each other, day, when saved and how many characters,
   and the button takes two taps; the one that gives its place is copied first (`WorldCopies`).
@@ -173,7 +204,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   says it is: one world (the window above), all the saves of a device (`take_saves.gd`, `TakeSaves`, asks first, as the
   settings are replaced too; «Import from a file» of the settings asks by its second tap), or mods. Anything else is said on the
   window that asked, which gives `tell`, `_cover`, `_uncover` and `start_again`.
-- «World backups» (`copies_window.gd`, `CopiesWindow`; decision 454) of the world picked on «Load a game»: the copies kept of it,
+- «World backups» (`copies_window.gd`, `CopiesWindow`; decision 454) of the world picked in «World»: the copies kept of it,
   a row each with its day, how long ago and why it was made, and «Go back», which takes two taps
   ([../saving.md](../saving.md) «Copies of one's own worlds»).
 - «Who goes on?» (`continue_as.gd`, `ContinueAs`; the user's pick 2026-12-22, decision 245): asked once of a world that holds
@@ -186,25 +217,14 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   opens with its record. The cross changes nothing. Upright a card's figure stands over its words, on a wide screen beside them.
   A world asked for in the menu's own scene asks once the rest of the game is loaded. A folder that came from another device
   may hold somebody else's character: the note says so.
-- «Character code» (`code_window.gd`, `CodeWindow`; decision 245, [../network/identity.md](../network/identity.md)): from
-  «Multiplayer», from «Character» of «Join» and from the card that reminds of it. Two halves, one over the other upright, side
-  by side where the window is double. «Your code»: dots until «Show», hidden again each time the window opens and as the
-  game is left for another app; «Copy» without showing it (`Clipboard`: on a phone's browser the next tap copies); «Change
-  the code» in two taps, the first tells what comes of it; the servers that have not met the player by it yet
-  (`PlayerCode.not_met`). «A code of another device»: the line over the field says how many symbols are left, which one is no
-  symbol of a code, that the check is wrong, or that the code is this device's or one given up; «Play this character» goes on
-  as it, and the characters set aside stand below with «Bring back». Neither can be done while the player is on a server.
-  Save_test `_character_code`, shots of it are in the library only: the tools' settings have no code to show.
 - «These worlds are already here» (`file_worlds.gd`, `FileWorlds`): a file of saves has worlds that are on this device too, saved there
   later: each as it is here and in the file, the day and when saved (three at most, then how many more), and «Keep the worlds here» or «Take
   the worlds from the file»; the cross takes nothing ([../saving.md](../saving.md)).
 - «Two characters» (`file_character.gd`, `FileCharacter`): a file of saves brought another character than the one who plays
   here on servers ([../saving.md](../saving.md)): asked before the game starts again, with no way round it.
 - What a window shows of a character without its world is `saved_character.gd` (`SavedCharacter`: the figure dressed by the
-  record, the rows): «Who goes on?», «Load a game» and «Character» of «Create a server», which shows the character the chosen
-  world keeps for the host and what it has in place of the looks (`CharacterPage.show_saved`), or that the game will ask. The
-  name stays a field: it is how the others see the player. Shots `ui-continue-as`, `ui-main-menu-host-own`,
-  `ui-main-menu-host-two`; save_test `_who_goes_on`.
+  record, the rows): «Who goes on?», «World», «Character». Shots `ui-continue-as`, `ui-main-menu-host-worlds`, `ui-main-menu-host`,
+  `ui-main-menu-host-settings`, `ui-main-menu-join`; save_test `_who_goes_on`, `_joining`.
 - «Editors» (`MenuPages.EDITORS`, the user's ask 2026-12-22; before that one button «Editor» here and in the pause menu): a
   button for each editor that needs no world, each a full window over the menu (`src/client/ui/editor/`, compiled when first
   opened, a signal `closed`, `MenuPages.open_editor`), the page back when it closes. The menu opens over a running world

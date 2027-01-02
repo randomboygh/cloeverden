@@ -35,7 +35,7 @@
   biomes: [biomes:deep_cave, biomes:lava_cave, biomes:ruby_cave]
   alarm: centipede
   health: 4
-  coat: none
+  coat: shell
   bite: 5
   windup: 0.6
   rears: 3

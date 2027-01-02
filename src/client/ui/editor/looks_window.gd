@@ -1,5 +1,5 @@
 extends "res://src/client/ui/kit/window.gd"
-## The character's editor on its own (page «Редакторы» of the main menu): the tab «Персонаж» of «Новая игра»
+## The character's editor on its own (page «Редакторы» of the main menu): the name and the looks
 ## (CharacterPage: the figure, the name and the looks, kept on the device at every step), with the cross in the
 ## corner. Characters made after take them; one met again in its world keeps its own.
 

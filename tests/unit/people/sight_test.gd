@@ -26,6 +26,7 @@ func run() -> void:
 	_test_friends()
 	_test_attack()
 	_test_told()
+	_test_hurt_told()
 	_test_known()
 	_test_works()
 	_test_music()
@@ -309,6 +310,33 @@ static func _of(events: Array, kind: String) -> Array:
 static func _put(s: Array, cells: float) -> void:
 	s[2].who.teleport(s[1].who.position + Vector3(cells * CELL, 0.0, 0.0))
 	s[0].sight._looks.clear()
+
+
+## A hurt is told to the one hurt and to those who see them, and a beast to the one it is after.
+func _test_hurt_told() -> void:
+	var s := _two()
+	_put(s, 2.0)
+	_events(s[1])
+	_events(s[2])
+	var from: Vector3 = s[1].who.position
+	s[0].fights.struck.emit(s[2].who, from, 11.5, "tools:iron_sword")
+	var own := _of(_events(s[2]), Protocol.HURT)
+	var seen := _of(_events(s[1]), Protocol.HURT)
+	_check(own == [[0, from, 12, "player:tools:iron_sword", false]], "the one hurt is told of it as their own: %s" % [own])
+	_check(seen.size() == 1 and seen[0][0] > 0 and seen[0][2] == 12, "one who sees them is told whom: %s" % [seen])
+	s[2].who.vitals.health = 0.0
+	s[0].fights.struck.emit(s[2].who, from, 11.5, "tools:iron_sword")
+	_check(_of(_events(s[2]), Protocol.HURT)[0][4] and _of(_events(s[1]), Protocol.HURT)[0][4], "the blow that kills is told as such")
+	s[2].who.vitals.health = 50.0
+	var wolf = s[0].wildlife._add("animals:wolf", s[1].who.position + Vector3(4.0, 0.0, 0.0))
+	wolf.state = "charge"
+	wolf.foe = s[1].who
+	_check(s[0].wildlife.after(wolf, s[1].who) and not s[0].wildlife.after(wolf, s[2].who), "the wolf is after the one, not after the other")
+	_put(s, 40.0)
+	_events(s[1])
+	s[0].wildlife.mauled.emit(wolf, s[2].who, 7.0)
+	_check(_of(_events(s[1]), Protocol.HURT).is_empty() and _of(_events(s[2]), Protocol.HURT).size() == 1, "one hurt far off in the dark is not told of")
+	_close(s)
 
 
 ## What is told of one who comes out of the dark and goes back into it.

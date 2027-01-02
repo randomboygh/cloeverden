@@ -476,6 +476,9 @@ jobs:
           # in logs/ (assets/pc/, backlog 2п item 2).
           cp assets/pc/run-server.bat build/windows/
           install -m 755 assets/pc/run-server.sh build/linux/
+          # A host's settings with what each does, and the server in a container (docs/SERVER.md).
+          cp assets/pc/server.example.cfg build/windows/
+          cp assets/pc/server.example.cfg assets/pc/Dockerfile build/linux/
           ls -la build/windows build/linux
           (cd build/windows && zip -qr "../$file-windows.zip" .)
           tar czf "build/$file-linux.tar.gz" -C build/linux .

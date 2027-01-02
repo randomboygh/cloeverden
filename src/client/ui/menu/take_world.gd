@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## anything of it is written: which one, its characters side by side with the player's own first, if there is one, and, where
 ## that world or another of the same seed stands here already, the two next to each other: the one here gives its place only
 ## on a second tap, a copy of it kept (WorldCopies). «Взять мир» takes it in a few files a frame (the button says how far) and says `taken`; the cross or Escape
-## leaves it, `cancelled`. Opened from «Загрузить игру» (WorldList) and «Создать сервер» → «Мир» (HostScreen) by LoadFile.
+## leaves it, `cancelled`. Opened from «Мир» (WorldList) and «Создать сервер» → «Мир» (HostScreen) by LoadFile.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -12,6 +12,8 @@ const WorldCopies := preload("res://src/client/common/world_copies.gd")
 const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
 const WorldPeople := preload("res://src/client/ui/menu/world_people.gd")
 const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 
 const ROW_H := 36
@@ -33,6 +35,8 @@ var _halves: Array[VBoxContainer] = []
 var _take: Button
 var _error: Label
 var _busy := false
+## Whether the game starts again for the character that came with the file (SaveGame.change_player).
+var again := false
 var _asks := TwoTap.new(4.0)
 
 
@@ -61,6 +65,8 @@ func _ready() -> void:
 		_halves[0].add_child(people)
 	_halves[0].add_child(_note("[your_character_is_there]" if w.people.any(func(p: Dictionary) -> bool: return p.mine)
 		else "[you_are_new_there]"))
+	if not w.who.is_empty():
+		_halves[0].add_child(_note(Lang.line("[its_character_plays_s]", [str(w.who.get("name", ""))]), UiStyle.ACCENT))
 	if not w.brings.is_empty():
 		_halves[0].add_child(_note(Lang.line("[world_brings_mods]", [_names(w.brings)])))
 	if not w.missing.is_empty():
@@ -110,7 +116,7 @@ func _compare(half: VBoxContainer) -> void:
 		column.add_child(UiStyle.label(card[0], UiStyle.ACCENT))
 		var w: Dictionary = card[1]
 		column.add_child(SavedCharacter.rows([["[day_word]", str(int(w.day))],
-			["[was_saved]", WorldList.ago(w.saved, Time.get_datetime_string_from_system())],
+			["[was_saved]", Ago.text(w.saved, Time.get_datetime_string_from_system())],
 			["[characters_n]", str(w.people.size())]], (Kit.ROW - CARDS_GAP) * 0.5 - 2 * UiStyle.WELL_PAD))
 	half.add_child(_note("[another_world_gives_place]" if file.other() else "[this_world_gives_place]"))
 
@@ -124,8 +130,15 @@ func take() -> void:
 	if game.save.taken(file.world.dir):
 		_tell("[world_played_already]")
 		return
+	if not file.world.who.is_empty() and game.link.on_server():
+		_tell("[leave_the_server_first]")
+		return
 	_busy = true
 	_take.disabled = true
+	if not file.world.who.is_empty():
+		# The world is theirs: they are found in it by their key as it lands.
+		again = game.save.change_player(PlayerCode.take_given.bind(file.world.who))
+		file.taken_by(game.link.own_keys())
 	var was: bool = game.save.active
 	game.save.active = false
 	if not file.world.here.is_empty():

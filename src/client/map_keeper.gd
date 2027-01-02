@@ -11,6 +11,8 @@ extends RefCounted
 ## map was added, and at once when the menu opens, the game is hidden or left (flush) and the connection is gone (close). The worlds of servers
 ## take at most LIMIT bytes together (trim). A server made here, in this game or apart from it (ServerLink.mine), plays a
 ## world of this device: its map is the one single player has, in the world's folder.
+## Each character of the device has a map of its own of every world: the one who plays has `map`, the others theirs in
+## WorldStore.MAPS beside it, and they change places as another one comes in (take_turn).
 ## Off for tests, tools and bots (`enabled`). `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -18,6 +20,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 
 ## The markers and the trail (_marks), what teammates were passed (MapShare.to_dict), what was seen of others (Seen.pack),
@@ -53,6 +56,8 @@ var _clock := 0.0
 var _marks_due := false
 ## What PASSED, SEEN, DEPOSITS and NOTICES hold (their hashes, by name; 0 as read): they are written only when it is another.
 var _was := {}
+## Whose the map is (ServerLink.own_keys), "" while the device has no key.
+var _of := ""
 
 
 func _init(g) -> void:
@@ -62,6 +67,7 @@ func _init(g) -> void:
 ## A world of this device was opened, its folder `at`, the player's record there `record`: its map is put back.
 func open(at: WorldStore, record: Dictionary) -> void:
 	store = at
+	take_turn(at.dir, game.link.own_keys(), game.link.other_keys())
 	_read(at, record)
 
 
@@ -93,11 +99,43 @@ func join() -> void:
 			if own != "":
 				from = WorldStore.new(own)
 				record = from.read_player(OwnPlayer.FILE)
+	var others: Array = game.link.other_keys()
+	if from == null:
+		# A map of before they had one each is of who played here then: not of a character made since.
+		var first: Array = others.filter(func(keys: Array) -> bool: return "" in keys)
+		take_turn(store.dir, game.link.own_keys(), others, first[0][0] if PlayerCode.made() and not first.is_empty() else "")
 	_alone = true
 	_read(from if from != null else store, record)
 	if from != null:
 		_take_over()
 	game.seen.watch()
+
+
+## The map in folder `dir` of a world is that of the character who goes by `keys` from now on: when it is of another one of the
+## device (`others`, ServerLink.other_keys), that one's goes into MAPS by its key, and the one that waits there for this one comes
+## back. `left_by` is whose a map is that does not say it (MARKS `of`), "" for this one's.
+static func take_turn(dir: String, keys: Array, others: Array, left_by := "") -> void:
+	if others.is_empty() or keys.is_empty() or keys[0] == "":
+		return
+	var here := dir + "/map"
+	var of := str(WorldStore.read_json_at(dir + "/" + MARKS).get("of", left_by))
+	for theirs: Array in others:
+		if of == "" or not of in theirs or not DirAccess.dir_exists_absolute(here):
+			continue
+		var to := "%s/%s/%s" % [dir, WorldStore.MAPS, OwnPlayer.name_of(theirs[0])]
+		WorldStore.erase_dir(to)
+		DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+		var err := DirAccess.rename_absolute(here, to)
+		if err != OK:
+			Journal.error("save", "the map of another character could not be put aside: %s" % error_string(err))
+			return
+	if DirAccess.dir_exists_absolute(here):
+		return
+	for key: String in keys:
+		var mine := "%s/%s/%s" % [dir, WorldStore.MAPS, OwnPlayer.name_of(key)]
+		if key != "" and DirAccess.dir_exists_absolute(mine):
+			DirAccess.rename_absolute(mine, here)
+			return
 
 
 ## Puts back the map that lies in `at`. The markers and the trail of a world saved before they had their own file are
@@ -211,7 +249,9 @@ func landed(w: SaveWriter) -> void:
 
 ## MARKS as they are now.
 func _marks() -> Dictionary:
-	return {"format": FORMAT, "saved": int(Time.get_unix_time_from_system()), "markers": game.markers.to_dict(),
+	if _of == "":
+		_of = game.link.own_keys()[0]
+	return {"format": FORMAT, "saved": int(Time.get_unix_time_from_system()), "of": _of, "markers": game.markers.to_dict(),
 		"trail": game.trail.to_dict()}
 
 
@@ -235,10 +275,11 @@ func update(delta: float) -> void:
 		_writer.start(true)
 
 
-## Writes the map now, in this frame; false when it is not written here (single player's goes with the world's save).
+## Writes the map now, in this frame, and what the character has on the server; false when it is not written here (single player's goes with the world's save).
 func flush() -> bool:
 	if not _alone:
 		return false
+	game.link.keep_life()
 	if _writer != null:
 		_land()
 	_begin()
@@ -310,11 +351,16 @@ static func trim(limit: int, keep: String) -> void:
 		sum -= f[2]
 
 
-## The files of the map in folder `name` of `root`: [when it was written, its path, its size] each.
+## The files of the map in folder `name` of `root`, those of the device's other characters too: [when it was written, its path, its
+## size] each.
 static func _files(name: String) -> Array:
-	var dir := "%s/%s/map" % [root, name]
 	var out := []
-	for f: String in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
-		var path := dir + "/" + f
-		out.append([FileAccess.get_modified_time(path), path, FileAccess.get_size(path)])
+	var others := "%s/%s/%s" % [root, name, WorldStore.MAPS]
+	var dirs := ["%s/%s/map" % [root, name]]
+	if DirAccess.dir_exists_absolute(others):
+		dirs.append_array(Array(DirAccess.get_directories_at(others)).map(func(n: String) -> String: return others + "/" + n))
+	for dir: String in dirs:
+		for f: String in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
+			var path := dir + "/" + f
+			out.append([FileAccess.get_modified_time(path), path, FileAccess.get_size(path)])
 	return out

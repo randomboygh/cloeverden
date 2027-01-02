@@ -1,7 +1,7 @@
 extends RefCounted
 ## A character as its world's folder keeps it (players/local.json or a server's record of a player, one shape),
-## for the windows that show one without entering the world: «Загрузить игру» (WorldList), «Кем продолжать?»
-## (ContinueAs) and «Персонаж» of «Создать сервер» (CharacterPage.show_saved). All static.
+## for the windows that show one without entering the world: «Мир» (WorldList), «Персонаж» (CharactersWindow) and «Кем продолжать?»
+## (ContinueAs). All static.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")

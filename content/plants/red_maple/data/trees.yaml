@@ -1,4 +1,4 @@
-# Red maple: the same maple, but its crown is crimson and russet all year round — it makes
+# Red maple: the same maple, but its crown is burgundy all year round — it makes
 # a maple wood visible from afar.
 - id: red_maple
   title: "[plants.trees.red_maple]"
@@ -12,7 +12,7 @@
   roots: [1, 2]
   bark_marks: [0.6, 0.5, 0, 0.1]
   crown: [2.2, 1.6, 1.9]
-  tints: ["#b8432a", "#cf6a2c", "#a83a26"]
+  tints: ["#ad343c", "#c7564c", "#9e2d35"]
   picture: tree/look.yaml
   book: tree/book.png
   bare: 1.0

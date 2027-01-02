@@ -91,6 +91,7 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
   UI, which is under Sounds, is lifted by as much, so the interface's own sounds stay as loud. A death's
   sounds (`death`, `death_<look>`, bundle `sounds/player`) are the interface's. So is a tool breaking in the hand (`tool_break`, the server's
   «[broke]» line, `Character.say`), heard with the buzz.
+- `Volumes.daze(power)` dulls Nature and Music after a heavy blow taken, up to `DAZE_DB`, back by itself (`HurtFx` steps it).
 
 **Rules**
 - Nothing sounds before the first tap or key (`Sound.unlocked`, the browser's autoplay rule); the files load

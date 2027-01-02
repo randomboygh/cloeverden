@@ -289,7 +289,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
 - `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the message of the day, the rules; at once and into `server.cfg`.
 - What the server tells of itself (`Server.facts`: in the home network, and to one who asks before the hello, `_tell_about`) and its message of the day (`Config.motd`, the command `motd`) — [server-facts.md](server-facts.md).
 - `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, motd (`--motd <text>`), port 7777,
-  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
+  players 8, password, bind (`--bind <address>`, `*` all of this computer's), autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
   number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
   the arguments (`--autosave <seconds>`, `--backup-every`, `--backup-keep`, `--restore` — «the copies of the world» below —, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
@@ -303,7 +303,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
   cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
   ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
-  changed into the file read, without this run's arguments, `keep_all(keys)` those the server's window changed; `death_loss` — `--death nothing|bag|all`: what a death takes
+  changed into the file read, without this run's arguments, `keep_all(keys)` those the server's window changed (both change
+  only those lines: the host's comments stay, `_with`; `write`, the window's «Create a server», lays the whole file out anew); `death_loss` — `--death nothing|bag|all`: what a death takes
   (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `wait_empty` — `--no-wait-empty`, `--wait-empty`: the session stands still while nobody is in the world, by default
@@ -322,6 +323,12 @@ Part of [Protocol and server](../network.md). The character on the server, the l
 - `src/server/host_door.gd` — what a server of its own answers the game of this computer at the door of its world: how it
   stands, for the menu and the window, a command, other settings, who the host is, the hands and bars of the host's own
   character ([apart.md](apart.md)).
+- `assets/pc/server.example.cfg` — every setting with what it does and its default, in both PC builds; a new setting goes
+  there too (`server_config_test` compares). Its `[world]` is what «New world» gives (`Settings.DEFAULTS` `world_*`): a server
+  takes the same for what its file leaves out (`Config.NEW_SETTINGS`), and `Config.world_of` finds the world made
+  before, when the settings left out meant the land of the first versions or were not there yet. `assets/pc/Dockerfile`, in the
+  Linux build — the server in a container: commands through the pipe `/tmp/commands`, a signal (`docker stop`) becomes
+  `stop`. The host's guide: [SERVER.md](../../SERVER.md).
 - The release's start scripts `assets/pc/run-server.sh` (Linux) and `run-server.bat` (Windows), put beside the
   game by the `pc` job: they run `--headless --log-file logs/server.log -- --server <options>`, keep the
   `KEEP_LOGS` 5 runs before as `logs/server.N.log`, note each start and crash in `logs/restarts.log` and start

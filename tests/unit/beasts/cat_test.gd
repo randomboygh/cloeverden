@@ -257,7 +257,7 @@ func _test_catches() -> void:
 	var m := _wild(life, MOUSE, who.position + Vector3(9.0, 0.0, 2.0))
 	var states := {}
 	_live(made, 12.0, func() -> void: states[a.state] = true)
-	_check(m.gone and states.has("windup") and states.has("bite"), "it creeps up, crouches and springs: %s" % [states.keys()])
+	_check(m.gone and m.taken and states.has("windup") and states.has("bite"), "it creeps up, crouches and springs: %s" % [states.keys()])
 	_check(a.carries == "" and who.heard.any(func(line: String) -> bool: return "cat_brings_a_mouse" in line), "and brings the mouse: %s" % [who.heard])
 	var lies := false
 	for key: Vector2i in life.world.drops:

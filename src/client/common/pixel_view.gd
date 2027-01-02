@@ -141,6 +141,8 @@ static var _shears_of: Array = []
 ## grows with it and an animal's (Creatures._fit, even about z) holds the picture;
 ## one squeezed to a hundredth along z, or stretched off its foot, hid the animal.
 const FLASH_STEPS := 4
+## The step after them: the whole silhouette white (the blow that kills).
+const FLASH_WHITE := FLASH_STEPS + 1
 ## Steps a world unit of incline_sprite, and the most of them it tells.
 const INCLINE_STEPS := 16.0
 const INCLINE_MOST := 63
@@ -170,12 +172,12 @@ static func shade_sprite(sprite: Node3D, shade: float) -> void:
 	sprite.basis.z.z = 1.0 + 2.0 * sprite_flash(sprite) + (1.0 - clampf(shade, 0.01, 1.0))
 
 
-## Flashes `sprite` red `step` FLASH_STEPS-ths (0: not at all), its shade kept.
+## Flashes `sprite` red `step` FLASH_STEPS-ths (0: not at all; FLASH_WHITE: white), its shade kept.
 static func flash_sprite(sprite: Node3D, step: int) -> void:
-	sprite.basis.z.z = 2.0 - sprite_shade(sprite) + 2.0 * clampi(step, 0, FLASH_STEPS)
+	sprite.basis.z.z = 2.0 - sprite_shade(sprite) + 2.0 * clampi(step, 0, FLASH_WHITE)
 
 
-## How many FLASH_STEPS-ths `sprite` is flashed red (see flash_sprite).
+## How many FLASH_STEPS-ths `sprite` is flashed red, FLASH_WHITE for white (see flash_sprite).
 static func sprite_flash(sprite: Node3D) -> int:
 	return maxi(0, floori((sprite.basis.z.z - 1.0) * 0.5 + 0.001))
 

@@ -1,5 +1,5 @@
 extends HFlowContainer
-## What lies near the start of the world being set up, a line under its map on «New world» (WorldSetup): how far on
+## What lies near the start of the world being set up, a line under its map on «New world» (NewWorld): how far on
 ## foot fresh water, clay, woods and food are (StartLook), each as its picture and the metres, then what makes the
 ## start of a chosen biome hard (StartPage.hardships) as pictures alone; each tells itself in words when held or
 ## hovered. While the start is looked for the line says so.

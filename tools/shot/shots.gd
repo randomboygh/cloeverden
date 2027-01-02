@@ -3441,7 +3441,7 @@ const SHOTS := {
 		"frames_every": 210, "frames_ms": 0},
 	"duel-film-lost": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_film", "duel_film": 20,
 		"duel_end": "lost", "frames_every": 210, "frames_ms": 0},
-	"duel-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2, "host_scroll": 300},
+	"duel-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1, "host_scroll": 300},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
 	# Teammates on the map: Боря near, Гена far to the north-east beyond the minimap's edge.
@@ -3487,8 +3487,8 @@ const SHOTS := {
 	"ui-main-open": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "interface",
 		"main_options": true, "open_part": true},
 	"ui-main-test": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player", "main_options": true},
-	"ui-main-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "main_options": true},
-	"ui-main-host-open": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "main_options": true,
+	"ui-main-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 1, "main_options": true},
+	"ui-main-host-open": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 1, "main_options": true,
 		"open_part": true},
 	# The novelty marks (NewsMarks): the pause's way dots, the interface tab's marked rows, «Что нового».
 	"ui-news-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "news_all": true},
@@ -3505,7 +3505,7 @@ const SHOTS := {
 			"settings/other/language": ["changed", "2026-12-20"]}},
 	"ui-news-changes": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "changes_tab": "all",
 		"news_all": true},
-	"ui-news-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "news_all": true},
+	"ui-news-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 1, "news_all": true},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
 	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
@@ -3873,7 +3873,7 @@ const SHOTS := {
 	"ui-main-menu-dawn": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 6.3},
 	"ui-main-menu-sunset": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 19.6},
 	"ui-main-menu-night": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 23.5},
-	"ui-main-menu-single-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single", "painted": true,
+	"ui-main-menu-go-on-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "go_on", "painted": true,
 		"menu_hour": 15.0},
 	# The easter egg: ten taps on the sparrow of the name burst it into feathers, caught
 	# as they fly apart and later as they drift down.
@@ -3921,11 +3921,16 @@ const SHOTS := {
 	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},
 	# No world saved yet.
 	"ui-main-menu-worlds-none": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "no_worlds": true},
-	# The pages «Одиночная игра» and «Мультиплеер» («Создать сервер» tapped on a phone),
+	# A world where the character who plays has not been and another one lives (_fake_lives), and «Персонаж».
+	"ui-main-menu-worlds-first": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 3},
+	"ui-characters": {"time": 0.42, "season": 1, "touch": true, "main_menu": "characters"},
+	"ui-character-save": {"time": 0.42, "season": 1, "touch": true, "main_menu": "characters", "save": true},
+	"ui-character-load": {"time": 0.42, "season": 1, "touch": true, "main_menu": "characters", "load": true},
+	# «Продолжить» on the first page, and the page «Мультиплеер» («Создать сервер» tapped on a phone),
 	# and «Присоединиться» over a few servers made up for it, then saying why joining failed.
 	# Opened from the pause over a running world: «Продолжить» first.
 	"ui-main-menu-resume": {"time": 0.42, "season": 1, "touch": true, "main_menu": "resume"},
-	"ui-main-menu-single": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single"},
+	"ui-main-menu-go-on": {"time": 0.42, "season": 1, "touch": true, "main_menu": "go_on"},
 	"ui-main-menu-multi": {"time": 0.42, "season": 1, "touch": true, "main_menu": "multi", "press_host": true},
 	"ui-main-menu-join": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join"},
 	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_silent": [1], "join_lan": [
@@ -3935,10 +3940,6 @@ const SHOTS := {
 			"pvp": "all", "newcomer": 60},
 		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false,
 			"pvp": "", "newcomer": 0}]},
-	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
-	# «Код персонажа» as it opens, and with the code shown, that of another device typed in and one played here before.
-	"ui-main-menu-code": {"time": 0.42, "season": 1, "touch": true, "main_menu": "code"},
-	"ui-main-menu-code-shown": {"time": 0.42, "season": 1, "touch": true, "main_menu": "code", "code_shown": true},
 	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
 	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land", "newcomer": 120,
 		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},
@@ -3953,29 +3954,24 @@ const SHOTS := {
 		[4, "tools:wooden_bench", false, 8, "Тимур"], [5, "tools:wooden_bench", false, 9, "Оля"], [6, "tools:wooden_bench", false, 10, "Боря"],
 		[7, "tools:wooden_bench", false, 11, "Петя"], [8, "tools:wooden_bench", false, 5, "Маша"]]},
 	# «Создать сервер» on a computer, before and while it runs.
+	"ui-main-menu-host-worlds": {"time": 0.42, "season": 1, "main_menu": "host", "host_worlds": true},
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
-	# The chosen world has a character of the host's, or two of them; «Кем продолжать?» about the two.
-	"ui-main-menu-host-own": {"time": 0.42, "season": 1, "main_menu": "host", "own": "one"},
-	"ui-main-menu-host-two": {"time": 0.42, "season": 1, "main_menu": "host", "own": "two"},
+	# «Кем продолжать?» about a world with two characters of the host's.
 	"ui-continue-as": {"time": 0.42, "season": 1, "touch": true, "main_menu": "continue"},
-	"ui-main-menu-host-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},
-	"ui-main-menu-host-server": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 3},
-	"ui-main-menu-host-new-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_new_world": true},
-	"ui-main-menu-host-world-setup": {"time": 0.42, "season": 1, "main_menu": "host", "host_open_new": true},
-	"decay-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2, "host_end": true},
+	"decay-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1, "host_end": true},
 	"decay-test-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
 		"menu_end": true},
-	"ui-main-menu-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
+	"ui-main-menu-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},
 	"ui-main-menu-host-running": {"time": 0.42, "season": 1, "main_menu": "host-running"},
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
 	"host-backups-row": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host-running", "host_players": ["Вова", "Гена"], "host_backups": [[2.6, "asked", 41, 6500000], [9.2, "planned", 40, 6300000], [33.5, "planned", 33, 5900000], [58.0, "before", 27, 5100000], [82.0, "planned", 25, 4800000], [106.0, "planned", 19, 3900000], [130.0, "planned", 12, 1700000]]},
 	"host-backups": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host-running", "host_players": ["Вова", "Гена"], "host_backups": [[2.6, "asked", 41, 6500000], [9.2, "planned", 40, 6300000], [33.5, "planned", 33, 5900000], [58.0, "before", 27, 5100000], [82.0, "planned", 25, 4800000], [106.0, "planned", 19, 3900000], [130.0, "planned", 12, 1700000]], "host_page": true, "host_asks": true},
-	"host-backups-settings": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2, "main_options": true, "open_part": true, "host_scroll": 330},
+	"host-backups-settings": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1, "main_options": true, "open_part": true, "host_scroll": 330},
 	"host-fights": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 3, "host_players": ["Вова", "Гена"], "host_fights": true},
 	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
-	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
+	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},
 	"host-cheats-chosen": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1,
 		"host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"], "host_commands": ["cheats listed", "cheats add Лиса"]},
 	# The largest interface on a landscape screen: the first page and «Создать сервер»

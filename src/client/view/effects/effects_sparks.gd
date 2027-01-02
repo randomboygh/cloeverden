@@ -21,6 +21,13 @@ var _splats: Array[CPUParticles3D] = []
 const TUFTS := 3
 const FUR_BITS := 5
 const FEATHER_BITS := 4
+## Of a shell or of scales chips fly off, harder and soon down; a blow at its strongest (`power` 1) knocks off
+## TUFTS_MORE times as many of anything (the user's pick 2027-01-02).
+const SHELL_BITS := 5
+const SHELL_TIME := 0.9
+const SHELL_FALL := 6.0
+const SHELL_PUSH := Vector2(1.6, 2.8)
+const TUFTS_MORE := 2.4
 const FUR_TIME := 1.8
 const FEATHER_TIME := 3.0
 const FUR_FALL := 2.2
@@ -30,7 +37,7 @@ const FEATHER_PUSH := Vector2(0.8, 1.6)
 const TUFT_CURVE := 0.9
 ## A tuft is drawn TUFT_PX pixels across in the beast's own colours (Creatures.coat_colors,
 ## a colour each), turning as it flies: a frame of TUFT_SHAPES each (row 0 fur, row 1 a
-## feather; `#` its body, `v` its shaded side, `o` its light edge or a feather's quill),
+## feather, row 2 a chip of a shell or a scale; `#` its body, `v` its shaded side, `o` its light edge or a feather's quill),
 ## TUFT_FLIPS frames over its flight.
 const TUFT_PX := 5
 const TUFT_FLIPS := Vector2(4.0, 8.0)
@@ -46,6 +53,12 @@ const TUFT_SHAPES := [
 		[".....", ".....", "#ooo.", ".vvvo", "....."],
 		["...o.", "..o#.", ".o#v.", ".ov..", "....."],
 		["....o", "..#o.", ".#o..", "o#v..", "....."],
+	],
+	[
+		[".....", ".oo..", ".##v.", "..v..", "....."],
+		[".....", "..o..", ".o#v.", "..v..", "....."],
+		[".....", ".....", ".o#..", ".#v..", "....."],
+		[".....", "..oo.", "..#v.", ".....", "....."],
 	],
 ]
 const TUFT_TONES := {"#": 0.85, "v": 0.62, "o": 1.0}
@@ -144,17 +157,17 @@ func splat(at: Vector3, m: int) -> void:
 		e.restart()
 
 
-## Tufts of fur (or, `feathers`, feathers) coming off a beast's body at world point `at`
+## Tufts of its `coat` (fur, feathers, chips of a shell or scales), more by the `power` of the blow, coming off a beast's body at world point `at`
 ## in `delay` seconds, as the blow meets it, struck by one standing at `from`: they fly off
 ## away from the blow and drift down, each one of `colors` (its own picture's, see
 ## Creatures.coat_colors). No blood: a meditative game (the user's pick, 2026-12-05).
-func tufts(at: Vector3, feathers: bool, colors: PackedColorArray, from: Vector3, delay := 0.0) -> void:
+func tufts(at: Vector3, coat: String, colors: PackedColorArray, from: Vector3, delay := 0.0, power := 0.0) -> void:
 	if not enabled or colors.is_empty():
 		return
 	if delay <= 0.0:
-		_tufts_now(at, feathers, colors, from)
+		_tufts_now(at, coat, colors, from, power)
 	else:
-		_tuft_wait.append([delay, at, feathers, colors, from])
+		_tuft_wait.append([delay, at, coat, colors, from, power])
 
 
 ## The tufts waiting for their blow, `delta` seconds on (Effects.update).
@@ -164,10 +177,12 @@ func _tufts_step(delta: float) -> void:
 		t[0] -= delta
 		if t[0] <= 0.0:
 			_tuft_wait.remove_at(i)
-			_tufts_now(t[1], t[2], t[3], t[4])
+			_tufts_now(t[1], t[2], t[3], t[4], t[5])
 
 
-func _tufts_now(at: Vector3, feathers: bool, colors: PackedColorArray, from: Vector3) -> void:
+func _tufts_now(at: Vector3, coat: String, colors: PackedColorArray, from: Vector3, power: float) -> void:
+	var feathers := coat == "feathers"
+	var shell := coat in ["shell", "scales"]
 	if _tufts.size() < TUFTS:
 		var e := _emitter(maxi(FUR_BITS, FEATHER_BITS), FEATHER_TIME, Vector2(TUFT_PX * PX, TUFT_PX * PX), 1.0)
 		e.one_shot = true
@@ -194,12 +209,12 @@ func _tufts_now(at: Vector3, feathers: bool, colors: PackedColorArray, from: Vec
 		_tufts.append(e)
 	var p := _tufts[_tuft_next]
 	_tuft_next = (_tuft_next + 1) % TUFTS
-	p.amount = FEATHER_BITS if feathers else FUR_BITS
-	p.lifetime = FEATHER_TIME if feathers else FUR_TIME
-	p.gravity = Vector3(0.0, -(FEATHER_FALL if feathers else FUR_FALL), 0.0)
+	p.amount = roundi((FEATHER_BITS if feathers else SHELL_BITS if shell else FUR_BITS) * lerpf(1.0, TUFTS_MORE, clampf(power, 0.0, 1.0)))
+	p.lifetime = FEATHER_TIME if feathers else SHELL_TIME if shell else FUR_TIME
+	p.gravity = Vector3(0.0, -(FEATHER_FALL if feathers else SHELL_FALL if shell else FUR_FALL), 0.0)
 	p.damping_min = 1.2 if feathers else 0.4
 	p.damping_max = 2.0 if feathers else 0.9
-	var push := FEATHER_PUSH if feathers else FUR_PUSH
+	var push := (FEATHER_PUSH if feathers else SHELL_PUSH if shell else FUR_PUSH) * lerpf(1.0, 1.35, power)
 	p.initial_velocity_min = push.x
 	p.initial_velocity_max = push.y
 	# Off the far side of the body from the blow, and up.
@@ -212,7 +227,7 @@ func _tufts_now(at: Vector3, feathers: bool, colors: PackedColorArray, from: Vec
 	g.offsets = offsets
 	g.colors = colors
 	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("row", 1 if feathers else 0)
+	mat.set_shader_parameter("row", 1 if feathers else 2 if shell else 0)
 	mat.set_shader_parameter("flips", TUFT_FLIPS.y if feathers else TUFT_FLIPS.x)
 	mat.set_shader_parameter("light", clampf(_light_given, TUFT_DARK, 1.0) if _light_given >= 0.0 else 1.0)
 	p.position = at

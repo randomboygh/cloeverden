@@ -1,25 +1,20 @@
-extends "res://src/client/ui/kit/window.gd"
-## «Новая игра»: two tabs joined as one (TabRow.tabs), «Персонаж» (CharacterPage: the
-## character drawn big, turned by a drag, and its name; a character belongs to the world
-## it is made in, plan/mvp.md stage 3) and «Мир», the world to make. The seed (typed in or rolled with the dice),
-## a kind of world that sets the rest at once, and the settings of WorldGen one by one
+extends VBoxContainer
+## The world to make: the tab «Новый» of «Мир» (WorldList). How the character
+## who plays begins there («С нуля», or «С навыками…» of one of their worlds: SkillsFrom), the seed (typed in
+## or rolled with the dice), a kind of world that sets the rest at once, and the settings of WorldGen one by one
 ## as rows "name ‹ value ›" like the settings window, with a map of the land round the
 ## start (the middle of the world till it is found) drawn a few rows a frame as the choice
 ## changes, the start a dot on it, and under it what lies near the start (StartLine).
-## The map is in a frame as large as the character's on «Персонаж»
-## (FigureStage), with four arrows at its sides that move it 2/3 of its size that way:
-## the part still in sight is moved, only the new strip is drawn. The row «Старт» opens a page of
+## The map is in a frame as large as the character's of «Персонаж» (FigureStage), with four arrows at its sides that move it
+## 2/3 of its size that way: the part still in sight is moved, only the new strip is drawn. The row «Старт» opens a page of
 ## the biomes a world may start in that the player has been in, with their pictures (StartPage): the one picked is
 ## shown by the map and the line at once, a note says when it has no place fit for a start (the world
 ## starts on a meadow then). The first time, the maps of the worlds played before the game kept the biomes are
-## looked through for them while the screen is open (MapBiomes). The mods of the new world
+## looked through for them while the page is open (MapBiomes). The mods of the new world
 ## are a page of their own, opened from the row «Моды», with a page per mod of several
-## bundles, each left with "Назад" (or Escape). "Создать мир" (or Enter) keeps the choice in Settings and starts the world,
-## "Назад" (or Escape) leaves it.
-## It covers the whole screen over a shade of the world behind, the panel in the
-## middle. Opened by «Создать сервер» for its «Новый мир…» (`with_character` false) it
-## is «Новый мир», the world's rows only: the host's character is on that window's own
-## tab. `game` is the Main node.
+## bundles, each left with "Назад" (or Escape). "Создать мир" (or Enter) keeps the choice in Settings and says `done`.
+## The window it stands in lays it out (`lay`), shows the arrow back of its pages (`paged`) and gives it the keys (`key`).
+## `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
@@ -29,9 +24,10 @@ const WorldKinds := preload("res://src/client/ui/menu/world_kinds.gd")
 ## By path: only the mods page needs it (ui_test START_LINES).
 const MOD_GOES := "res://src/client/ui/menu/mod_goes.gd"
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
-const CharacterPage := preload("res://src/client/ui/character/character_page.gd")
+const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/map/land_map.gd")
@@ -51,8 +47,10 @@ const ARROW := 32
 const NAME_WIDTH := Kit.ROW - VALUE_WIDTH - 2 * ARROW - 3 * 2
 ## The map: cells per pixel of it (LandMap).
 const MAP_STEP := 32
+## Screen pixels a pixel of the figure the map's frame would hold, in «Мир», where the strip of the character takes its room.
+const MAP_PIXELS := 5
 const LEVELS := ["[few]", "[medium_amount]", "[many]"]
-## The rows as novelty marks (NewsMarks), the way to them the main menu's «Новая игра» and the tab «Мир»; the row «Старт».
+## The rows as novelty marks (NewsMarks), the way to them «Одиночная игра» of the main menu and the tab «Новый»; the row «Старт».
 const NEWS := "new"
 const NEWS_START := NEWS + "/start"
 ## The land's amounts are scales: they stop at their ends, the arrow there off.
@@ -63,7 +61,12 @@ const OPTIONS := WorldKinds.OPTIONS
 ## `fresh`: a world of this seed and these settings was saved, and the player chose to
 ## make it anew (with the mods chosen now) in its place.
 signal done(fresh: bool)
-signal cancelled
+## «С навыками…» was pressed: of which world, the window asks (begin_with).
+signal skills_asked
+## The page asks for other room: its window is to be fitted again.
+signal refit
+## A page of its own is open over the world's rows (`on`): «Назад» leads back to them.
+signal paged(on: bool)
 
 var game
 ## The rows of the page shown (ChoiceRows of the kit).
@@ -72,6 +75,10 @@ var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
 ## "mods" or "mod:<id>" (its bundles).
 var _page := "world"
 var _box: BoxContainer
+## What stands over the rows, beside them on a wide screen: how the character begins and the map; and the rows with what is
+## under them.
+var _over: VBoxContainer
+var _under: VBoxContainer
 var _list: VBoxContainer
 ## The rows scroll when the panel is taller than the screen (a phone in landscape).
 var _scroll: ScrollContainer
@@ -98,22 +105,20 @@ var _start_button: Button
 var _replace := TwoTap.new()
 ## Says that a world of this seed and these settings is saved, and what «Создать мир» does to it.
 var _saved_note: Label
-## Whether that world is saved (the note shows it on «Мир»).
+## Whether that world is saved.
 var _saved := false
 var _shown := false
 ## The height of the world's rows, the first page's: every page is given it (the
 ## longer ones scroll), so the panel does not change size from page to page.
 var _rows_height := 0.0
-## The words of the button that makes the world: «Создать мир», or what the screen that
-## opened this one does with it («Выбрать этот мир» for a server, HostScreen).
+## The words of the button that makes the world: «Создать мир», or what the window does with it («Дальше: сервер»). Set before it is shown.
 var finish := "[create_a_world]"
-## Whether the screen has the tab «Персонаж» (see the top); set before it is shown.
-var with_character := true
-## The tabs (null without the character), the character's page, the tab shown (0
-## «Персонаж», 1 «Мир»).
-var _tabs: HBoxContainer = null
-var _character: CharacterPage = null
-var tab := 1
+## What the character who plays takes along (OwnPlayer.learned), {} for nothing, and the row that says so.
+var learned := {}
+var _begins: HBoxContainer = null
+var _how: Label
+## Who the character is called (OwnCharacters.name_of), set before it is shown.
+var who := ""
 
 
 func _init(g) -> void:
@@ -121,19 +126,13 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	var outer := build("[new_game]" if with_character else "[new_world]", 8)
-	if with_character:
-		_tabs = TabRow.tabs([["[character]", "", show_tab.bind(0)], ["[world_n3]", "", show_tab.bind(1)]], Kit.BUTTON_H)
-		for b: Button in _tabs.get_children():
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		outer.add_child(_tabs)
-		_character = CharacterPage.new(_choices.width(), true, true)
-		outer.add_child(_character)
 	_box = BoxContainer.new()
-	_box.add_theme_constant_override("separation", 10)
-	outer.add_child(_box)
+	add_child(_box)
+	_over = Kit.column(8)
+	_box.add_child(_over)
+	_begin_row()
 	_map_room = CenterContainer.new()
-	_box.add_child(_map_room)
+	_over.add_child(_map_room)
 	var map_column := Kit.column(6)
 	_map_room.add_child(map_column)
 	land = LandMap.new()
@@ -146,46 +145,32 @@ func _ready() -> void:
 	# Inset as the settings' rows (the kit's rule): BAR_GAP from the frame's sides.
 	_scroll = Kit.scroll(_list)
 	_sight = ListSight.new(_scroll)
-	_box.add_child(_scroll)
+	_under = Kit.column(8)
+	_box.add_child(_under)
+	_under.add_child(_scroll)
+	# The halves of its window, as its other tab has them.
+	for half: Control in [_over, _under]:
+		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		half.size_flags_stretch_ratio = 1.0
 	_choices.scroll = _scroll
 	_choices.stepped.connect(_on_stepped)
 	_build_rows()
 	_choices.set_focus(1)
 	_missed_note = Kit.note("", 0.0, UiStyle.DANGER)
 	_missed_note.visible = false
-	outer.add_child(_missed_note)
+	_under.add_child(_missed_note)
 	_saved_note = Kit.note("[a_world_with_this_seed]", 0.0, UiStyle.DANGER)
 	_saved_note.visible = false
-	outer.add_child(_saved_note)
+	_under.add_child(_saved_note)
 	_start_button = Kit.accent_button(finish, _start, 0, 36)
-	outer.add_child(_start_button)
+	_under.add_child(_start_button)
 	_restart_map(true)
-	show_tab(0 if with_character else 1)
-	show_fitted()
-
-
-## Shows tab `i`: 0 «Персонаж», 1 «Мир» (the world's rows); its tab lit.
-func show_tab(i: int) -> void:
-	NewsMarks.saw(_sight)
-	tab = i if _tabs != null else 1
-	if _tabs != null:
-		_character.visible = tab == 0
-		for j in _tabs.get_child_count():
-			TabRow.light(_tabs.get_child(j), j == tab)
-	_box.visible = tab == 1
 	_light_arrow()
-	_saved_note.visible = tab == 1 and _saved
-	_missed_note.visible = tab == 1 and land.missed
 	_paint_news()
-	if is_inside_tree():
-		fit()
 
 
-## The novelty marks (NewsMarks): a dot on the tab «Мир» while a marked row there was not seen, the world's rows lit.
-## Those the player saw go out once the page is left (NewsMarks.saw).
+## The novelty marks (NewsMarks): the world's rows lit. Those the player saw go out once the page is left (NewsMarks.saw).
 func _paint_news() -> void:
-	if _tabs != null:
-		NewsMarks.paint(_tabs.get_child(1), NEWS, "dot")
 	if _page == "world":
 		NewsMarks.paint_page(_choices.boxes(), NEWS, _sight)
 
@@ -307,32 +292,26 @@ func _show_page(page: String) -> void:
 	_light_arrow()
 	_paint_news()
 	_choices.set_focus(1 if _page == "world" else 0)
-	if is_inside_tree():
-		fit()
+	refit.emit()
 	_see_start()
 
 
 ## The arrow «Назад» stands on the pages opened from the world's rows.
 func _light_arrow() -> void:
-	show_arrow(tab == 1 and _page != "world")
+	paged.emit(_page != "world")
 
 
-## «Назад»: a mod's page goes back to the mods, the mods page to the world's rows; the
-## world's rows leave the screen (Escape).
-func back() -> void:
-	if tab == 0:
-		close()
-	elif _page.begins_with("mod:"):
-		_show_page("mods")
-	elif _page == "mods" or _page == "start":
-		_show_page("world")
-	else:
-		close()
+## «Назад»: a mod's page goes back to the mods, the mods page to the world's rows; false on those, from where the window closes.
+func back() -> bool:
+	if _page == "world":
+		return false
+	_show_page("mods" if _page.begins_with("mod:") else "world")
+	return true
 
 
-func close() -> void:
+## The page is left, for another tab of its window: the marked rows the player saw are out (NewsMarks.saw).
+func leave() -> void:
 	NewsMarks.saw(_sight)
-	cancelled.emit()
 
 
 func _exit_tree() -> void:
@@ -455,9 +434,8 @@ func _show_near() -> void:
 	if note:
 		_missed_note.text = Lang.f("[start_missed]", [StartPage.title_of(biome)])
 	if note != _missed_note.visible:
-		_missed_note.visible = note and tab == 1
-		if is_inside_tree():
-			fit()
+		_missed_note.visible = note
+		refit.emit()
 
 
 ## The row «Моды»: how many of the mods besides the base game are on, and an arrow
@@ -503,19 +481,18 @@ func _on_stepped(i: int) -> void:
 		_choices.scroll = null
 		_choices.set_focus(i)
 		_choices.scroll = _scroll
-		fit()
+		refit.emit()
 		# Once the rows made anew are laid out (a shorter list for a frame would pull it up).
 		ScrollKeep.put(_scroll, at)
 
 
 ## Side by side on a wide screen, the map over the rows on a tall one; centred. Every
 ## page has the same room, as wide as a row with a scroll bar beside it and as tall as
-## the world's rows: a longer page (the mods) scrolls in it, and the panel never jumps.
-## «Персонаж» is as large as «Мир», the figure where the map is: the map in a frame as
-## large as the figure's, both tabs as tall as the taller. When the panel is taller than
-## the screen the rows of either tab scroll in less, so the buttons stay in sight.
-func layout(screen: Vector2) -> void:
-	_box.vertical = UiStyle.portrait(screen)
+## the world's rows: a longer page (the mods) scrolls in it, and the panel never jumps. When the window is taller than
+## the screen `screen` (`rest` of it is not this page's) the rows scroll in less, so the buttons stay in sight.
+func lay(screen: Vector2, rest: float) -> void:
+	_box.vertical = not Kit.double_fits(screen)
+	_box.add_theme_constant_override("separation", 8 if _box.vertical else Kit.COLUMN_GAP)
 	if _rows_height <= 0.0 or _page == "world":
 		_list.reset_size()
 		_rows_height = _list.get_combined_minimum_size().y
@@ -524,34 +501,14 @@ func layout(screen: Vector2) -> void:
 	var bar := 2 * UiStyle.BAR_GAP + _scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	_scroll.custom_minimum_size = Vector2(_choices.width() + bar, _rows_height)
 	# The notes wrap as wide as the rows, never wider.
-	_saved_note.custom_minimum_size.x = _scroll.custom_minimum_size.x
-	_missed_note.custom_minimum_size.x = _scroll.custom_minimum_size.x
-	_box.custom_minimum_size.y = 0.0
-	var tall := 0.0
-	if _character != null:
-		# The figure as big as the inventory draws it on this screen, the map in a room
-		# as wide: side by side, the rows stand in one place on either tab.
-		_character.set_wide(not _box.vertical)
-		_character.vertical = _box.vertical
-		_character.custom_minimum_size.y = 0.0
-		# The rows as wide as the world's, their bar's room given always.
-		_character.room.custom_minimum_size.x = _scroll.custom_minimum_size.x
-		_character.board.see_rows()
-	# The room a tab has: the screen's, less the panel round the tab shown.
-	panel.reset_size()
-	var shown: Control = _character if _character != null and _character.visible else _box
-	var room := screen.y - 2 * MARGIN - panel.size.y + shown.get_combined_minimum_size().y
-	if _character != null:
-		_character.fit_in(room)
-		tall = _character.get_combined_minimum_size().y
+	for note: Label in [_saved_note, _missed_note]:
+		note.custom_minimum_size.x = _scroll.custom_minimum_size.x
+		# At once: how tall it is goes by it.
+		note.size.x = note.custom_minimum_size.x
 	_fit_map()
-	var world := _box.get_combined_minimum_size().y
-	tall = minf(maxf(tall, world), room)
-	if world > tall:
-		_scroll.custom_minimum_size.y = maxf(_rows_height - (world - tall), ARROW * 2)
-	_box.custom_minimum_size.y = tall
-	if _character != null:
-		_character.custom_minimum_size.y = tall
+	var over := get_combined_minimum_size().y + rest - screen.y
+	if over > 0.0:
+		_scroll.custom_minimum_size.y = maxf(_rows_height - over, ARROW * 2)
 
 
 func _start() -> void:
@@ -560,9 +517,6 @@ func _start() -> void:
 		_seed.text = str(game.settings.value("world_seed"))
 	# Over a saved world only on the second tap: it is made anew, the save gone.
 	var fresh := _saved
-	if fresh and tab != 1:
-		# The note is on «Мир»: it is shown before the second tap is asked.
-		show_tab(1)
 	if fresh and not _replace.ask(_start_button):
 		return
 	game.settings.save()
@@ -583,24 +537,15 @@ func _check_saved() -> void:
 		return
 	_saved = saved
 	_saved_note.text = key
-	_saved_note.visible = saved and tab == 1
-	if is_inside_tree():
-		fit()
+	_saved_note.visible = saved
+	refit.emit()
 
 
 # --- The map ----------------------------------------------------------------------
 
-## The map's frame as large as the character's (FigureStage, as large on either tab; as
-## drawn for an upright or a wide screen without «Персонаж»): LandMap.fit_to.
+## The map's frame as large as a figure's of MAP_PIXELS (FigureStage): LandMap.fit_to.
 func _fit_map() -> void:
-	var outer: Vector2
-	if _character != null:
-		outer = _character.stage.get_combined_minimum_size()
-	else:
-		var px: int = FigureStage.PIXELS if _box.vertical else FigureStage.PIXELS_WIDE
-		outer = Vector2(FigureStage.CROP.size.x, FigureStage.CROP.size.y + FigurePreview.STAND_BELOW) * px \
-			+ UiStyle.stage().get_minimum_size()
-	land.fit_to(outer)
+	land.fit_to(Vector2(FigureStage.CROP.size.x, FigureStage.CROP.size.y + FigurePreview.STAND_BELOW) * MAP_PIXELS + UiStyle.stage().get_minimum_size())
 
 
 ## The map drawn anew round its middle (another seed or start takes it back to the world's middle), and
@@ -643,24 +588,48 @@ func _look_through_maps() -> void:
 		ScrollKeep.put(_scroll, at)
 
 
-## On «Мир» up and down pick a row, left and right change it (right opens the mods from
-## «Моды»); on «Персонаж» the same with the looks' rows, and left and right turn the
-## figure while none is picked (CharacterPage.key). Enter makes the world, Escape leaves the mods page or the screen.
-func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed):
+## Up and down pick a row, left and right change it (right opens the mods from «Моды»), Enter makes the world. Whether `event`
+## was taken.
+func key(event: InputEvent) -> bool:
+	if event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		if not event.echo:
+			_start()
+		return true
+	if _starts == null:
+		return _choices.key(event)
+	if not _starts.step(ChoiceRows.way(event)):
+		return false
+	_see_start()
+	return true
+
+
+# --- How the character begins ----------------------------------------------------------------------
+
+## «Как Аня начнёт в этом мире»: «С нуля» or «С навыками…», which asks of which world (SkillsFrom; the window shows it).
+func _begin_row() -> void:
+	_how = Kit.caption("")
+	_how.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_over.add_child(_how)
+	_begins = TabRow.tabs([["[from_scratch]", "", begin_with.bind({})], ["[with_skills_dots]", "[with_skills_tip]", func() -> void: skills_asked.emit()]],
+		Kit.BUTTON_H)
+	for b: Button in _begins.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_over.add_child(_begins)
+	named(who)
+
+
+## Character `name` is the one to begin, with nothing till asked anew.
+func named(name: String) -> void:
+	who = name
+	_how.text = Lang.f("[how_s_begins_here]", [name])
+	begin_with({})
+
+
+## The character begins with what is `learned` in another world (OwnPlayer.learned; {}: with nothing), `total` skills.
+func begin_with(what: Dictionary, total := 0) -> void:
+	learned = what
+	if _begins == null:
 		return
-	match event.physical_keycode:
-		KEY_ENTER, KEY_KP_ENTER:
-			if not event.echo:
-				_start()
-		KEY_ESCAPE:
-			if not event.echo:
-				back()
-		_:
-			if tab == 1 and _starts != null:
-				if not _starts.step(ChoiceRows.way(event)):
-					return
-				_see_start()
-			elif not (_character.key(event) if tab == 0 else _choices.key(event)):
-				return
-	get_viewport().set_input_as_handled()
+	_begins.get_child(1).text = Lang.f("[with_skills_d_dots]", [total]) if not what.is_empty() else "[with_skills_dots]"
+	for i in 2:
+		TabRow.light(_begins.get_child(i), i == (0 if what.is_empty() else 1))

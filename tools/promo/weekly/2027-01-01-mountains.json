@@ -1,0 +1,15 @@
+{
+  "about": "Themed video of the week: mountains, caves and woods. Vertical, 24 fps, a character of its own in each scene, its own melody.",
+  "fps": 24,
+  "week": ["2026-12-25", "2027-01-01"],
+  "scenes": [
+    {"shot": "mo-rays", "seconds": 5.5, "kind": "new", "title": "Sunbeams in the woods", "prs": [2033]},
+    {"shot": "mo-cliffs", "seconds": 6.5, "kind": "new", "title": "Life on the cliffs", "prs": [1999], "caption_y": 0.88},
+    {"shot": "mo-zip", "seconds": 5.0, "kind": "new", "title": "Zip across a gorge", "prs": [2064]},
+    {"shot": "mo-yak", "seconds": 7.0, "kind": "new", "title": "Tame a mountain yak", "prs": [1999]},
+    {"shot": "mo-bats", "seconds": 6.5, "kind": "new", "title": "Bats leave at sunset", "prs": [2008]},
+    {"shot": "mo-fog", "seconds": 9.5, "kind": "new", "title": "Above a sea of fog", "prs": [2070]}
+  ],
+  "music": {"score": "tools/promo/weekly/2027-01-01-mountains.score.yaml"},
+  "end": {"seconds": 3.0, "subtitle": "Mountains, caves & woods", "line": "January 2027"}
+}

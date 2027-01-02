@@ -247,7 +247,10 @@ func _list_resized() -> void:
 func _show_field() -> void:
 	if _list == null or not _list.is_ancestor_of(_field):
 		return
-	_list.ensure_control_visible(_field)
+	# Not ensure_control_visible: it takes pixels of the screen for the list's own, short of the field by the interface's scale.
+	var at := _list.get_global_transform().affine_inverse() * _field.get_global_rect()
+	var off := maxf(minf(at.position.y, 0.0), at.end.y - _list.size.y)
+	_list.scroll_vertical += ceili(off) if off > 0.0 else floori(off)
 	var box := _field as TextEdit
 	if box == null:
 		return

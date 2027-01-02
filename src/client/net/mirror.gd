@@ -185,7 +185,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_server(kind, args)
 		Protocol.CHUNK, Protocol.FORGET, Protocol.CRACKS, Protocol.CRUMBLED, Protocol.CELLS, Protocol.GRASS, \
 				Protocol.SPORES, Protocol.ICE_HOLES, Protocol.DROPS, Protocol.TAKEN, Protocol.SEEN, Protocol.FIRES, \
-				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.WHALE, Protocol.BALL, Protocol.SKETCHED, Protocol.LANTERN_FLEW:
+				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.HURT, Protocol.METEOR, Protocol.WHALE, Protocol.BALL, Protocol.SKETCHED, Protocol.LANTERN_FLEW:
 			_take_land(kind, args)
 		Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED, \
 				Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, \
@@ -416,6 +416,10 @@ func _take_land(kind: String, args: Variant) -> void:
 					and args[2].is_finite() and args[3] is bool:
 				var shield = game.controls.shield
 				shield.took(args[0], args[1], args[2], args[3])
+		Protocol.HURT:
+			if args is Array and args.size() == 5 and args[0] is int and args[1] is Vector3 and args[1].is_finite() \
+					and args[2] is int and args[2] > 0 and args[3] is String and args[4] is bool and game.fight_fx != null:
+				game.fight_fx.hurt(args[0], args[1], mini(args[2], 1000), args[3], args[4])
 		Protocol.METEOR:
 			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
 				game.meteor_falls(args[0], args[1])

@@ -106,7 +106,7 @@ its work in it from its first frame.
 
 The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with a small part of the game's 850 scripts,
 because compiling them all was seven of the ten seconds to the menu, and the seconds grow with every line written. The
-scene stands in for Main: `MainMenu`, `Settings`, `SaveChoice` (which world «Continue» is, the first part of
+scene stands in for Main: `MainMenu`, `Settings`, `SaveChoice` (the world the scene is of, the first part of
 `save_game.gd`) and `SoundBase` (the clicks, the first part of `sound.gd`) take it as `game` and find there the same
 fields, those of the modules not made yet null.
 

@@ -2043,7 +2043,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 7 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 198)
+## Sounds (`sounds`, 203)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2180,6 +2180,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:shot_fly` | Arrow in flight |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:shot_hit` | Arrow hits |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:shot_land` | Arrow into the ground |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:hit_blade` | Blade hits |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:hit_blunt` | Blunt blow |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:hit_fist` | Fist hits |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:hit_shell` | Blow on a shell |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:body_hit` | Blow taken |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:click` | Button |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:tab` | Tab |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:open` | Window opened |  |  | `sounds/ui` | 0 / 0 | ok |

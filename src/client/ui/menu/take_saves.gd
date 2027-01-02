@@ -53,16 +53,5 @@ func tell(text: String, ok: Variant = true) -> void:
 	_take.text = text if _busy else "[take_all_saves]"
 
 
-func _cover(window: Control) -> void:
-	visible = false
-	get_parent().add_child(window)
-
-
-func _uncover(window: Control) -> void:
-	window.queue_free()
-	visible = true
-	fit.call_deferred()
-
-
 func start_again() -> void:
 	game.restart(false)

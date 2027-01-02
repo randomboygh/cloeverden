@@ -15,7 +15,7 @@ extends RefCounted
 ## columns a step (SCAN_COLUMNS), only the edited chunks (WorldData's `edited`, kept in
 ## memory however far), so nothing chunk-sized runs in one step. Time is the world's
 ## running (game days of the clock, `step`): a stopped server decays nothing. The world's
-## own switch is `on` (single player: the «New game» screen's row), the server's
+## own switch is `on` (single player: a row of the window «New world»), the server's
 ## Rules.building_decay.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")

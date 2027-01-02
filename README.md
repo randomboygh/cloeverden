@@ -285,6 +285,7 @@ that screen with the address filled in.
   the server starts again by itself if it crashes, and its log is kept in `logs/`. Add `--tunnel-fetch` for the
   internet, `--real-weather` for the weather. By hand: `Cloeverden.console.exe --headless -- --server`
   (Linux: `./Cloeverden.x86_64 --headless -- --server`).
+- **On a server machine or in Docker, with a settings file:** [your own server](docs/SERVER.md), step by step.
 
 </details>
 

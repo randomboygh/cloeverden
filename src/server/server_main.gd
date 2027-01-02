@@ -115,6 +115,8 @@ var hosted := false
 ## Who the player who made it in the game is to a server (ServerLink.own_keys); of a server of its own as the settings
 ## say (Config.owner), none when it was never made in the game; whose the world played is by them (OwnPlayer.settle).
 var own_keys: Array = []
+## Who the other characters of that player are (Config.others).
+var other_keys: Array = []
 var _own := {}
 ## Why it could not start, "" when it did (or has not tried).
 var failed := ""
@@ -186,6 +188,7 @@ func _start() -> bool:
 		config.read()
 		config.take_args(OS.get_cmdline_user_args())
 		own_keys = config.owner.duplicate()
+		other_keys = config.others.duplicate()
 		_note = ServerNote.beside(config.read_from())
 		# A server of its own keeps its journal (a game's server writes into the game's).
 		Journal.begin("server", "%s %s" % [Protocol.game_name(), Protocol.build_version()])
@@ -327,14 +330,17 @@ func _open_saves() -> void:
 
 
 ## The player of this computer, whose worlds are played here, goes by `keys` now (ServerLink.own_keys): this world's own
-## character is theirs (Server.owned_by), and the settings say so from the next start on (Config.owner).
-func know_owner(keys: Array) -> void:
-	server.owned_by(keys, config.owner)
-	if keys == config.owner:
+## character is theirs (Server.owned_by) unless it is one of `others`, their other characters, and the settings say so from the
+## next start on (Config.owner, others).
+func know_owner(keys: Array, others := []) -> void:
+	server.owned_by(keys, config.owner, others)
+	if keys == config.owner and others == config.others:
 		return
 	own_keys = keys.duplicate()
+	other_keys = others.duplicate()
 	config.owner.assign(keys)
-	config.keep("owner")
+	config.others = others.duplicate()
+	config.keep_all(["owner", "others"])
 
 
 ## Holds the world of folder `dir` (WorldHold), so nobody else on this computer opens it while it is played here; false
@@ -400,7 +406,7 @@ func renew(new_seed: int, folder := "") -> bool:
 	if server == null or server.stopping:
 		return false
 	# A save whose bundles are not all here is not opened: the server would stop.
-	var path := WorldStore.world_dir(new_seed, config.settings)
+	var path := config.world_of(new_seed)
 	if folder != "":
 		path = folder if folder.contains("://") or folder.begins_with("/") else WorldStore.root + "/" + folder
 	var opened := WorldStore.read_world(path)
@@ -650,7 +656,9 @@ func _open_world() -> bool:
 	for problem in Mods.activate(mods):
 		say("content: " + str(problem))
 	# Whose world it is, by the content just laid out: what is theirs goes by one number (OwnPlayer).
-	_own = OwnPlayer.settle(store.dir, own_keys, meta) if config.save else {}
+	_own = OwnPlayer.settle(store.dir, own_keys, meta, other_keys) if config.save else {}
+	if config.save:
+		_own.keys = own_keys + ServerStore.all_of(other_keys)
 	if _own.get("ask", false):
 		say("two characters of the host's are in this world and the game has not asked who goes on: they play on as the server's")
 	var t0 := Time.get_ticks_msec()

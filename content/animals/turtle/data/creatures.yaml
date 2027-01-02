@@ -36,5 +36,5 @@
   winter: false
   biomes: [biomes:swamp, biomes:floodplain]
   health: 5
-  coat: none
+  coat: shell
   carcass: small_carcass

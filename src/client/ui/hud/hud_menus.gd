@@ -40,7 +40,8 @@ const LandPage := preload("res://src/client/ui/people/land_page.gd")
 const SYSTEM_MENU := "system_menu"
 ## «Отправить отчёт» after a long freeze, compiled when opened.
 const REPORT_WINDOW := "res://src/client/ui/debug/report_window.gd"
-const CODE_WINDOW := "res://src/client/ui/character/code_window.gd"
+const SAVE_CHARACTER := "res://src/client/ui/character/save_character.gd"
+const OWN_CHARACTERS := "res://src/client/ui/character/own_characters.gd"
 const RUN_REPORT := "res://src/client/ui/debug/run_report.gd"
 ## The page of the statistics, loaded when first asked for.
 const PLAY_WINDOW := "res://src/client/ui/debug/play_window.gd"
@@ -1259,14 +1260,14 @@ func open_report() -> void:
 	_place_toasts()
 
 
-## «Код персонажа» in the place of the pause (`yes`: the answer to the card of CodeReminder); closed, the game goes on.
+## «Сохранить персонажа» of the one who plays in the place of the pause (`yes`: the answer to the card of CodeReminder); closed, the game goes on.
 func open_code(yes := true) -> void:
 	if not yes:
 		return
 	if not _shade.visible:
 		toggle_menu()
 	_menu_aside(true)
-	var window: Control = load(CODE_WINDOW).new(game)
+	var window: Control = load(SAVE_CHARACTER).new(load(OWN_CHARACTERS).all(game.link.own_keys())[0])
 	window.backdrop = Color.TRANSPARENT
 	window.add_to_group(SYSTEM_MENU)
 	window.closed.connect(func() -> void:

@@ -10,7 +10,7 @@ extends "res://src/client/ui/kit/window.gd"
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 
 ## Screen pixels a pixel of the figures.
 const FIGURE_PIXELS := 4
@@ -94,7 +94,7 @@ func _card(which: String) -> PanelContainer:
 	var b := Kit.button(NAMES[which], _tap.bind(which))
 	words.add_child(b)
 	var list := SavedCharacter.facts(two[which], float(two.now))
-	var ago := WorldList.ago_unix(_played(which), int(Time.get_unix_time_from_system()))
+	var ago := Ago.unix(_played(which), int(Time.get_unix_time_from_system()))
 	if ago != "":
 		list.append(["[was_played]", ago])
 	words.add_child(SavedCharacter.rows(list, WORDS_WIDTH))

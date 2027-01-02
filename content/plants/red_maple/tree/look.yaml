@@ -9,9 +9,9 @@
 # fruit in summer and how many px across (none: no fruit); evergreen: it
 # keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
 # looks came with. room: the cells over its trunk up to its lowest leaves there, where more than TreeLooks.ROOM.
-leaves: ["#621e17", "#6f261e", "#7e2c29", "#983b31", "#ab4d37", "#be6540", "#cd7d4b"]
+leaves: ["#5c161d", "#681e24", "#76232d", "#8e3038", "#a14042", "#b45550", "#c5695e"]
 bark: ["#362a22", "#4d3c2f", "#684e3a", "#946b4b"]
-autumn: ["#a8301e"]
+autumn: ["#8c1f22"]
 since: 6
 looks:
   - {size: 0.42, variant: 0, trunk: 4, ring: [[0, -0.2, 0.4, 2.7], [15.5, -1.5, 3.7, 1.6], [28.5, 2.3, 9.8, 1], [32, 3.7, 10.1, 0.8]], crown: [-3, -3, 7, 8, "AAAAAAMBAAAAAAAAAAAAAAQCAwMDAwMCAwMDAQQBAgQCBAMEAwQDAwMDAwICBAIEAwQDBAMEAwMDAgMDAwMDBAMEAgQCBAMCAwMDAwMEAgUDAwMDAwIDAgMCAwMCBAMCAwIAAAMCAwIDAwMDAwIAAA=="]}

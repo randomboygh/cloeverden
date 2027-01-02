@@ -1,5 +1,5 @@
 extends VBoxContainer
-## «Старт» of «New world» (WorldSetup): the biomes a world may start in (the biomes' `start`), as pictures of their
+## «Старт» of «New world» (NewWorld): the biomes a world may start in (the biomes' `start`), as pictures of their
 ## land three in a row, under a strip for each kind of start (Biomes.STARTS: how hard it is on a newcomer), and a
 ## button that picks one at random. The one chosen is lit. A biome where beasts hunt people has a paw on its
 ## picture. The biomes are those of the mods chosen for the world, and of them only the usual start and the ones the
@@ -17,7 +17,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## The player picked the biome of start number `number` (Biomes.start_number; 0 the usual start).
 signal picked(number: int)
-## The player asked for one at random (WorldSetup picks it: one without a place fit for a start is passed over).
+## The player asked for one at random (NewWorld picks it: one without a place fit for a start is passed over).
 signal rolled
 
 const ACROSS := 3

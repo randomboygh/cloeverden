@@ -28,7 +28,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 
-// The button `key` of a line like "menu page single: play [P: (x, y), S: (w, h)], new …".
+// The button `key` of a line like "menu page multi: join [P: (x, y), S: (w, h)], host …".
 const rectOf = (line, key) => {
   const at = line.indexOf(` ${key} [`);
   return at < 0 ? '' : line.slice(at + key.length + 2, line.indexOf(']', at) + 1);
@@ -49,10 +49,9 @@ const sixteenUnits = () => {
 };
 
 // Opens the page, goes into the world from the main menu and waits until it is built:
-// the phone taps «Одиночная игра», "Новый мир" and then "Создать мир" on the setup
-// screen (the same world, so the menu goes straight in), the desktop presses Enter on
-// «Одиночная игра» and on "Играть". In a browser that played already (`last`, its context) the phone
-// taps "Играть" as soon as it can.
+// a new player's way is «Одиночная игра», a character made in «Персонаж» and a world in «Мир» (the same
+// world, so the menu goes straight in): the phone taps the buttons, the desktop presses Enter. In a browser
+// that played already (`last`, its context) the phone taps «Продолжить» as soon as it can.
 async function open(name, options, init, tapDpr, url = URL, last = null) {
   const context = last || await browser.newContext(options);
   if (!last) await context.addInitScript(sixteenUnits);
@@ -91,9 +90,9 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
   // The shaders built behind the menu, those a loading would else build.
   let early = 0;
   if (menu && last) {
-    await tap(rectOf(menu, 'single'));
-    const single = await waitFor('menu page single', 'the page «Одиночная игра»');
-    if (single) await tap(rectOf(single, 'play'));
+    const play = rectOf(menu, 'play');
+    if (!play) errors.push(`${name}: no «Продолжить» for a player with a world: ${menu}`);
+    else await tap(play);
   } else if (menu && tapDpr) {
     // The easter egg: ten taps on the sparrow of the name blow it up and bring out the
     // «Тестирование» buttons (the flask is tapped in the game below).
@@ -107,9 +106,9 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
     const top = await waitFor('menu page top', 'the first page with «Тестирование»');
     if (top && !rectOf(top, 'test')) errors.push(`${name}: no «Тестирование» after the easter egg: ${top}`);
     await tap(rectOf(top || menu, 'single'));
-    const single = await waitFor('menu page single', 'the page «Одиночная игра»');
-    if (single) await tap(rectOf(single, 'new'));
-    const setup = await waitFor('world setup shown', 'the world setup screen');
+    const who = await waitFor('characters shown', 'the window «Персонаж»');
+    if (who) await tap(rectOf(who, 'create'));
+    const setup = await waitFor('world setup shown', 'a new world in the window «Мир»');
     if (setup) await tap(setup);
   } else if (menu) {
     // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
@@ -121,7 +120,8 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
     if (!(built >= 20 && built === asked)) errors.push(`${name}: the shaders built behind the menu: ${made}`);
     early = built;
     await page.keyboard.press('Enter');
-    if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
+    if (await waitFor('characters shown', 'the window «Персонаж»')) await page.keyboard.press('Enter');
+    if (await waitFor('world setup shown', 'a new world in the window «Мир»')) await page.keyboard.press('Enter');
   }
   // Wait until the world is built (main.gd prints "world ready"). Under software GL the
   // loading goes a frame of seconds at a time: a phone is ready in about 130 s on a
@@ -547,15 +547,18 @@ if (runs('upright')) {
     if (!(r.length === 4 && x >= 0 && y >= 0 && x < 390 && y < 844)) errors.push(`upright: the button at ${rect} is outside the visible screen`);
     await page.touchscreen.tap(x, y);
   };
-  const shown = await waitFor('join screen shown', 'the link to a server opening «Присоединиться»');
-  if (shown) {
-    // No name kept yet: it opens on «Персонаж» (the name), the address on «Сервер».
-    for (const key of ['name', 'go', 'close']) {
-      const r = (rectOf(shown, key).match(/-?[\d.]+/g) || []).map(Number);
+  const whole = (line, what, keys) => {
+    for (const key of keys) {
+      const r = (rectOf(line, key).match(/-?[\d.]+/g) || []).map(Number);
       if (r.length !== 4 || r[0] < 0 || r[1] < 0 || (r[0] + r[2]) / dpr > 390 || (r[1] + r[3]) / dpr > 844) {
-        errors.push(`upright: «Присоединиться»'s ${key} is not on the screen: ${rectOf(shown, key)}`);
+        errors.push(`upright: ${what}'s ${key} is not on the screen: ${rectOf(line, key)}`);
       }
     }
+  };
+  // A device with no character yet: «Персонаж» comes before the server of the link.
+  const shown = await waitFor('characters shown', 'the link to a server opening «Персонаж»');
+  if (shown) {
+    whole(shown, '«Персонаж»', ['name', 'create']);
     // The phone's keyboard (src/client/ui/kit/text_field.gd, tools/web_patch.py): while it is up
     // (the page made lower) a touch leaves the page's focus with its input and a finger
     // lifted off the field lets the field go; once it is put away, a touch gives the canvas
@@ -629,8 +632,18 @@ if (runs('upright')) {
     await page.keyboard.type('Тест');
     await page.waitForTimeout(500);
     // The keyboard's Enter, pressed in its input, reaches the engine (tools/web_patch.py
-    // VK_ENTER): it passes from the name to the password on «Сервер», and from there joins.
-    const before = log.length;
+    // VK_ENTER): it ends the name, as the field lets go; from the address it passes to the password, and from there joins.
+    let before = log.length;
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1000);
+    k = await keys();
+    if (k.act === 'INPUT') errors.push(`upright: the keyboard's Enter did not end the name: ${JSON.stringify(k)}`);
+    await tap(rectOf(shown, 'create'));
+    const join = await waitFor('join screen shown', '«Присоединиться» once the character is made', before);
+    whole(join, '«Присоединиться»', ['url', 'go', 'close']);
+    await tap(rectOf(join, 'url'));
+    await page.waitForTimeout(500);
+    before = log.length;
     await page.keyboard.press('Enter');
     await page.waitForTimeout(1000);
     await page.keyboard.press('Enter');
@@ -673,10 +686,10 @@ if (runs('upright')) {
   let iosShown = '';
   while (!iosShown && Date.now() < iosDeadline) {
     await ios.waitForTimeout(500);
-    iosShown = iosLog.find((t) => t.startsWith('join screen shown')) || '';
+    iosShown = iosLog.find((t) => t.startsWith('characters shown')) || '';
   }
   if (!iosShown) {
-    errors.push('iphone: «Присоединиться» did not show within 120 s');
+    errors.push('iphone: «Персонаж» did not show within 120 s');
   } else {
     const r = (rectOf(iosShown, 'name').match(/-?[\d.]+/g) || []).map(Number);
     // The finger stays down until the engine took the press and asked for the keyboard, as

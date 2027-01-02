@@ -656,7 +656,7 @@ func _catch(a: Animal, spec: Dictionary) -> void:
 		a.prey = null
 		a.state = "wander"
 	elif a.pos.distance_to(a.prey.pos) < _catch_reach(a, a.prey):
-		_remove(a.prey)
+		_take(a.prey)
 		a.prey = null
 		a.hunger = 0.0
 		a.state = "wander"

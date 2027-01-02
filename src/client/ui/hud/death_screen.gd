@@ -112,7 +112,7 @@ var _clock := 0
 ## How much of the interface shows, 0..1.
 var _hud_seen := 1.0
 ## Over the panels while they come: takes the taps.
-var _cover: Control
+var _taps: Control
 ## What comes: [part, seconds from the panels' beginning, the number it counts to (a STATS row and its value) or none].
 var _parts: Array = []
 var _things: Array = []
@@ -193,11 +193,11 @@ func _ready() -> void:
 	_record.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_record.custom_minimum_size = Vector2(STATS_WIDTH, 0)
 	stats_box.add_child(_record)
-	_cover = Control.new()
-	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_cover.visible = false
-	_cover.gui_input.connect(_on_cover)
-	add_child(_cover)
+	_taps = Control.new()
+	_taps.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_taps.visible = false
+	_taps.gui_input.connect(_on_cover)
+	add_child(_taps)
 	show_fitted()
 
 
@@ -300,7 +300,7 @@ func _begin() -> void:
 	_seen = 0.0
 	_waited = 0.0
 	_come = -1.0
-	_cover.visible = true
+	_taps.visible = true
 	_line_up()
 	_pose(0.0)
 
@@ -337,7 +337,7 @@ func finish() -> void:
 	_line_up()
 	_come = _last_part()
 	_pose(_come)
-	_cover.visible = false
+	_taps.visible = false
 
 
 ## A tap or a key while the screen is on its way: the panels at once, or all that is left of them. Not before the body

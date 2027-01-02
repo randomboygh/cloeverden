@@ -215,6 +215,8 @@ var ash_rest := 1.0
 ## How the character looks (Looks: the skin, hair, eyes, face), {} until one is given:
 ## then the default's. Kept in the save, so it belongs to the world.
 var looks := {}
+## When the player picked them for a character that lived already (Looks.picked_at), 0: as it began.
+var looks_at := 0
 ## How the life lived has been changing the looks (LooksLife: the build's drift, the sun's
 ## average, the hair's and the beard's growth), in the save.
 var looks_life := {}

@@ -1,5 +1,5 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Обновить мир»: the world picked on «Загрузить игру», made before the land the game makes now, goes over to it. What
+## «Обновить мир»: the world picked in «Мир», made before the land the game makes now, goes over to it. What
 ## becomes new (the settings of the land it lacks, the animals and plants it has not) and what stays as it is, a line each;
 ## whether the world of before stays in the list; then «Обновить». On a wide screen the two halves stand side by side.
 

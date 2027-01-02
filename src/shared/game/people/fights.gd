@@ -40,6 +40,8 @@ const HOP := 1.5
 
 ## A player hit another out of a duel: `by` hit `to` with `item` (the weapon's id, "" a bare hand), taking `damage` health.
 signal hit(by, to, damage: float, item: String)
+## A player was hit, in a duel or out of it: `to` lost `damage` health to a blow from `from` with `item` ("" a bare hand).
+signal struck(to, from: Vector3, damage: float, item: String)
 ## A blow or a shot of `by` at a player they may hit met nobody (ActionsFight).
 signal missed(by)
 
@@ -234,6 +236,7 @@ func strike(who, other, power: int, from: Vector3, item := "") -> bool:
 	var name := str(who.get("player_name")) if who.get("player_name") != null else ""
 	if damage > 0.0:
 		other.vitals.wound(damage, "player:" + name)
+		struck.emit(other, from, damage, item)
 	var away := Vector2(other.position.x - from.x, other.position.z - from.z)
 	if away.length() > 0.01:
 		other.body.knock(away, KNOCK * (1.0 - kept), HOP * (1.0 - kept))
