@@ -1,9 +1,11 @@
 extends "res://tests/unit/test_case.gd"
-## The copies a server keeps of its world (WorldBackups, 2п item 3, decision 227): when one is due, what is in it, the oldest
+## The copies kept of a world (WorldBackups, 2п item 3, decision 227; single player's, WorldCopies, 454): when one is due, what is in it, the oldest
 ## going, a copying cut off, the world going back to one, also where the process stopped in the middle (WorldStore.mend); the
 ## settings and commands about them and their page in the server's window.
 
-const WorldBackups := preload("res://src/server/world_backups.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
+const WorldCopies := preload("res://src/client/common/world_copies.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Config := preload("res://src/server/config.gd")
 const Server := preload("res://src/server/server.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
@@ -18,6 +20,7 @@ func run() -> void:
 	_test_copy()
 	_test_back()
 	_test_cut_off()
+	_test_single_player()
 	_test_settings()
 	_test_commands()
 	_test_page()
@@ -126,6 +129,41 @@ func _test_cut_off() -> void:
 	var store := WorldStore.new(DIR)
 	_check(int(store.open_world().meta.sky.day) == 2 and store.chunk_count() == 0 and FileAccess.file_exists(DIR + "/players/ann.json")
 		and not DirAccess.dir_exists_absolute(stage), "a whole one takes its place as the world is opened")
+
+
+## Single player's copies (WorldCopies) beside a server's, made a few files at a time where there are no threads, and the one
+## made before the whole folder is another world's.
+func _test_single_player() -> void:
+	WorldStore.erase_dir(DIR)
+	var server := WorldBackups.new(DIR)
+	_made(server, _world(["0_0"]))
+	_made(server, _world(["0_0"]))
+	TableLock.threads_off = true
+	var b := WorldCopies.of(DIR)
+	_check(b.keep == WorldCopies.KEPT and b.list.size() == 2, "it knows of the server's")
+	b.keep = 1
+	b.begin(_world(["0_0", "1_1"], 200.0, 4))
+	_check(b.copying(), "with no thread it goes on a few files at a time")
+	while b.copying():
+		b.update()
+	_check(b.made() and b.list.size() == 3 and b.list[0].game and WorldBackups.listed(DIR) == b.list, "a copy is made: %s" % [b.list])
+	b.begin(_world(["0_0", "1_1"], 300.0, 5))
+	b.stop()
+	_check(not b.copying() and not b.made() and WorldBackups.listed(DIR).size() == 3, "one cut off leaves nothing")
+	TableLock.threads_off = false
+	_check(WorldCopies.before_now(DIR, WorldBackups.ANEW), "a world is copied before another takes its folder")
+	var list := WorldBackups.listed(DIR)
+	_check(list.size() == 4 and list[0].why == "anew" and list[0].game and list.filter(func(c: Dictionary) -> bool: return not c.game).size() == 2,
+		"neither kind pushes out the other's: %s" % [list])
+	WorldStore.clear_dir(DIR)
+	_check(DirAccess.get_files_at(DIR).is_empty() and Array(DirAccess.get_directories_at(DIR)) == [WorldStore.BACKUPS], "the folder is cleared but for the copies")
+	_check(WorldCopies.before_now(DIR, WorldBackups.FILE) and WorldBackups.listed(DIR).size() == 4, "a folder with no world in it is no copy, and no loss")
+	_check(b.restore(list[0].name) and int(WorldStore.read_json_at(DIR + "/map/marks.json").day) == 5 and int(WorldStore.read_world(DIR).meta.sky.day) == 5,
+		"it comes back with the map explored")
+	b = WorldCopies.of(DIR)
+	b.keep = 1
+	b.trim()
+	_check(WorldBackups.listed(DIR) == b.list and b.list.size() == 3 and b.list[0].why == "anew", "those past what is kept go")
 
 
 func _test_settings() -> void:

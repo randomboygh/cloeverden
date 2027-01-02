@@ -34,11 +34,13 @@ const LandMap := preload("res://src/client/ui/map/land_map.gd")
 const StartPage := preload("res://src/client/ui/menu/start_page.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 ## The windows of a world's file, compiled when first opened.
 const WorldUpdate := preload("res://src/shared/game/world_update.gd")
 const HAND_WORLD := "res://src/client/ui/menu/hand_world.gd"
-const WORLD_FROM_FILE := "res://src/client/ui/menu/world_from_file.gd"
+const LOAD_FILE := "res://src/client/ui/menu/load_file.gd"
+const COPIES := "res://src/client/ui/menu/copies_window.gd"
 const UPDATE_WORLD := "res://src/client/ui/menu/update_world.gd"
 const CONTINUE_AS := "res://src/client/ui/character/continue_as.gd"
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
@@ -71,6 +73,8 @@ var land: LandMap
 var _play: Button
 ## «Передать мир…», null where there are no files to give (SavesFile.can_use).
 var _hand: Button = null
+## «Копии (3)…» of the world picked.
+var _copies: Button
 ## «Обновить мир…», shown for a world of the land before the one made now (UpdateWorld.old).
 var _update: Button
 ## What came of a file taken in, or why a world is not given away or deleted.
@@ -115,8 +119,7 @@ func _ready() -> void:
 	_update.tooltip_text = "[update_world_tip]"
 	_update.visible = false
 	box.add_child(_update)
-	if SavesFile.can_use():
-		box.add_child(_file_buttons())
+	_file_buttons()
 	_play = Kit.accent_button("[play]", play, 0, ROW_H)
 	box.add_child(_play)
 	_fill()
@@ -130,20 +133,43 @@ func back() -> void:
 	cancelled.emit()
 
 
-## «Передать мир…» of the world picked and «Из файла…», one another player gave.
-func _file_buttons() -> HBoxContainer:
+## «Передать мир…» and «Копии…» of the world picked, and under them «Загрузить…», any file of the game's (LoadFile).
+func _file_buttons() -> void:
 	var row := Kit.row(6)
-	_hand = Kit.button("[hand_world_dots]", hand)
-	_hand.tooltip_text = "[hand_world_tip]"
-	var from := Kit.button("[from_a_file_dots]", from_file)
-	from.tooltip_text = "[from_a_file_tip]"
-	NewsMarks.watch(_hand, "worlds/hand")
-	NewsMarks.watch(from, "worlds/from_file")
-	for b: Button in [_hand, from]:
+	box.add_child(row)
+	_copies = Kit.button("[copies_dots]", show_copies)
+	_copies.tooltip_text = "[copies_tip]"
+	NewsMarks.watch(_copies, "worlds/copies")
+	var both: Array[Button] = [_copies]
+	if SavesFile.can_use():
+		_hand = Kit.button("[hand_world_dots]", hand)
+		_hand.tooltip_text = "[hand_world_tip]"
+		NewsMarks.watch(_hand, "worlds/hand")
+		both.push_front(_hand)
+		var from := Kit.button("[load_dots]", from_file)
+		from.tooltip_text = "[load_tip]"
+		box.add_child(NewsMarks.watch(from, "worlds/from_file"))
+	for b in both:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_stretch_ratio = 1.0
 		row.add_child(b)
-	return row
+
+
+## «Копии мира» (CopiesWindow) of the world picked; back in one of them, it is shown anew.
+func show_copies() -> void:
+	var w: Dictionary = worlds[picked]
+	if _played(w.dir):
+		return
+	var window: Control = load(COPIES).new(game, w)
+	window.closed.connect(func(went_back: bool) -> void:
+		if went_back and game.save.world_dir() == w.dir:
+			start_again()
+			return
+		_uncover(window)
+		if went_back:
+			_fill()
+			tell(Lang.line("[world_went_back]", [worlds[picked].day])))
+	_cover(window)
 
 
 ## «Передать мир» (HandWorld) of the world picked, over this window; not of one a server apart from the game or another
@@ -207,9 +233,9 @@ func start_again() -> void:
 	game.restart(false)
 
 
-## A world another player gave as a file: picked, looked at and taken in (WorldFromFile), it is the one picked here.
+## «Загрузить…» (LoadFile): a world another player gave is the one picked here once it is taken in.
 func from_file() -> void:
-	load(WORLD_FROM_FILE).ask(game, self, func(w: Dictionary) -> void:
+	load(LOAD_FILE).ask(game, self, func(w: Dictionary) -> void:
 		_fill()
 		for i in worlds.size():
 			if worlds[i].dir == w.dir and i != picked:
@@ -415,6 +441,9 @@ func _pick(i: int) -> void:
 	if _hand != null:
 		# The testing worlds are the game's own.
 		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
+	var kept := WorldBackups.listed(worlds[i].dir).size() if i >= 0 and int(worlds[i].seed) >= 0 else 0
+	_copies.disabled = i < 0 or int(worlds[i].seed) < 0
+	_copies.text = Lang.f("[copies_d_dots]", [kept]) if kept > 0 else "[copies_dots]"
 	_update.visible = i >= 0 and load(UPDATE_WORLD).old(worlds[i]) and not _on_server(worlds[i])
 	_looks.visible = i >= 0
 	if i < 0:

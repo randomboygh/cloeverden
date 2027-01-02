@@ -15,7 +15,7 @@ saved world and to convert the saves of old versions.
   and on a server, [network/identity.md](network/identity.md)), `chunks/<cx>_<cz>.bin` (a changed chunk:
   `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `map/cave_<rx>_<band>_<rz>.bin` (a region of the map of the caves, `CaveMap`, the same way; `WorldStore.read_caves`, `SaveWriter.cave`), `map/marks.json` and more of the map (`MapKeeper` below), `current.json` (which world
   to start from), `world.json.bak` (the `world.json` before the last save), `backups/` (the copies a server keeps of the
-  world, [network/server.md](network/server.md); neither the saves' export nor a world's file takes them). A file is written beside and moved
+  world and single player of its own, «Copies of one's own worlds» below; neither the saves' export nor a world's file takes them). A file is written beside and moved
   over: an interrupted write leaves the old one whole. A save of several files is written beside first
   (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,
   `world.json` last (`move_world`: the one there, if it was read whole or written here, becomes the backup);
@@ -34,16 +34,17 @@ saved world and to convert the saves of old versions.
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder, the maps of the servers'
   worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` and `player.code` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`, `news.cfg`,
   the works of the main menu's editors, `works.json`, and the biomes the player has been in, `biomes.json`, both taken in
-  beside those of here, `Works.joined`, `KnownBiomes.joined`: a zip from before the biomes were kept has the maps of its worlds
+  beside those of here, `Works.joined`, `KnownBiomes.joined`, and so are the copies of buildings,
+  `BuildCopies.joined`; what is pinned on the screen and the newcomer's hints, `pinned.cfg`, `pinned_errands.cfg`, `first_day.cfg`: a zip from before the biomes were kept has the maps of its worlds
   looked through, [world-generation.md](world-generation.md) «The start of a world»;
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
   (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
   `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
-  file» takes such a zip (the system's file picker, on Android one the game opens itself and reads by the address
+  file» takes such a zip, or any other file of the game's (`LoadFile`, [ui/screens.md](ui/screens.md)) (the system's file picker, on Android one the game opens itself and reads by the address
   it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the player is asked before anything is cleared (`SavesFile.replaces`, the window
-  «These worlds are already here», `FileWorlds`: nothing tells whether both copies were played): the file's takes its folder whole, those
-  of here stay and the rest comes (`take` with `keep`), or nothing is taken; the mods' and the
+  «These worlds are already here», `FileWorlds`: nothing tells whether both copies were played): the file's takes its folder whole, a copy
+  of the one here kept first (`WorldCopies.before`), those of here stay and the rest comes (`take` with `keep`), or nothing is taken; the mods' and the
   settings' files take the place of those here. The character of the file (`PlayerCode.of_file`,
   [network/identity.md](network/identity.md)) goes on at once on a device whose player has been on no server; where another
   one plays the player is asked which (`SavesFile.asks`, the window «Two characters», `settle`), nobody turns into another
@@ -158,10 +159,23 @@ saved world and to convert the saves of old versions.
 - `src/shared/content/mods.gd` — `of_world(meta)`: the bundles of a saved world by its `world.json` (shared
   code: the server opens worlds by the same); `missing(meta)`: the mods and bundles it lists that are not here.
 
+**Copies of one's own worlds** (decision 454; `src/client/common/world_copies.gd`, `WorldCopies`, over the server's
+`src/shared/world/world_backups.gd`, `WorldBackups`, [network/server.md](network/server.md)). Single player keeps the last
+`KEPT` 3 of a world, in the browser (its files are in memory) `KEPT_WEB` 1, in the world's `backups/`, apart from those a server keeps of the same world.
+- Once a day: `SaveGame.update` asks `wants` while the world is played and has the files copied as the last save left them, at
+  first as they were before this play; by a worker thread, in the browser `STEP_MS` 3 ms a frame. No save is written meanwhile; one
+  that must be (`settle`: the menu, the game hidden) cuts the copying off, and it is made anew. None of the test and demo worlds.
+- Before a world gives its place: to a file's (`file`), to one made anew (`anew`), to a copy it goes back to (`before`). The first
+  two take the whole folder (`WorldStore.clear_dir` leaves `backups/`), so their copies have the explored map too (`WHOLE`); any
+  other leaves the map as it is. Where the copy cannot be written a file's world does not come and nothing changes.
+- Going back: the window «World backups» ([ui/screens.md](ui/screens.md)), `WorldCopies.go_back`.
+- A tab closed while a copy is not yet in the browser's store: the draft leaves `backups/` out when it does not fit.
+- Test: `world_backups_test.gd`, `save_test` (`_world_given`, `_saves_asked`).
+
 **A world given to another player** (decision 245, queue 2ю item 6; `src/client/ui/menu/world_file.gd`, `WorldFile`; its windows
-in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a zip of one world, «From a file…» there and on
+in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a zip of one world, «Load…» there and on
 «Create a server» → «World» takes it in.
-- What is in it: `saves.json` with `kind` `world` (so the saves' import refuses it by name), under `world/` the
+- What is in it: `saves.json` with `kind` `world` (so the saves are not mixed up with it), under `world/` the
   `world.json`, the changed chunks, the record of everyone who played there and of `access.json` only who may come in
   (`WorldFile.LISTS`: the bans, the list of one's own, the codes given up); under `content/` the mods of the world that the
   game does not bring itself (`own_mods`). The files are named one by one, so whatever else lies in the folder stays: the

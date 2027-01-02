@@ -7,7 +7,7 @@ extends RefCounted
 ##   chunks/<cx>_<cz>.bin  a changed chunk: WorldGen.pack, store_var, zstd
 ##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, FastLZ
 ##   map/marks.json        what the player put on it, and more of it (MapKeeper)
-##   backups/              the copies a server keeps of the world (src/server/world_backups.gd)
+##   backups/              the copies kept of the world (world_backups.gd)
 ##   world.json.bak        the world.json before the last save, opened when world.json
 ##                         cannot be read (open_world)
 ## Files are written beside their place and then moved over it, so a save cut off
@@ -38,7 +38,7 @@ const WORLD := "world.json"
 const SUMMARY := "summary.json"
 ## The world.json before the last save (move_world).
 const BACKUP := "world.json.bak"
-## The folder of the copies a server keeps of the world (WorldBackups), and that of a copy laid out to take the world's place,
+## The folder of the copies kept of the world (WorldBackups), and that of a copy laid out to take the world's place,
 ## with the file READY once it is whole (`mend`).
 const BACKUPS := "backups"
 const RESTORED := "restoring"
@@ -97,7 +97,7 @@ static func mend(path: String) -> void:
 	var from := path + "/" + RESTORED
 	if not FileAccess.file_exists(from + "/" + READY):
 		return
-	for part: String in ["chunks", PLAYERS]:
+	for part: String in ["chunks", PLAYERS, "map"]:
 		if DirAccess.dir_exists_absolute(from + "/" + part):
 			erase_dir(path + "/" + part)
 			DirAccess.rename_absolute(from + "/" + part, path + "/" + part)
@@ -687,6 +687,18 @@ static func was_hosted(dir: String) -> bool:
 		if f.ends_with(".json") and f != "local.json":
 			return true
 	return false
+
+
+## Clears the world's folder `path` for another world to take it: all but the copies kept of it (BACKUPS).
+static func clear_dir(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for d in DirAccess.get_directories_at(path):
+		if d != BACKUPS:
+			erase_dir(path + "/" + d)
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path + "/" + f)
+	DirAccess.remove_absolute(path)
 
 
 ## Removes directory `path` with all it holds.
