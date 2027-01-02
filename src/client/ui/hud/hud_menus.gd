@@ -1096,7 +1096,7 @@ func _show_card(card: Dictionary, grade: int, made: int, home: Callable, told :=
 ## The fingers on the stick, the buttons and the world are let go of. What stands still under a card never hears of their
 ## lifts: the player would walk on by themselves after it.
 func _let_go() -> void:
-	for held: Control in [stick, action_button, _jump, shield_button, dash_button]:
+	for held: Control in [stick, action_button, _jump, dive_button, shield_button, dash_button]:
 		held.let_go()
 	game.controls.let_go()
 
@@ -1375,7 +1375,7 @@ func covers(screen_pos: Vector2) -> bool:
 	if sign_window != null or cards != null and cards.card != null:
 		return true
 	var room := SAFE_ZONE * scale.x
-	for c: Control in top_row.get_children() + [perf, level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump, shield_button, dash_button]:
+	for c: Control in top_row.get_children() + [perf, level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump, dive_button, shield_button, dash_button]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
 	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):

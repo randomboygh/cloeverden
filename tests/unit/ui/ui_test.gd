@@ -5212,6 +5212,7 @@ class _FadeHud extends Control:
 	var _jump
 	var shield_button
 	var dash_button
+	var dive_button
 	var clock_panel
 	var quick
 	var pinned

@@ -34,7 +34,8 @@ opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`
 
 The touch buttons stand in one block as tall as the stick (the user's grid, 2026-12-29; `HudLayout._place_buttons`): a cell
 is a third of the stick's height less the gaps (`BUTTON_GAP`, `_button_size`); the action button 3 by 2 in the corner, always with
-its word; beside it the jump (2 by 1) and over that the dash (2 by 1, only while `Dash.offered`, in a duel always); over the
+its word (a drop for its picture where it drinks the water ahead, `_picture_action`); beside it the jump (2 by 1) and over that the dash (2 by 1, only while `Dash.offered`, in a duel always), in the water
+the dive in its place (`Hud._show_dive`, nobody dashes there); over the
 action button at the screen's edge the shield (2 by 1, while `Shield.offered`). The three small ones show their pictures alone, and
 each keeps its place while another is hidden. The block grows with «Controls size» as the stick does, less where it would
 reach the stick. On a screen held upright the hotbar always stands over the stick and the buttons.
