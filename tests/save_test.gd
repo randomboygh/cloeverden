@@ -11606,7 +11606,16 @@ func _run_falls() -> void:
 	_check(sack == null or main.props._own_sack.is_finite(), "the dead do not see their own sack")
 	_check(main.death_fx.look != "" and main.view.grade_mat.get_shader_parameter("death_look") > 0,
 		"a death's look is shown over the world")
-	_check(main.death_screen.visible and not main.hud.visible, "the death screen is shown")
+	# The death itself first: no panel yet, and a tap of the fight brings none.
+	var screen = main.death_screen
+	if not main.player.anim == "sleep":
+		screen.hurry()
+		_check(screen.visible and screen._taps.visible and screen.panel.modulate.a == 0.0 and screen._stats_panel.modulate.a == 0.0,
+			"the death screen waits for the body to fall")
+	screen.finish()
+	await process_frame
+	_check(screen.visible and not main.hud.visible and not screen._taps.visible and screen.panel.modulate.a == 1.0
+		and screen._parts.all(func(part: Array) -> bool: return part[0].modulate.a == 1.0), "the death screen is shown")
 	_check(ch.death.lost.any(func(st: Array) -> bool: return st[0] == "resources:branch" and st[1] == 7),
 		"the death screen knows what was lost")
 	fell = main.player.position
@@ -11619,6 +11628,12 @@ func _run_falls() -> void:
 	ch = main.character
 	await process_frame
 	_check(ch.is_dead() and ch.death.get("cause") == "hunger" and main.death_screen.visible, "a world left dead is entered dead")
+	# Nobody falls: the panels come by themselves, soon.
+	var came := Time.get_ticks_msec()
+	while main.death_screen._taps.visible and Time.get_ticks_msec() - came < 15000:
+		await process_frame
+	_check(not main.death_screen._taps.visible and main.death_screen.panel.modulate.a == 1.0
+		and main.death_screen.panel.position == main.death_screen._home, "the death screen comes by itself and stands in its place")
 	_check(main.player.position.distance_to(fell) < 0.01 and main.player.dead, "the dead lie where they fell")
 	# Alone, the world stands while the screen waits (user 2026-12-10): the tick and the clock.
 	var clock_was: float = main.session.clock.time_of_day
@@ -11685,6 +11700,10 @@ func _run_lay_down() -> void:
 	_check(not ch.is_dead() and not main.death_screen.visible and main.hud.visible and not main.player.dead,
 		"the character comes back at the campfire")
 	_check(not main.death_screen.holds and not main.host.runner.held, "brought back, the world goes on")
+	var back := Time.get_ticks_msec()
+	while main.hud.modulate.a < 1.0 and Time.get_ticks_msec() - back < 5000:
+		await process_frame
+	_check(main.hud.modulate.a == 1.0, "brought back, the interface is whole again")
 	_check(ch.vitals.health > 0.0 and main.player.position.distance_to(ch.home) < 0.01, "brought back with health, at home")
 	_check(not main.props._own_sack.is_finite(), "brought back, they see their sack")
 

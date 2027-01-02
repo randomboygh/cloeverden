@@ -1133,6 +1133,11 @@ func hear(id: int, who: String, text: String, team := false) -> void:
 	chat.hear(id, who, text, team)
 
 
+## The whole interface shown `seen` of its own, 0..1: it goes and comes back softly round a death (DeathScreen).
+func fade_to(seen: float) -> void:
+	modulate.a = seen
+
+
 ## A blow from `from` of `power` 0..1 hurt the body and leaves `mark` on the screen (BodyFeedback.struck).
 func struck(from: Vector3, power: float, mark: String) -> void:
 	if feedback != null:

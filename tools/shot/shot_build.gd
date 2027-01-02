@@ -1057,6 +1057,9 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		main.host.player.vitals.hurt_by = "hunger"
 		for i in 10:
 			await process_frame
+		if not shot.has("frames_every"):
+			# The screen whole, not on its way (a clip has it as the game does).
+			main.death_screen.finish()
 		if shot.get("away", false):
 			# The app sent to the background and back (Away).
 			main.away.set_away(true)

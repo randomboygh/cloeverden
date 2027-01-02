@@ -14,7 +14,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## still made, so a respawn point is built); a server's world goes on. The main menu, opened
 ## from here, shows alone, and the screen comes back when it closes. It stands beside the
 ## HUD at its place and scale (KitScreen), and its panels leave the place of death in
-## sight (`place`). `game` is the Main node.
+## sight (`place`). It gives way to the death itself: the interface fades off, the body falls and the death's look
+## has its moment (`SEEN`), and only then the panels come from the screen's edges, their parts one after another
+## (`_pose`). Until all is there a tap on it chooses nothing: once the body lies it brings the rest on at once
+## (`hurry`). A world left dead shows it soon, and it comes back whole from the main menu. `game` is the Main node.
 
 ## The languages that write a decimal comma.
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -38,6 +41,27 @@ const ASIDE := 16
 const STATS_WIDTH := 200
 ## At most this many rows of the things lost show at once; more scroll.
 const LOST_ROWS := 2
+## Seconds of a death's look (DeathFx.LOOKS) before the panels come: its main moment is over by then. The rest: SEEN_LEAST.
+const SEEN := {"light": 3.0, "dust": 3.0, "flowers": 3.0, "ghost": 3.2, "moths": 3.0, "leaves": 3.0, "stars": 3.6}
+const SEEN_LEAST := 2.6
+## The same in a world entered dead: nobody falls.
+const SEEN_LYING := 0.6
+## The panels come after this many seconds whatever the body does.
+const MOST_WAIT := 8.0
+## Seconds the interface takes to fade off, and to come back with the character.
+const HUD_OFF := 0.5
+const HUD_BACK := 0.4
+## Seconds a panel takes to come, and how far (UI pixels) from its edge; the life's one comes this much later.
+const COMES := 0.5
+const COMES_FROM := 28.0
+const LIFE_AFTER := 0.25
+## Seconds a part takes to show, and from one part of a panel to the next; the things lost one by one, in all at most.
+const PART := 0.3
+const PART_STEP := 0.07
+const THING_STEP := 0.05
+const THINGS_MOST := 0.35
+## Seconds a number of the life takes to count up.
+const COUNTS := 0.5
 const SHADE := Color(0.10, 0.02, 0.02, 0.4)
 ## What stays with the fallen player, by what a death takes (Rules.death_loss).
 const STAYS := {"nothing": "[stays_everything]", "bag": "[stays_what_you_wear]", "all": "[stays_what_you_know]"}
@@ -75,6 +99,27 @@ var _stats: GridContainer
 var _record: Label
 ## The game stands: the character is dead in a world of this device's alone.
 var holds := false
+## Seconds the death's look has been on, seconds waited in all, and seconds since the panels began to come (-1: not yet).
+var _seen := 0.0
+var _waited := 0.0
+var _come := -1.0
+## All of it is there and its buttons work.
+var _whole_now := true
+## The character was alive in this world before the death; this death has been shown already.
+var _lived := false
+var _told := false
+var _clock := 0
+## How much of the interface shows, 0..1.
+var _hud_seen := 1.0
+## Over the panels while they come: takes the taps.
+var _taps: Control
+## What comes: [part, seconds from the panels' beginning, the number it counts to (a STATS row and its value) or none].
+var _parts: Array = []
+var _things: Array = []
+## Where the two panels stand once they have come, and the way each comes from.
+var _home := Vector2.ZERO
+var _stats_home := Vector2.ZERO
+var _way := Vector2.DOWN
 
 
 func _init(g) -> void:
@@ -148,6 +193,11 @@ func _ready() -> void:
 	_record.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_record.custom_minimum_size = Vector2(STATS_WIDTH, 0)
 	stats_box.add_child(_record)
+	_taps = Control.new()
+	_taps.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_taps.visible = false
+	_taps.gui_input.connect(_on_cover)
+	add_child(_taps)
 	show_fitted()
 
 
@@ -192,13 +242,25 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 ## every frame once the world is built.
 func update() -> void:
 	var dead: bool = game.character.is_dead()
+	var now := Time.get_ticks_msec()
+	# The real clock, as the death's look goes by (DeathFx): the world is slowed at a death.
+	var step := minf((now - _clock) / 1000.0, 0.1)
+	_clock = now
+	if game.death_fx != null and game.death_fx.fixed_step > 0.0:
+		step = game.death_fx.fixed_step
+	if not dead:
+		_lived = true
+		_told = false
 	_hold(dead and game.link.alone())
 	var menu_open: bool = game.menu != null and game.menu.is_open
 	var want := dead and not menu_open
 	if want and not visible:
 		fill()
 		visible = true
-		game.hud.visible = false
+		if _told:
+			finish()
+		else:
+			_begin()
 		Journal.info("game", "death screen shown: %s" % _title.text)
 	elif not want and visible:
 		# Over a socket the screen may show again for the frames until the server's word
@@ -206,17 +268,161 @@ func update() -> void:
 		visible = false
 		# Not under the main menu, which hides the interface itself.
 		game.hud.visible = not menu_open
+		_dim_hud(1.0 if menu_open else 0.0)
 	if visible:
+		if not _whole_now:
+			_lead(step)
 		# The main menu, closing, shows the interface again.
-		game.hud.visible = false
+		game.hud.visible = not _whole_now and _lived and _come < 0.0 and _seen < HUD_OFF
+		_dim_hud(clampf(1.0 - _seen / HUD_OFF, 0.0, 1.0))
 		if _going_button != null and is_instance_valid(_going_button) and game.trip.going():
 			_going_button.text = Lang.f("[getting_the_place_ready_d]", [roundi(100.0 * game.trip.progress())])
 		# A death's look (DeathFx) sets the mood itself; the shade only without one.
-		shade.visible = game.death_fx == null or game.death_fx.look == ""
+		shade.visible = _come >= 0.0 and (game.death_fx == null or game.death_fx.look == "")
 		# Dry ground for the sack may be found while the screen is up (Sacks).
 		var death: Dictionary = game.character.death
 		if dead and death.get("sack") != _sack_at:
 			_fill_sack()
+	elif _hud_seen < 1.0:
+		_dim_hud(minf(1.0, _hud_seen + step / HUD_BACK))
+
+
+## Shows the interface `seen` of its own (0..1).
+func _dim_hud(seen: float) -> void:
+	_hud_seen = seen
+	game.hud.fade_to(seen)
+
+
+## The screen is up but shows nothing yet: the death itself comes first.
+func _begin() -> void:
+	_told = true
+	_whole_now = false
+	_seen = 0.0
+	_waited = 0.0
+	_come = -1.0
+	_taps.visible = true
+	_line_up()
+	_pose(0.0)
+
+
+## Whether the body has gone down (Player.DEATHS) and the look has begun: until then nothing hurries it.
+func _lies() -> bool:
+	if game.death_fx == null:
+		return true
+	var p = game.player
+	return game.death_fx.look != "" and not (p.anim in p.DEATHS and p.anim_time < p.lying_time(p.anim))
+
+
+## Leads the wait and then the panels on by `step` seconds.
+func _lead(step: float) -> void:
+	if _come < 0.0:
+		_waited += step
+		# The look begins with the fall, after the standstill of a deciding blow.
+		if game.death_fx == null or game.death_fx.look != "":
+			_seen += step
+		var enough: float = SEEN_LYING if not _lived else SEEN.get(game.death_fx.look if game.death_fx != null else "", SEEN_LEAST)
+		if (_seen >= enough and _lies()) or _waited >= MOST_WAIT:
+			_come = 0.0
+		return
+	_come += step
+	_pose(_come)
+	if _come >= _last_part():
+		finish()
+
+
+## The rest of the screen at once.
+func finish() -> void:
+	_told = true
+	_whole_now = true
+	_line_up()
+	_come = _last_part()
+	_pose(_come)
+	_taps.visible = false
+
+
+## A tap or a key while the screen is on its way: the panels at once, or all that is left of them. Not before the body
+## lies: a tap of the fight is not meant for it.
+func hurry() -> void:
+	if _whole_now or not _lies() and _come < 0.0:
+		return
+	if _come < 0.0:
+		_come = 0.0
+	else:
+		finish()
+
+
+func _on_cover(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		hurry()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and not _whole_now and event.is_pressed() and not event.is_echo() and event.is_action("ui_accept"):
+		hurry()
+		get_viewport().set_input_as_handled()
+
+
+## Sets the order the parts show in (`_parts`, `_things`), as the screen is filled now.
+func _line_up() -> void:
+	_parts.clear()
+	_things.clear()
+	var at := COMES * 0.35
+	for c: Control in box.get_children():
+		if not c.visible:
+			continue
+		_parts.append([c, at, []])
+		if c == _loss:
+			var n := _lost.get_child_count()
+			for i in n:
+				_things.append([_lost.get_child(i), at + PART * 0.5 + minf(THING_STEP, THINGS_MOST / n) * i])
+			at += minf(THING_STEP * n, THINGS_MOST)
+		if c.get_child_count() > 0 or c is Label:
+			at += PART_STEP
+	if not _stats_panel.visible:
+		return
+	at = LIFE_AFTER + COMES * 0.35
+	for tile: Control in _stats.get_children():
+		_parts.append([tile, at, tile.get_meta("counts")])
+		at += PART_STEP
+	_parts.append([_record, at, []])
+
+
+## When the last part is there.
+func _last_part() -> float:
+	var last := LIFE_AFTER + COMES
+	for p: Array in _parts:
+		last = maxf(last, p[1] + (PART if p[2].is_empty() else COUNTS))
+	for th: Array in _things:
+		last = maxf(last, th[1] + PART)
+	return last
+
+
+## The screen `t` seconds after its panels began to come.
+func _pose(t: float) -> void:
+	_stand_at(t)
+	for p: Array in _parts:
+		if not is_instance_valid(p[0]):
+			continue
+		p[0].modulate.a = smoothstep(0.0, PART, t - p[1])
+		if not p[2].is_empty():
+			var st: Array = p[2][0]
+			var k := 1.0 - pow(1.0 - clampf((t - p[1]) / COUNTS, 0.0, 1.0), 3.0)
+			(p[0].get_child(0) as Label).text = DeathWords.value(st[0], p[2][1] * k, st[2])
+	for th: Array in _things:
+		if is_instance_valid(th[0]):
+			var k := smoothstep(0.0, PART, t - th[1])
+			th[0].modulate.a = k
+			th[0].pivot_offset = th[0].size * 0.5
+			th[0].scale = Vector2.ONE * lerpf(0.5, 1.0, k)
+
+
+## The panels on their way at `t`: each from its own edge, slower as it gets there, on the screen's own pixels.
+func _stand_at(t: float) -> void:
+	var px := 1.0 / Kit.up_of(self)
+	for p: Array in [[panel, _home, _way, t], [_stats_panel, _stats_home, -_way, t - LIFE_AFTER]]:
+		var k := clampf(p[3] / COMES, 0.0, 1.0)
+		p[0].modulate.a = smoothstep(0.0, 0.7, k)
+		p[0].position = p[1] + (p[2] * COMES_FROM * pow(1.0 - k, 3.0)).snappedf(px)
 
 
 ## The server's loop outlives the scene (a world left for another): it is let go.
@@ -322,7 +528,10 @@ func _fill_stats(death: Dictionary) -> void:
 		var value := UiStyle.label(DeathWords.value(st[0], v, st[2]), UiStyle.INK)
 		tile.add_child(value)
 		tile.add_child(UiStyle.label(st[1], UiStyle.MUTED))
+		# As wide while its number counts up (_pose).
+		tile.set_meta("counts", [st, v])
 		_stats.add_child(tile)
+		tile.custom_minimum_size.x = maxf(tile.custom_minimum_size.x, tile.get_combined_minimum_size().x)
 	var n := int(death.get("deaths", 1))
 	var best := float(death.get("best", 0.0))
 	var days := float(lived.get("days", 0.0))
@@ -378,6 +587,7 @@ func _come_back(at: Vector3) -> void:
 	game.net.request(Protocol.REVIVE, [at])
 	visible = false
 	game.hud.visible = true
+	_dim_hud(0.0)
 	game.hud.toast("[you_are_alive_again]")
 
 
@@ -405,7 +615,7 @@ func layout(_room: Vector2) -> void:
 
 
 ## The two panels keep off the middle, where the place of death shows: at the left and the right edge, upright at the bottom
-## and the top.
+## and the top. Those are the edges they come from.
 func place(screen: Vector2, s: Vector2) -> Vector2:
 	var aside := floorf(ASIDE * drawn)
 	var left := screen - s - 3 * Vector2(aside, aside)
@@ -413,22 +623,12 @@ func place(screen: Vector2, s: Vector2) -> Vector2:
 	var q := Kit.fit_panel(_stats_panel,
 		Vector2(left.x, screen.y - 2 * MARGIN) if aligned else Vector2(screen.x - 2 * MARGIN, left.y))
 	if aligned:
-		_stats_panel.position = Vector2(screen.x - q.x - aside, (screen.y - q.y) * 0.5).floor()
-		return Vector2(aside, (screen.y - s.y) * 0.5).floor()
-	_stats_panel.position = Vector2((screen.x - q.x) * 0.5, aside).floor()
-	return Vector2((screen.x - s.x) * 0.5, maxf(MARGIN, screen.y - s.y - aside)).floor()
-
-
-## Enter comes back at the first respawn point, Escape opens the main menu; every other
-## key stops here, so the game behind gets none.
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey):
-		return
-	get_viewport().set_input_as_handled()
-	if not event.pressed or event.echo:
-		return
-	match event.physical_keycode:
-		KEY_ENTER, KEY_KP_ENTER:
-			revive(game.character.respawn_points()[0][1])
-		KEY_ESCAPE:
-			_to_menu()
+		_way = Vector2.LEFT
+		_stats_home = Vector2(screen.x - q.x - aside, (screen.y - q.y) * 0.5).floor()
+		_home = Vector2(aside, (screen.y - s.y) * 0.5).floor()
+	else:
+		_way = Vector2.DOWN
+		_stats_home = Vector2((screen.x - q.x) * 0.5, aside).floor()
+		_home = Vector2((screen.x - s.x) * 0.5, maxf(MARGIN, screen.y - s.y - aside)).floor()
+	_stand_at(INF if _whole_now else _come)
+	return panel.position

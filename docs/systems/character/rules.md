@@ -84,6 +84,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   stands while the character is dead (`holds`: `Runner.held` stops the server's steps as the pause does, the
   world still made; Main's clock stands), a server's world goes on. The main menu opened from it shows alone
   and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`), `death-nothing`, `death-all` (`death_loss`).
+  It gives way to the death itself (user's pick 2027-01-02): it is `visible` at once, but shows nothing. From the moment the look begins (so
+  after the standstill of a deciding blow) the interface fades off (`HUD_OFF`, `Hud.fade_to`), the body falls, the look has its main
+  moment (`SEEN` by look, `SEEN_LEAST`; `SEEN_LYING` in a world entered dead, `MOST_WAIT` at most), then the panels come from the screen's
+  edges and their parts one after another, the numbers of the life counting up (`_line_up`, `_pose`, by the real clock). Until all is there `_taps`
+  takes the taps, so none presses a button by chance: once the body lies one brings the panels (`hurry`), the next all the rest (`finish`). A new look
+  of a death with a later moment gets its line in `SEEN`. Back from the main menu it stands whole. A test or a shot calls `finish()`.
+  The sheet of the falls is built with `Player.FALLS_US` of each frame: a step a frame left the dead standing for some 100 frames.
+  While the player is dead no sign, cross or sack tells its words (`sign_labels.gd`).
 - `src/client/game/trip.gd` — going far (user's pick 2026-11-16): `go(at, then)` asks the server to make the
   place ready (`prepare`), Main builds the chunks round it (`ChunkStreamer.set_focus`) and `then` runs once
   the chunks on its screen are built (`focus_built`) or after `MOST_MS` (20 s). The death screen's respawn

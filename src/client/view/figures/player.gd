@@ -188,6 +188,8 @@ var dead := false
 ## lay down and died; fell on the back; fell face down (the user's pick, 2026-11-30). Played
 ## once, the last frame held; in water the body lies as asleep.
 const DEATHS := ["die_sit", "die_back", "die_face"]
+## Microseconds a frame gives to building the sheet of the falls (build_step).
+const FALLS_US := 8000
 ## Whether this figure plays them (its sheet has their columns, Figure.falls): the
 ## player's own; others are gone at death.
 var may_die := true
@@ -1047,7 +1049,14 @@ func build_step() -> void:
 				_throw_build = null
 				break
 		return
-	if _build != null and _build.step():
+	if _build == null:
+		return
+	var since := Time.get_ticks_usec()
+	var done: bool = _build.step()
+	# The dead stand until their falls are built: as many steps as a frame has room for, or they stood for 100 frames.
+	while not done and _build.falls and Time.get_ticks_usec() - since < FALLS_US:
+		done = _build.step()
+	if done:
 		if perf != null:
 			perf.mark("figure")
 		if _sheets.size() >= SHEETS_KEPT:
