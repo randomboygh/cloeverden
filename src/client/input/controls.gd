@@ -524,7 +524,7 @@ func update(delta: float) -> void:
 		tap(active, held, MOUSE_BUTTON_LEFT)
 	if game.view.first_person:
 		look.update()
-	if tap_walk.walking() and (_own_jump() or mode().on):
+	if tap_walk.walking() and (_own_jump() or _own_dive() or mode().on):
 		tap_walk.stop()
 	press.update()
 	far_tap.update(delta)

@@ -1045,13 +1045,20 @@ func _update_hands(name_now := true) -> void:
 	# Pressed down while the fishing line is in the water, or while the build mode builds.
 	action_button.latch(_action_latched())
 	_tint_action()
-	# The picture of what the hand in use holds, bare hands for nothing.
+	_picture_action()
+
+
+## The action button's picture: what the hand in use holds, bare hands for nothing, a drop where it drinks the water ahead.
+func _picture_action() -> void:
+	var c = game.controls
 	var held: String = c.held()
 	var pic: Texture2D = ItemIcons.of_item(held) if held != "" else null
 	action_button.icon = pic if pic != null else ItemIcons.picture("hand_left" if c.active == 0 else "hand")
 	# Joining the work near (Crew): two people instead of the hand's thing.
 	if game.crew != null and game.crew.offered():
 		action_button.icon = UiStyle.icon("crew")
+	elif action_button.text == "[have_a_drink]":
+		action_button.icon = ItemIcons.picture("drop")
 
 
 ## Hand `h` shows `n` of thing `id` with the share `left` of the tool left. When that is less than it showed last, a
@@ -1127,6 +1134,7 @@ func _name_action(now: bool) -> void:
 	perf.step_out()
 	if action_button.text != text:
 		action_button.text = text
+		_picture_action()
 
 
 ## The work near to join changed, or the help (Crew): the action button's look and word anew.

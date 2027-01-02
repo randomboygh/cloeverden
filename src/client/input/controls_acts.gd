@@ -21,7 +21,7 @@ var jump_held := false:
 ## The jump button was pressed since the last frame, be it let go already (dive: on a slow phone a short tap is over within
 ## a frame).
 var _jump_tapped := false
-## The same for the button over it, which takes a swimmer down (dive).
+## The same for the button over it, which takes a swimmer down.
 var down_held := false:
 	set(on):
 		_down_tapped = _down_tapped or on and not down_held
@@ -238,37 +238,55 @@ func jump() -> bool:
 	return _own_jump() or tap_walk.jump()
 
 
-## A swimmer's two buttons: a press of the one over the jump dives, a press of the jump comes up (the user's pick
-## 2027-01-02). At the surface the jump does nothing, but with the playtest's jumps in the air it leaps out of the water.
-## The jump key does both: it dives where it has nothing else to do. `jump`: what the body would be told; returns what it is
-## told now. Under a window or the menu (`playing` false) nothing changes: the breath still goes.
+## A swimmer's two buttons (the user's picks 2027-01-02): held, the one over the jump takes the body down and the jump takes
+## it up; let go, it hangs where it is. At the surface the jump does nothing, but with the playtest's jumps in the air it
+## leaps out of the water. Of the keys «dive» goes down; the jump's goes up, and from the surface down, where it has no leap
+## to make. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing` false)
+## the body hangs and the breath still goes.
 func dive(jump: bool, playing: bool) -> bool:
-	var up := (_own_jump() or _jump_tapped) and playing
-	var down := (down_held or _down_tapped) and playing
-	var up_fresh := up and not _up_was
-	var down_fresh := down and not _down_was
 	var key := Keys.held("jump") and not _typing()
+	var up := (_own_jump() or _jump_tapped) and playing
+	var down := (_down_tapped or _own_dive()) and playing
 	_jump_tapped = false
 	_down_tapped = false
-	_up_was = _own_jump() and playing
-	_down_was = down_held and playing
-	if not up:
-		_coming_up = false
-	if not swims():
-		return jump
 	var body = game.player.body
-	if up_fresh and body.dives:
-		body.dives = false
-		_coming_up = true
-	elif down_fresh or up_fresh and key and not body.air_jumps:
-		if not body.dives:
-			_go_under()
-	# The press that brought the body up does not throw it out of the water as well.
-	return up and body.air_jumps and not body.dives and not _coming_up
+	if not swims():
+		_pulls = 0
+		_up_was = up
+		_down_was = down
+		return jump
+	var was := _pulls
+	if up and not _up_was:
+		# (One who still floats up is under the water too.)
+		var below: bool = body.dives or body.under()
+		_pulls = UP if below else (DOWN if key and not body.air_jumps else 0)
+		_leaps = not below and _pulls == 0
+	elif down and not _down_was:
+		_pulls = DOWN
+	elif was == UP and not up or was == DOWN and not down and not up:
+		_pulls = 0
+	_up_was = up
+	_down_was = down
+	match _pulls:
+		DOWN:
+			if not body.dives and (was != DOWN or body.can_dive(game.player.position)):
+				_go_under()
+			body.sinks = 1.0
+		UP:
+			body.dives = false
+		_:
+			body.sinks = 0.0
+			if was == UP or was == DOWN:
+				# Let go of right under the surface, it floats up again.
+				body.dives = body.under()
+	return up and _leaps and body.air_jumps
 
+enum {UP = 1, DOWN = 2}
+## Which way the buttons take the swimmer now: UP, DOWN or 0; whether the press of the jump held now began at the surface.
+var _pulls := 0
+var _leaps := false
 var _up_was := false
 var _down_was := false
-var _coming_up := false
 
 
 ## Whether the body swims by itself, so that it may dive: a horse under its rider does not.
@@ -289,6 +307,11 @@ func _go_under() -> void:
 ## Whether the player's own jump key or button is held (not the walk to a tap's).
 func _own_jump() -> bool:
 	return (Keys.held("jump") and not _typing()) or jump_held
+
+
+## The same of the button and the key that take a swimmer down.
+func _own_dive() -> bool:
+	return (Keys.held("dive") and not _typing()) or down_held
 
 
 ## The hands struck bits of `stuff` off at `at` (world units; last_works).

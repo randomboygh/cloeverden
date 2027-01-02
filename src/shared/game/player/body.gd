@@ -416,7 +416,8 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 	elif _pull_up > 0.0 and velocity_y <= 0.0:
 		velocity_y = sqrt(2.0 * GRAVITY * (_pull_up + 0.2))
 	if dives:
-		if surface > -INF and floats_up <= 0.0 and (swimming or water_depth > UNDER):
+		# (Hanging, it must be under the water already: one who came up along a bank dives no more.)
+		if surface > -INF and floats_up <= 0.0 and (water_depth > UNDER or swimming and sinks > 0.0):
 			return _dive(p, surface, delta)
 		dives = false
 	var float_y := surface - SWIM_DEPTH
@@ -452,8 +453,8 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 	return p
 
 
-## The body at `p` (in cells) under the water's `surface` goes down to HOVER over the bed for `delta` seconds and along it
-## there, up over what it swims against; where the water over the bed is no deeper than UNDER it dives no more. Returns
+## The body at `p` (in cells) under the water's `surface` goes down to HOVER over the bed for `delta` seconds, as
+## fast as it `sinks` (at 0 it hangs where it is), and along it there, up over what it swims against; where the water over the bed is no deeper than UNDER it dives no more. Returns
 ## where it is (part of _rise_fall).
 func _dive(p: Vector3, surface: float, delta: float) -> Vector3:
 	velocity_y = 0.0
@@ -464,7 +465,7 @@ func _dive(p: Vector3, surface: float, delta: float) -> Vector3:
 		if up > p.y and not _collides(Vector3(p.x, up, p.z)):
 			p.y = up
 		return p
-	var bed := _ground_top(p, p.y - HOVER - DIVE_SPEED * delta, p.y)
+	var bed := _ground_top(p, p.y - HOVER - DIVE_SPEED * sinks * delta, p.y)
 	if bed > -INF:
 		if surface - bed <= UNDER:
 			dives = false
@@ -473,7 +474,7 @@ func _dive(p: Vector3, surface: float, delta: float) -> Vector3:
 		if over < p.y or not _collides(Vector3(p.x, over, p.z)):
 			p.y = over
 		return p
-	var down := p.y - DIVE_SPEED * delta
+	var down := p.y - DIVE_SPEED * sinks * delta
 	if not _collides(Vector3(p.x, down, p.z)):
 		p.y = down
 	return p

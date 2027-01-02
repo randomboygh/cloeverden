@@ -244,7 +244,8 @@ Every change, day by day, is under «What's new» in the game's main menu and in
 | Key | Action |
 |---|---|
 | WASD or arrows | walk |
-| Space | jump |
+| Space | jump; in water dive and come up |
+| U | dive deeper |
 | LMB / RMB | use the left / right hand |
 | F | action |
 | 1–8, V, C | hotbar slot, next tool, brush |
