@@ -109,6 +109,8 @@ var _whole_now := true
 var _lived := false
 var _told := false
 var _clock := 0
+## How much of the interface shows, 0..1.
+var _hud_seen := 1.0
 ## Over the panels while they come: takes the taps.
 var _cover: Control
 ## What comes: [part, seconds from the panels' beginning, the number it counts to (a STATS row and its value) or none].
@@ -266,13 +268,13 @@ func update() -> void:
 		visible = false
 		# Not under the main menu, which hides the interface itself.
 		game.hud.visible = not menu_open
-		game.hud.modulate.a = 1.0 if menu_open else 0.0
+		_dim_hud(1.0 if menu_open else 0.0)
 	if visible:
 		if not _whole_now:
 			_lead(step)
 		# The main menu, closing, shows the interface again.
 		game.hud.visible = not _whole_now and _lived and _come < 0.0 and _seen < HUD_OFF
-		game.hud.modulate.a = clampf(1.0 - _seen / HUD_OFF, 0.0, 1.0)
+		_dim_hud(clampf(1.0 - _seen / HUD_OFF, 0.0, 1.0))
 		if _going_button != null and is_instance_valid(_going_button) and game.trip.going():
 			_going_button.text = Lang.f("[getting_the_place_ready_d]", [roundi(100.0 * game.trip.progress())])
 		# A death's look (DeathFx) sets the mood itself; the shade only without one.
@@ -281,8 +283,14 @@ func update() -> void:
 		var death: Dictionary = game.character.death
 		if dead and death.get("sack") != _sack_at:
 			_fill_sack()
-	elif game.hud.modulate.a < 1.0:
-		game.hud.modulate.a = minf(1.0, game.hud.modulate.a + step / HUD_BACK)
+	elif _hud_seen < 1.0:
+		_dim_hud(minf(1.0, _hud_seen + step / HUD_BACK))
+
+
+## Shows the interface `seen` of its own (0..1).
+func _dim_hud(seen: float) -> void:
+	_hud_seen = seen
+	game.hud.fade_to(seen)
 
 
 ## The screen is up but shows nothing yet: the death itself comes first.
@@ -579,7 +587,7 @@ func _come_back(at: Vector3) -> void:
 	game.net.request(Protocol.REVIVE, [at])
 	visible = false
 	game.hud.visible = true
-	game.hud.modulate.a = 0.0
+	_dim_hud(0.0)
 	game.hud.toast("[you_are_alive_again]")
 
 
