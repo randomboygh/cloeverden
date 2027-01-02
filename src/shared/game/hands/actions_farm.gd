@@ -778,7 +778,8 @@ func grow_tree(cell: Vector3i) -> bool:
 	var young: Array[Vector3i] = []
 	if f[2] >= 1.0:
 		young = Felling.clear(world, cell + Vector3i.UP)
-	var scale := Growth.fit(species, _room(cell))
+	var room := _room(cell)
+	var scale := Growth.fit(species, room, cell.y + 1 + room >= world.size_y)
 	if scale <= 0.0:
 		if not young.is_empty():
 			_place_tree(cell, species, 0.0)
@@ -788,6 +789,8 @@ func grow_tree(cell: Vector3i) -> bool:
 		world.set_material(cell.x, cell.y, cell.z, Mat.DIRT)
 		cell_changed.emit(cell)
 	_place_tree(cell, species, scale)
+	# From here it counts its years to a great tree (ActionsNature.grow_great).
+	world.tree_age[Vector2i(cell.x, cell.z)] = clock.warm_days
 	return true
 
 
@@ -1508,17 +1511,22 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		var f: Array = beds[cell]
 		if f[0] != "" and Plants.is_sapling(f[0]):
 			# A sapling: in the warm seasons it grows, wet or dry; it waits out the
-			# winter. A sprout and a shoot (its frames), then a young tree (its third
-			# field 1), then grown its tree.
+			# winter. A sprout, a shoot and two small trees (its frames), then a young tree
+			# (its third field 1), then grown its tree. Undergrowth waits in the shade.
 			var above := cell + Vector3i.UP
 			var young: bool = f[2] >= 1.0
 			if Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
 				_look_wet(cell, false)
-			var lost: bool = world.get_cell(above.x, above.y, above.z) != (Mat.LOG if young else Mat.AIR)
-			if lost or not _ground_roots(world.get_cell(cell.x, cell.y, cell.z)):
+			var over: int = world.get_cell(above.x, above.y, above.z)
+			var lost: bool = over != Mat.LOG if young else over != Mat.AIR and over != Mat.LEAVES
+			var ground: int = world.get_cell(cell.x, cell.y, cell.z)
+			# Undergrowth stands on whatever its biome's trees do.
+			if lost or not (_ground_roots(ground) or f[2] == Growth.UNDERGROWTH and Mat.is_solid(ground)):
 				world.set_field(cell, null)
 				looks = true
 				changed = true
+			elif f[2] == Growth.UNDERGROWTH and _in_shade(cell.x, cell.z):
+				pass
 			elif Plants.ripe(f[0], f[1]):
 				grown.append(cell)
 			elif not young and Plants.young(f[0], f[1]):
@@ -1595,6 +1603,22 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)
 	if looks:
 		looks_changed.emit(key)
+
+
+## How near (columns) a standing trunk keeps undergrowth (Growth.UNDERGROWTH) in its shade.
+const SHADE := 6
+
+
+## Whether a tree stands within SHADE columns of column x, z (on the trees' lattice); a stump or a log lying there gives
+## no shade.
+func _in_shade(x: int, z: int) -> bool:
+	for tz in range((z - SHADE) | 1, z + SHADE + 1, 2):
+		for tx in range((x - SHADE) | 1, x + SHADE + 1, 2):
+			if world.trees.has(Vector2i(tx, tz)):
+				var logs: int = world.log_col(tx, tz)
+				if logs & (logs - 1) != 0:
+					return true
+	return false
 
 
 ## The saplings of `grown` (_grow_beds) grow on: into a young tree, or a young one into

@@ -82,6 +82,8 @@ const PALETTE := {
 }
 ## The side of an icon's drawing: one of this size is shown as it is drawn, its clear edges too.
 const ICON_SIDE := 12
+## That of a gesture's icon (`g_…`), shown as it is drawn too.
+const GESTURE_SIDE := 16
 
 static var _font: FontFile
 static var _icons := {}
@@ -128,7 +130,8 @@ static func icon(name: String) -> Texture2D:
 					img.set_pixel(x, y, PALETTE[row[x]])
 		# One of another size (what is drawn for paper) is made even, by a clear column or row where a doubled one
 		# would break its shape (KEPT).
-		var even := img if img.get_size() == Vector2i(ICON_SIDE, ICON_SIDE) else _even(img, not (table != null and name in table.KEPT))
+		var side := GESTURE_SIDE if name.begins_with("g_") else ICON_SIDE
+		var even := img if img.get_size() == Vector2i(side, side) else _even(img, not (table != null and name in table.KEPT))
 		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]

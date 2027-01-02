@@ -25,6 +25,8 @@ const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
+const WorldCopies := preload("res://src/client/common/world_copies.gd")
 const Knock := preload("res://src/shared/world/knock.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
@@ -79,6 +81,9 @@ var _read_at := []
 var no_camp := false
 ## The player was put back where the save had them (else they start at the spawn).
 var player_placed := false
+## The copies kept of this world (WorldCopies), made once a day between two saves: of the files as the last save left them,
+## at first as they were before this play. Null for a world of the game's own (the test one).
+var copies: WorldBackups = null
 ## Saving runs once the player has been in the world; switched off, the save under way is ended first (the world's
 ## folder may be erased or read next).
 var active := false:
@@ -222,13 +227,14 @@ func switch_world(seed_value: int, options: Dictionary) -> void:
 ## Makes `seed_value` and `options` the world to start next time, made anew: its save
 ## is deleted (the world being played is not saved over it again), so it starts with the
 ## bundles chosen on «Новый мир», not the ones it was saved with; a server's access list
-## stays. False, with nothing done, when somebody else on this computer plays it (taken).
+## stays, and a copy of the world as it was (WorldCopies). False, with nothing done, when somebody else on this computer plays it (taken).
 func replace_world(seed_value: int, options: Dictionary) -> bool:
 	var dir := WorldStore.world_dir(seed_value, options)
 	if taken(dir):
 		Journal.warn("save", "world %s is not made anew: it is played" % dir, true)
 		return false
 	if store != null and store.dir == dir:
+		flush()
 		active = false
 		has_save = false
 	else:
@@ -236,7 +242,9 @@ func replace_world(seed_value: int, options: Dictionary) -> bool:
 	# A world hosted here keeps who may come in (bans, hosts, the list): the host's, not
 	# the world's; its players' characters go with the world (WA-023).
 	var access := WorldStore.read_json_at(dir + "/" + WorldStore.ACCESS)
-	WorldStore.new(dir).erase()
+	if not WorldCopies.before_now(dir, WorldBackups.ANEW):
+		Journal.warn("save", "world %s is made anew with no copy of it kept" % dir, true)
+	WorldStore.clear_dir(dir)
 	if not access.is_empty():
 		WorldStore.write_json_at(dir + "/" + WorldStore.ACCESS, access)
 	Journal.info("save", "world %s made anew" % dir, true)
@@ -290,6 +298,8 @@ func track(name: String, obj) -> void:
 ## The player has entered the world: saving starts.
 func begin() -> void:
 	active = enabled and not refused()
+	if active and game.world_seed >= 0:
+		copies = WorldCopies.of(store.dir, not has_save)
 	if active and not asks and not player_record.has("key"):
 		# The save says whose world it is by the device's key: made meanwhile, if it has none.
 		PlayerKey.prepare()
@@ -315,6 +325,9 @@ func update(delta: float) -> void:
 		game.perf.mark("save", "[world_n2]")
 		_bench_frame(from)
 		return
+	if copies != null and _copy():
+		game.perf.mark("save", "[world_n2]")
+		return
 	if _bench != null:
 		_bench_dirty()
 	if _clock >= INTERVAL:
@@ -325,6 +338,16 @@ func update(delta: float) -> void:
 		# The snapshot is the frame's work: packing the chunks and the world's record (audit CPU-4).
 		game.perf.mark("save", "[snapshot]")
 		_bench_frame(from)
+
+
+## Copies the world when its copy is due; whether it is being copied: the files stand still till it is.
+func _copy() -> bool:
+	var session = game.session
+	if copies.copying():
+		copies.update()
+	elif copies.wants(session.clock.ran):
+		copies.begin(meta)
+	return copies.copying()
 
 
 ## Saves everything now (the save under way ended first), in this frame: the menu, the game hidden or left.
@@ -347,8 +370,10 @@ func by_thread() -> bool:
 	return _writer != null and _writer.threaded
 
 
-## Ends the save under way now: waits for its thread, or takes its steps left.
+## Ends the save under way now: waits for its thread, or takes its steps left. A copy being made is cut off and made anew.
 func settle() -> void:
+	if copies != null:
+		copies.stop()
 	if _writer != null:
 		_land()
 

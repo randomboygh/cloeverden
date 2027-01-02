@@ -235,6 +235,13 @@ static func young(id: String, grown: float) -> bool:
 	return not c.is_empty() and c.get("young", 0.0) > 0.0 and grown >= c.grow_days * c.young
 
 
+## How many days sapling `id` has grown in the middle of its stage `at` (stage).
+static func days_at(id: String, at: int) -> float:
+	var c: Dictionary = BY_ID.get(id, {})
+	var span: float = float(c.get("grow_days", 1.0)) * (c.young if c.get("young", 0.0) > 0.0 else 1.0)
+	return span * (at + 0.5) / maxf(float(c.get("frames", 1)), 1.0)
+
+
 ## What ripe crops `a` and `b` side by side cross into: [the crop, the chance a day], [] for nothing
 ## (CROSSES; a crop the loaded content lacks makes nothing).
 static func cross(a: String, b: String) -> Array:

@@ -5,17 +5,17 @@ extends RefCounted
 const ART := {
 	"stone_statue": [["stone"], [
 		"............",
-		".......b.b..",
-		"..bccccccd..",
-		".bcdddcccbc.",
-		".bccccccccb.",
-		".abccccba...",
-		".ab.ab.ab...",
-		".ab.ab.ab...",
-		"dddddddddddd",
-		".abbbbbbbba.",
-		".abcbbbbbba.",
-		"cccccccccccc",
+		"...cb..cb...",
+		"...dcccbb...",
+		"...cAccAb...",
+		"...dcAAbb...",
+		"..dccccbba..",
+		"..dcbccbba..",
+		"..ccbccbaa..",
+		"..cdcbcdba..",
+		".ddddddddcc.",
+		".bbbbbbbbaa.",
+		"............",
 	]],
 }
 const VARIANTS := {}

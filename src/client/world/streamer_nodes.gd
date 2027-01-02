@@ -390,12 +390,27 @@ var _standing := {}
 ## gone to a stump was felled: it falls now (TreeHits.fall).
 func _apply_trees(key: Vector2i) -> void:
 	var now := TreeVolumes.standing(world, key.x * CHUNK, key.y * CHUNK)
+	var had := _standing.has(key)
 	var was: Dictionary = _standing.get(key, {})
 	for col: Vector2i in was:
 		if not now.has(col) and Growth.stump_look(world, col) >= 0:
 			tree_felled.emit(col, was[col][0], was[col][1])
 	_standing[key] = now
 	_queue_paint(Vector3i(key.x, key.y, 3))
+	if not had or now.size() == was.size() and now.has_all(was.keys()):
+		return
+	# A crown that came or went gives its neighbours less or more room (TreeVolumes.limits_at): those of the chunks beside
+	# it are drawn again too. A chunk built for the first time has its neighbours' trees planted already (WorldGen.needed).
+	var beside := {}
+	for cols: Array in [[was, now], [now, was]]:
+		for col: Vector2i in cols[0]:
+			if not cols[1].has(col):
+				for dz in [-CrownRoom.REACH, 0, CrownRoom.REACH]:
+					for dx in [-CrownRoom.REACH, 0, CrownRoom.REACH]:
+						beside[WorldData.chunk_key(col.x + dx, col.y + dz)] = true
+	beside.erase(key)
+	for n: Vector2i in beside:
+		repaint_trees(n)
 
 
 ## Draws the trees of chunk `key` in 3D (TreeVolumes): lays them for `budget_us`, or

@@ -543,6 +543,8 @@ static func mend() -> void:
 	for name in DirAccess.get_directories_at(_aside()):
 		var place := WorldStore.root.path_join(name)
 		if DirAccess.dir_exists_absolute(place):
+			# The copies kept of the one that gave its place stay with the folder (WorldCopies).
+			DirAccess.rename_absolute(_aside().path_join(name).path_join(WorldStore.BACKUPS), place.path_join(WorldStore.BACKUPS))
 			WorldStore.erase_dir(_aside().path_join(name))
 		elif DirAccess.rename_absolute(_aside().path_join(name), place) == OK:
 			Journal.warn("save", "%s is back in its place: the world from a file did not take it" % place, true)

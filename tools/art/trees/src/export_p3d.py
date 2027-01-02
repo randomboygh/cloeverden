@@ -1980,7 +1980,8 @@ def tops_of(repo, key):
     import re
     text = open(os.path.join(where.folder(repo, key), 'look.yaml')).read()
     m = re.search(r'\nstumps:\n((?:  .*\n)*)', text)
-    tops = [float(x) for x in re.findall(r'top: ([0-9.]+)', m.group(1))] if m else []
+    # (not the great tree's, grow_sizes.py's own)
+    tops = [float(x) for x in re.findall(r'size: (?!1\.50).*top: ([0-9.]+)', m.group(1))] if m else []
     if tops and len(tops) % len(SIZES) == 0:
         tops = tops[::len(tops) // len(SIZES)]
     return tops if len(tops) == len(SIZES) else []

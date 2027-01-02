@@ -47,26 +47,18 @@ fixed the same day, WA-086 by #1782: a written book lost in a bottle, a chest em
 groups of materials, a teammate's map without end, hung lights, fires' times and a stove's warmth lost on the way, a check of `save_test` a wolf near could fail, rafts one in another without end.
 Closed 2027-01-01: none of the old ones. WA-087 (an animal's bags and the names of the land kept the old number of a player) and WA-088
 (a melody wiped a music box's maker's name) were found and fixed the same day.
+Closed 2027-01-02: WA-090 (#2110: the material of every frame of every beast once shown was kept for good; a thousand at most
+now, objects +2595 an hour before and +1150 after) and WA-089 (#2110: the homes of beasts are counted apart, with a limit of 250 an hour).
 
 | Critical | High | Medium | Low | All |
 |---|---|---|---|---|
-| 0 | 0 | 1 | 12 | 13 |
+| 0 | 0 | 0 | 11 | 11 |
 
 Statuses: «needs plan» — the fix touches what the rules say to plan first (architecture, protocol,
 saves, data formats, balance formulas); «user decision» — a choice of the owner's; «owner action» —
 a repository setting or a step in GitHub; «playtest», «needs phone data» — waits for playing or
 measuring on the phone; «backlog» — small, done when the area is next touched. The due dates are
 recommendations.
-
-### WA-090 · Medium · Performance
-
-- **Description:** The game in a browser grows with the time played.
-- **Cause:** Not traced. It began between `1579b94f` (2026-12-28) and `f6bc3450` (2026-12-29), when new beasts, their homes and the trees drawn anew came in.
-- **Confirmation:** The nightly job `browser`, 32 minutes of the same walk over and over: objects +3180 an hour (the limit is 2000) and small blocks +13.2 MB (10) on 2026-12-29 (run 52423139496); +1850 and +7.1 on 12-30, within the limits; +3180 and +15.5 on `70ad71da` (run 53157719527). On 12-28: +425 and +600 objects.
-- **Files and systems:** `.github/workflows/nightly.yml`, `tools/long_session.mjs`, `src/client`
-- **Consequences:** Small in half an hour (about 7 MB between the middles of the laps); a long game on a phone may run out of memory (inferred).
-- **Recommended fix:** Play the nightly on the commits between the two (Actions → Nightly → Run workflow, on a branch) to find the one, then count the objects by class at the same place of two laps. Raise the limit only if what grows is a store with a bound.
-- **Status:** Open: needs plan; first found 2027-01-01 (new); due 2027-01-08.
 
 ### WA-046 · Low · Dependencies
 
@@ -157,16 +149,6 @@ recommendations.
 - **Consequences:** Small each.
 - **Recommended fix:** (a) `own_player.gd:194` `renumber`: when two characters become one, the counts of fights (`fight_log.gd` `counts`) keep the old number (what lies on the ground does so on purpose, `docs/systems/network/identity.md`); (b) `saves_file.gd:59` `KEPT` lacks `building_copies.json` (#1612), `pinned.cfg` and `first_day.cfg`: they do not go to another device with the saves, against the comment over it; it needs a rule how the copies of two devices join (at most 20); (c) `.github/workflows/build.yml:81`: the list `recipes` lacks `station_loads`, `away_work`, `craft_plan`, `stock`, `knowledge`, `mastery`, `pot_cook`, `whetstone`, so a pull request with only those does not run `progress` (main does after the merge); (d) `BAG_DESTROY` of an empty slot answers null and is noted as malformed (`requests_bags.gd:163`); (e) a raft or a boat put on the water and taken back is of ordinary quality again (`vessels.gd` knows no quality); (f) `ActionsFarm._auto_next` (`actions_farm.gd:115`) never forgets the beds gone; (g) `prop_meshes.gd:149` `ready`: a worker's finished task may stay unawaited when the heat's colours are switched on meanwhile.
 - **Status:** Open: backlog; first found 2026-12-25 (new); narrowed 2027-01-01 (letter a); due backlog.
-
-### WA-089 · Low · Tests
-
-- **Description:** The nightly job `server` is red by its limit of things set down.
-- **Cause:** The homes of beasts (#1963) are things set down: each family near the players lays one. The limit of 100 an hour (#1854) is older.
-- **Confirmation:** +123.3 an hour on 2026-12-29 (run 52423139496), +127.6 on 12-30 (52651453504), laps of 26, 42, 59, 72, 80 things; 5 on 12-28. The same server with 8 players for one lap here: 31 of the 34 things in `world.json` were homes.
-- **Files and systems:** `tools/long_server.py:62`, `src/server/server_load.gd:229`, `src/shared/game/beasts/wildlife_homes.gd`
-- **Consequences:** A true leak of things would not be told from it. Whether the homes stop growing in number in a longer run was not tried; each lap adds fewer.
-- **Recommended fix:** Tell the homes apart in `load` (`placed.lairs`) and keep the limit of 100 for the rest; a limit of their own for the homes after one run of two hours.
-- **Status:** Open: backlog; first found 2027-01-01 (new); due 2027-01-08.
 
 ### WA-091 · Low · Mechanics
 

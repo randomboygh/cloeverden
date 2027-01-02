@@ -11,6 +11,8 @@ const Yaml := preload("res://src/shared/content/yaml.gd")
 ## How many variants each size has (the looks are size by size, a variant each in turn): export_p3d.py's. A species'
 ## file may hold another count (`variants`, read).
 const VARIANTS := 2
+## The room over its trunk (read) of a look whose file gives none.
+const ROOM := 3
 ## The young tree's and the sapling's variants (volume.yaml `young`, `sapling`: export_p3d.py's YOUNG_VARIANTS).
 const YOUNG_VARIANTS := 2
 ## How many ways round a tree may stand (Growth.turn_of: a turn is TURNS-ths of a full one, turn_angle): as many as
@@ -45,7 +47,8 @@ static var lying_most := 0.0
 ## [Color], bark: [Color], looks: [look], variants}, `since` the trees' looks (WorldCells.TREE_LOOKS) its looks came
 ## with, 1 unless the file says (a chunk saved at an earlier one grows the species' trees again), `variants` how many
 ## each size has (its looks size by size, a variant each in turn: Growth.look_index). Each look {size, variant,
-## trunk (cells of log up from its foot), crown: [x0, z0, nx, nz] and spans (crown_of), rings (rings_of: its trunk's,
+## trunk (cells of log up from its foot), room (the cells over its trunk up to the lowest leaves there, however it is
+## grown and turned, ROOM unless the file says: Growth.open_height), crown: [x0, z0, nx, nz] and spans (crown_of), rings (rings_of: its trunk's,
 ## from its foot up to `top`, its cells of log), top, hold (how far from its column's middle the rings hold the feet at
 ## most, FEET with it, the tree grown OWN_MOST: cells)}. For the seasons (TreeVolumes' ramps) `dry` the 7 steps of the
 ## dry leaves a tree that keeps them shows in winter, `blossom` the 7 of its spring blossom ([] none) and `autumn` the
@@ -129,6 +132,7 @@ static func read(s: Dictionary) -> Dictionary:
 		for k in ["trunk", "variant"]:
 			look[k] = int(l[k])
 		look.size = float(l.size)
+		look.room = int(l.get("room", ROOM))
 		look.grows = true
 		crown_of(look, l.get("crown"))
 		look.top = float(look.trunk)
@@ -138,7 +142,19 @@ static func read(s: Dictionary) -> Dictionary:
 		most = maxi(most, look.variant)
 		out.looks.append(look)
 	out.variants = most + 1
+	twins(out.looks, out.variants)
+	twins(out.stumps, out.variants)
 	return out
+
+
+## The great size (Growth.GREAT) is drawn once, for every variant: gives the looks (or stumps) `list`, size by size, its
+## twins of the other variants (`twin` true), so a look is found by its size and variant as any other.
+static func twins(list: Array, variants: int) -> void:
+	while not list.is_empty() and list.size() % variants != 0:
+		var twin: Dictionary = list[-1].duplicate()
+		twin.variant = int(twin.variant) + 1
+		twin.twin = true
+		list.append(twin)
 
 
 ## Puts the crown of look.yaml's `crown` ([x0, z0, nx, nz, spans], spans base64 of nx * nz pairs of bytes, x fastest:
@@ -220,7 +236,7 @@ static func ring_at(rings: PackedFloat32Array, h: float) -> Vector3:
 	return Vector3(rings[k + 1], rings[k + 2], rings[k + 3])
 
 
-## The stump of species looks `p` (read) for a tree of look size `size` (0 thin .. 2 thick) and variant `variant`: an
+## The stump of species looks `p` (read) for a tree of look size `size` (0 thin .. 3 great) and variant `variant`: an
 ## index of `stumps` (one a look, in their order; the last when the file has fewer), -1 none.
 static func stump_of(p: Dictionary, size: int, variant: int) -> int:
 	var n: int = p.get("stumps", []).size()

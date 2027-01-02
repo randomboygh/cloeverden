@@ -29,6 +29,7 @@ func run() -> void:
 	_test_salmon_leap()
 	_test_by_hull()
 	_test_incline()
+	_test_frames_kept()
 
 
 ## An animal struck flinches as the blow lands, not before: its picture jerks up and away
@@ -325,7 +326,7 @@ func _test_wolf_states() -> void:
 	var kind := "animals:wolf"
 	var k = c.looks.get(kind)
 	_check(k != null and k.frames == 56 and k.walk == 12 and k.attack == 5 and k.cry == 6 and k.kneel == 2 and k.sit == 2 and k.run == 10 and k.hurt == 3
-		and k.death == 7 and k.views == 3 and k.breeds == 4 and k.mats.size() == 4 and k.coat_colors.size() == 4,
+		and k.death == 7 and k.views == 3 and k.breeds == 4 and k.variants == 4 and k.coat_colors.size() == 4,
 		"the wolf's row: 56 frames, the walk twelve, the run ten, the howl six, the attack five, the death seven, the hurt three, lying down two, asleep two, in four coats")
 	if k == null:
 		c.free()
@@ -388,7 +389,7 @@ func _test_cattle_states() -> void:
 	for one: Array in [["animals:cow", 49, 2], ["animals:bull", 54, 1], ["animals:calf", 49, 1]]:
 		var k = c.looks.get(one[0])
 		_check(k != null and k.frames == one[1] and k.walk == 12 and k.cry == 3 and k.kneel == 2 and k.sit == 3 and k.run == 10 and k.hurt == 3 and k.death == 7
-			and k.views == 3 and k.breeds == 5 and k.wools == one[2] and k.mats.size() == 5 and k.warns == (2 if one[1] == 54 else 1),
+			and k.views == 3 and k.breeds == 5 and k.wools == one[2] and k.variants == 5 and k.warns == (2 if one[1] == 54 else 1),
 			"%s: the walk twelve frames, the run ten, the low and the flinch three, the fall seven, lying down two, in five coats" % one[0])
 	var w := RemoteWildlife.new()
 	c.wildlife = w
@@ -789,3 +790,33 @@ func _test_incline() -> void:
 	_check(PixelView.sprite_incline(sprite) == Vector3(0.5, 0.125, 1.25) and PixelView.sprite_flash(sprite) == 2
 		and absf(PixelView.sprite_shade(sprite) - 0.3) < 1e-4, "the lift, the flash and the shade are told side by side")
 	sprite.free()
+
+
+## The materials of the frames are kept while they are shown, and let go of after many others: every frame of every breed
+## once shown stayed for good, and the game in a browser grew by the hour (WA-090).
+func _test_frames_kept() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var frames: CreaturesView.Frames = c.looks["animals:sheep"].kept
+	var deer: CreaturesView.Kind = c.looks["animals:deer"]
+	var shown := deer.material(0, 1)
+	_check(deer.material(0, 1) == shown and deer.material(0, 2) != shown, "a frame has one material, another frame its own")
+	var gone: WeakRef = weakref(deer.material(0, 3))
+	var most := 0
+	var asked := 0
+	var uvs := {}
+	for kind in ["animals:sheep", "animals:ram", "animals:dog"]:
+		var k: CreaturesView.Kind = c.looks[kind]
+		for t in k.variants:
+			for i in k.pictures:
+				var m := k.material(t, i)
+				uvs["%s %s %s" % [kind, m.get_shader_parameter("frame_uv"), m.get_shader_parameter("tint")]] = true
+				asked += 1
+				if asked % 100 == 0:
+					deer.material(0, 1)
+				most = maxi(most, frames.newer.size() + frames.older.size())
+	_check(asked > 4 * CreaturesView.Frames.LOT and uvs.size() == asked, "each frame of each breed is its own picture: %d of %d" % [uvs.size(), asked])
+	_check(most <= 2 * CreaturesView.Frames.LOT, "no more than two lots are kept: %d" % most)
+	_check(deer.material(0, 1) == shown, "one shown all the while stays the same")
+	_check(gone.get_ref() == null, "one not shown for long is let go of")
+	c.free()

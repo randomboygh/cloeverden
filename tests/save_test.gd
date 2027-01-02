@@ -96,6 +96,10 @@ const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/character/code_reminder.gd")
 const HandWorld := preload("res://src/client/ui/menu/hand_world.gd")
 const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
+const CopiesWindow := preload("res://src/client/ui/menu/copies_window.gd")
+const WorldBackups := preload("res://src/shared/world/world_backups.gd")
+const TakeSaves := preload("res://src/client/ui/menu/take_saves.gd")
+const LoadFile := preload("res://src/client/ui/menu/load_file.gd")
 const TakeWorld := preload("res://src/client/ui/menu/take_world.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const SystemFileDialog := preload("res://src/client/ui/settings/system_file_dialog.gd")
@@ -2933,16 +2937,34 @@ func _saves_asked(main: Node) -> void:
 	menu.show_section("other")
 	await _frames(2)
 	var was: bool = main.save.active
-	menu._take_saves("")
+	LoadFile.picked("", main, menu, func(_w: Dictionary) -> void: pass, true)
 	await _sweep("the worlds of a file that are here already")
 	var asks: Array = menu.get_parent().get_children().filter(func(c: Node) -> bool: return c is FileWorlds)
 	_check(asks.size() == 1 and not menu.visible and not main.save.active, "it is asked, the game not saved meanwhile")
 	if asks.size() == 1:
 		asks[0].close()
 	await _frames(2)
-	_check(menu.visible and main.save.active == was and not main.settings.frozen and menu._saves_job == null
+	_check(menu.visible and main.save.active == was and not main.settings.frozen and not LoadFile.busy
 		and not FileAccess.file_exists(SavesFile.COPY), "the cross goes back, the file let go")
 	_check(WorldStore.read_world(here).meta.get("saved") == "2026-12-09T10:00:00", "the world here is as it was")
+	# Taken, with the scene held where it is: a copy of the one here stays with its place.
+	packing = SavesFile.new()
+	packing.pack(SavesFile.COPY, top, "")
+	while not packing.step(1000):
+		pass
+	main.restarting = true
+	LoadFile.picked("", main, menu, func(_w: Dictionary) -> void: pass, true)
+	await _frames(2)
+	menu.get_parent().get_children().filter(func(c: Node) -> bool: return c is FileWorlds)[0].chosen.emit(FileWorlds.TAKE)
+	var till := Time.get_ticks_msec() + 20000
+	while LoadFile.busy and Time.get_ticks_msec() < till:
+		await process_frame
+	var copies := WorldBackups.listed(here)
+	_check(WorldStore.read_world(here).meta.get("saved") == "2026-12-10T10:00:00" and copies.size() == 1 and copies[0].why == WorldBackups.FILE
+		and not LoadFile.busy, "the file's world is here, the one before it kept as a copy: %s" % [copies])
+	main.restarting = false
+	main.settings.frozen = false
+	main.save.active = was
 	menu.close()
 	WorldStore.erase_dir(here)
 	WorldStore.erase_dir(top)
@@ -10327,6 +10349,8 @@ func _world_given(main: Node) -> void:
 	var key := WorldData.chunk_key(over.x, over.z)
 	_check(not land.is_empty() and DirAccess.get_files_at(dir + "/chunks") == land and main.save.store.read_chunk(key).cells.has(Mat.STONE)
 		and main.save.store.has_chunk(key), "every chunk of it came: %d" % land.size())
+	main = await _gone_back(main, dir, "file")
+	list = main.menu.setup_screen
 	var before := FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD)
 	list.from_file()
 	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
@@ -10344,6 +10368,28 @@ func _world_given(main: Node) -> void:
 	list.from_file()
 	SystemFileDialog._closed(true, PackedStringArray([ProjectSettings.globalize_path(dir + "/" + WorldStore.WORLD)]), 0)
 	_check(list.visible and list._told.text == "[this_is_not_a_zip]", "what is no world's file is told so: %s" % list._told.text)
+	var other := ROOT.get_base_dir().path_join("other.zip")
+	for holds: Array in [["readme.txt", ""], [SavesFile.MANIFEST, JSON.stringify({"kind": SavesFile.KIND})]]:
+		var zip := ZIPPacker.new()
+		zip.open(other)
+		zip.start_file(holds[0])
+		zip.write_file(holds[1].to_utf8_buffer())
+		zip.close_file()
+		zip.close()
+		list.from_file()
+		SystemFileDialog._closed(true, PackedStringArray([other]), 0)
+		await _frames(2)
+		if holds[0] == "readme.txt":
+			_check(list._told.text == "[nothing_of_the_game_in_it]", "a zip of something else too: %s" % list._told.text)
+			continue
+		window = _over_worlds(main)
+		_check(window is TakeSaves and not list.visible, "a file of all saves is taken by the same button, asked first")
+		await _sweep("a file of all saves")
+		await _has_room(main, window, "a file of all saves")
+		window.back()
+		await _frames(2)
+		_check(list.visible and not FileAccess.file_exists(SavesFile.COPY), "and left alone by the cross")
+	DirAccess.remove_absolute(other)
 	await _played_elsewhere(main, dir, file)
 
 	# Another world, with two characters of theirs in it.
@@ -10370,6 +10416,30 @@ func _world_given(main: Node) -> void:
 	await _leave(main)
 	DirAccess.remove_absolute(file)
 	SavesFile.everywhere = false
+
+
+## «Копии…» of the world in play, in folder `dir`, whose newest copy was made for `why`: going back to it asks first, keeps the
+## world of now as a copy too, and the game starts again with the list. The scene after.
+func _gone_back(main: Node, dir: String, why: String) -> Node:
+	var copies := WorldBackups.listed(dir)
+	var list = main.menu.setup_screen
+	_check(not copies.is_empty() and copies[0].why == why and copies[0].game and list._copies.text.contains(str(copies.size())),
+		"a copy of the world that gave its place is there: %s" % [copies])
+	list._copies.pressed.emit()
+	await _frames(3)
+	var window := _over_worlds(main)
+	_check(window is CopiesWindow and not list.visible and window._rows.get_child_count() == copies.size(), "«Копии…» lists them")
+	await _sweep("the copies of a world")
+	await _has_room(main, window, "the copies of a world")
+	var back: Button = window._rows.get_child(0).get_child(1)
+	back.pressed.emit()
+	_check(not window._busy and back.text == "[go_back_for_sure]", "going back asks first")
+	back.pressed.emit()
+	main = await _main_after(main, 600)
+	var now := WorldBackups.listed(dir)
+	_check(main.menu.setup_screen is WorldList and now[0].why == WorldBackups.BEFORE and WorldStore.read_world(dir).error == ""
+		and now.any(func(b: Dictionary) -> bool: return b.name == copies[0].name), "the world is as it was, the one of now kept: %s" % [now])
+	return main
 
 
 ## The world of folder `dir` while another window of the game or a server on this computer plays it (WorldHold): it is not given
@@ -10610,7 +10680,7 @@ func _run_start() -> void:
 	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
 	await _frames(2)
 	_check(KnownBiomes.has(Biomes.of(main.clock.biome).get("id", "no biome")), "the biome the player stands in is one a new world may start in")
-	_shades("in a new world")
+	await _shades("in a new world")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
@@ -10753,11 +10823,22 @@ func _run_freeze() -> void:
 	main.perf.stalled.emit(30)
 	main.benchmark.running = false
 	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
+	# Only one who takes part in the testing is told (Settings.asks_freezes).
+	var agreed: Array = [s.improve, s.testing_unlocked]
+	s.improve = false
+	s.testing_unlocked = false
+	main.perf.stalled.emit(30)
+	_check(hud.froze == 0 and await _stall_card(false) == null, "without «Помощь в улучшении» no freeze is told of")
+	s.improve = true
 	# Under the pause the card waits.
 	hud.toggle_menu()
 	main.perf.stalled.emit(7)
 	await _wait_ms(300)
 	_check(main.menu.buttons.has("froze") and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
+	s.improve = false
+	main.menu.fill_page("top")
+	_check(not main.menu.buttons.has("froze"), "the consent taken back, the button is gone")
+	s.improve = true
 	hud.toggle_menu()
 	var card = await _stall_card(true)
 	_check(card != null and card.head().text == Lang.f("[froze_card]", [7]) and s.value("freeze_quiet"),
@@ -10817,6 +10898,8 @@ func _run_freeze() -> void:
 	await _try_report()
 	hud.froze = 0
 	s.keep("freeze_quiet", kept)
+	s.improve = agreed[0]
+	s.testing_unlocked = agreed[1]
 	root.size = was_size
 	await _frames(2)
 
@@ -10869,6 +10952,9 @@ func _line_aside() -> void:
 	main.perf.stalled.emit(6)
 	await _notices_come(hud)
 	var alone: Rect2 = line.call()
+	# A notice of the game's own may come beside it at any time: the line's own size is judged, and where the list begins.
+	var told: Control = hud.toasts.get_child(0)
+	var wide := told.get_combined_minimum_size()
 	hud.open_report()
 	await _frames(3)
 	var window = _report_window(hud)
@@ -10878,7 +10964,8 @@ func _line_aside() -> void:
 	# The menu is back, the interface hidden under it: it is laid out as it shows again.
 	hud.toggle_menu()
 	await _frames(2)
-	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	_check(line.call().position.is_equal_approx(alone.position) and is_instance_valid(told)
+		and told.get_combined_minimum_size().is_equal_approx(wide), "and back in its place: %s, it was %s" % [line.call(), alone])
 	hud.toggle_menu()
 	hud.toasts.clear()
 	main.controls.set_touch(touch)
@@ -10992,8 +11079,10 @@ func _run_craft() -> void:
 
 
 ## The things that stand on the land drawn throw their shade on the floor by them (FloorShade), `when`: they are known before
-## their chunks are drawn, or set down on those drawn already.
+## their chunks are drawn, or set down on those drawn already. The shade is laid a chunk a frame, and beasts lay a home at any
+## moment, so those waiting for their turn have it first.
 func _shades(when: String) -> void:
+	await _until(func() -> bool: return main.props.floor_shade._stale.is_empty(), 5000)
 	var stand := 0
 	var bare := []
 	for e: Dictionary in main.placed.things:
@@ -11046,7 +11135,7 @@ func _run_pit() -> void:
 	main.session.clock.time_of_day = 0.6
 	for i in 10:
 		await process_frame
-	_shades("set down in play")
+	await _shades("set down in play")
 
 
 func _run_save() -> void:
@@ -11197,7 +11286,7 @@ func _run_server_store() -> void:
 	var back := ghost.all(func(c: Vector3i) -> bool: return main.session.plans.cells.get(c) == "materials:planks" and main.plans.cells.get(c) == "materials:planks")
 	_check(back, "a blueprint left unbuilt comes back, on the screen too (%d of %d)" % [main.plans.cells.size(), ghost.size()])
 	await _frames(2)
-	_shades("in a world loaded")
+	await _shades("in a world loaded")
 	await _shade_with_chunk()
 	for c: Vector3i in ghost:
 		main.session.plans.cells.erase(c)

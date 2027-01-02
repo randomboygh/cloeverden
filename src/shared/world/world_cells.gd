@@ -190,6 +190,10 @@ var tree_pieces := {}
 ## The stumps nature counts the warm days of (ActionsNature.sprout_stumps), by the column of
 ## the stump: the warm day (Clock.warm_days) it was first seen a stump. Saved with its tree.
 var tree_cut := {}
+## The trees grown from saplings (ActionsFarm.grow_tree), by the column of the trunk: the warm day (Clock.warm_days) each
+## became a tree, by which it grows great in time (ActionsNature.grow_great); Growth.GREAT_AGE of a great tree, wherever
+## it came from, and of its stump.
+var tree_age := {}
 ## What grows on grass cells the player changed, by chunk (Vector2i) and then by cell:
 ## "" for grass cut short (its tall plants gone until spring, see Gathering.mow), or the
 ## id of the crop sown there (see Plants; Foliage draws it). Saved with the chunk.
@@ -280,7 +284,7 @@ const GATHERED_BUSH := ["bush_picked", "bush_twigs", "web_torn"]
 const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs", "web_torn"]
 ## Per-tree records (by the trunk's column, Vector2i), kept and saved with the chunk of
 ## the trunk.
-const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces", "tree_cut"]
+const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces", "tree_cut", "tree_age"]
 
 ## What the bodies stand on of the snowdrifts (src/shared/world/drifts.gd): empty until a
 ## body first needs it. An edit marks the mounds of the chunks it may change stale
@@ -452,6 +456,7 @@ func remove_chunk(key: Vector2i) -> void:
 		tree_fruits.erase(t)
 		tree_pieces.erase(t)
 		tree_cut.erase(t)
+		tree_age.erase(t)
 	tree_chunks.erase(key)
 	for cell: Vector3i in form_chunks.get(key, {}):
 		forms.erase(cell)
@@ -924,6 +929,7 @@ func add_tree(x: int, z: int, species: int) -> void:
 	trees[at] = species
 	tree_pieces.erase(at)
 	tree_cut.erase(at)
+	tree_age.erase(at)
 	if track_edits and not drift_state.is_empty():
 		_drifts_stale(x, z)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
@@ -942,6 +948,7 @@ func remove_tree(x: int, z: int) -> void:
 	tree_fruits.erase(at)
 	tree_pieces.erase(at)
 	tree_cut.erase(at)
+	tree_age.erase(at)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
 	if tree_chunks.has(key):
 		tree_chunks[key].erase(at)

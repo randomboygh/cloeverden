@@ -5,7 +5,7 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 The pause is the main menu ([screens.md](screens.md); the user's ask 2026-12-23, before that a menu of its own):
 `Hud.toggle_menu` (the menu button, Escape, `Away`) stops the game, saves it and opens `MainMenu` over the blurred world,
 the interface hidden; «Continue» or Escape closes it and the game goes on (`Hud.menu_closed`). Its first page has then what
-the pause alone had: «Send a report» after a long freeze (`Hud.froze`), «Server» (the window of the server made here) and
+the pause alone had: «Send a report» after a long freeze (`Hud.froze`, with «Help improve the game» on), «Server» (the window of the server made here) and
 «Testing» where it is allowed. «Settings» and «Testing» open the HUD's own settings window: the menu steps aside
 (`MainMenu.step_aside`) and the interface shows under it, so a change is seen at once; closed, the menu is back. The
 statistics' panel stands in the menu meanwhile (`Hud._stats_on_menu`) and goes on, and their key works.
