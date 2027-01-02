@@ -8,8 +8,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## lives in it, each to be picked at once. «Играть» (or Enter, or a second tap on the row picked) plays the world picked
 ## (`chosen`); where the character would begin from nothing the button says so and a second tap does not do it.
 ## The star at a row's start marks the world a favourite (Settings.favorite_worlds): it goes to the top, and its trash button is
-## greyed until the star is taken off. The square trash button at a row's end turns red on the first tap and deletes the world
-## from the device on the second. The world being played cannot be deleted (its button is greyed). «Сохранить в файл…» (WorldToFile),
+## greyed until the star is taken off. The trash button at the end of the row picked (the others show none) turns red on the
+## first tap and deletes the world from the device on the second. The world being played cannot be deleted (its button is greyed). «Сохранить в файл…» (WorldToFile),
 ## «Копии…» (CopiesWindow) and «Загрузить…», any file of the game's (LoadFile).
 ## In developer mode (Settings.testing_unlocked) the test world comes first (the one with slopes 1, shores 0) and the demo world
 ## last (DemoLand: a walled town and a castle on an island, its map the island round its start), saved or not; otherwise neither
@@ -22,6 +22,8 @@ extends "res://src/client/ui/kit/window.gd"
 const Journal := preload("res://src/shared/log/journal.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
@@ -59,9 +61,6 @@ const CONTINUE_AS := "res://src/client/ui/character/continue_as.gd"
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
 const ROW_H := 36
-const ROWS_GAP := 4
-## The trash and star buttons are square.
-const DELETE_WIDTH := ROW_H
 ## Rows shown before the list scrolls, at most and at least.
 const ROWS_MOST := 4
 const ROWS_LEAST := 2
@@ -109,6 +108,7 @@ var _looks: BoxContainer
 var _life: WorldLife
 ## The world picked in a line: its day and season, kind, time played and how large it is.
 var _about: Label
+var _list: PickList
 var _rows: VBoxContainer
 var _scroll: ScrollContainer
 var stage: FigureStage
@@ -130,7 +130,7 @@ var _told: Label
 var worlds: Array = []
 ## No world is saved on the device, not even one of the developer mode's.
 var _none_saved := false
-var _picks: Array[Button] = []
+var _picks: Array[PickRow] = []
 var _records: Array = []
 var picked := -1
 ## «Новый», made when first shown (NewWorld).
@@ -309,10 +309,11 @@ func _make_mine() -> void:
 	_about = Kit.note("")
 	_about.custom_minimum_size.y = ABOUT_H
 	_right.add_child(_about)
-	_rows = Kit.column(ROWS_GAP)
-	# A finger dragged over the world buttons scrolls them too.
-	_scroll = Kit.scroll(_rows, false)
-	_right.add_child(_scroll)
+	_list = PickList.new(true)
+	_rows = _list.rows
+	_scroll = _list.scroll
+	_right.add_child(_list)
+	_bins.paint = PickRow.arm
 	_told = Kit.note("", 0.0, UiStyle.GOOD)
 	_told.visible = false
 	_right.add_child(_told)
@@ -493,7 +494,7 @@ func layout(screen: Vector2) -> void:
 	_tall = 0.0
 	_see_rows(mini(most, ROWS_LEAST))
 	var least := _right.get_combined_minimum_size().y
-	var body := least + (most - mini(most, ROWS_LEAST)) * (ROW_H + ROWS_GAP)
+	var body := least + (most - mini(most, ROWS_LEAST)) * PickRow.H
 	if picked >= 0:
 		body = maxf(body, _left.get_combined_minimum_size().y)
 	body = clampf(body, least, maxf(least, room - (panel.get_combined_minimum_size().y - _mine.get_combined_minimum_size().y)))
@@ -503,7 +504,7 @@ func layout(screen: Vector2) -> void:
 
 ## The list is `n` rows tall.
 func _see_rows(n: int) -> void:
-	_scroll.custom_minimum_size.y = n * (ROW_H + ROWS_GAP) - ROWS_GAP
+	_list.see(n, PickRow.H)
 
 
 ## One row per saved world: the test world first (developer mode), then the starred ones,
@@ -527,7 +528,7 @@ func _fill() -> void:
 	worlds = (test_worlds() if dev else []) + starred + rest + (demo_worlds() if dev else [])
 	if worlds.is_empty():
 		var none := Kit.caption("[no_saved_worlds_yet]")
-		none.custom_minimum_size.y = ROW_H
+		none.custom_minimum_size.y = PickRow.H
 		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -554,33 +555,24 @@ func _add_row(i: int, star: bool) -> void:
 	var w: Dictionary = worlds[i]
 	var test: bool = w.seed == WorldStore.TEST_SEED
 	var demo: bool = w.seed == WorldStore.DEMO_SEED
-	var row := Kit.row(4)
+	var row := PickRow.new(_pick.bind(i))
 	_rows.add_child(row)
 	star = star and not test and not demo
-	var fav := Kit.icon_button("star" if star else "star_off",
-		"[take_the_star_off]" if star else "[star_the_world]", _star.bind(w.dir, not star), DELETE_WIDTH)
+	var fav := row.add_star(star, "[take_the_star_off]" if star else "[star_the_world]", _star.bind(w.dir, not star))
 	if test or demo:
 		# The test world is first anyway, the demo world last.
 		fav.disabled = true
 		fav.icon = null
-	row.add_child(fav)
-	var pick := Kit.button("", _pick.bind(i), 0, ROW_H)
-	pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	pick.clip_text = true
-	pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var pick := row.button
 	if w.saved != "":
 		pick.tooltip_text = Lang.f("[saved_played_min]", [Measure.stamp(w.saved), int(w.played / 60.0)])
 	if _is_current(w):
 		pick.tooltip_text += "\n" + Lang.t("[this_world_is_being_played]")
 	if not w.mods.is_empty():
 		pick.tooltip_text += Lang.f("[mods]", [Mods.summary(Mods.expand(w.mods))])
-	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# Every row as wide as the list, its delete button at the same place.
-	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(pick)
-	_picks.append(pick)
+	_picks.append(row)
 	_name_row(i)
-	var del := Kit.icon_button("trash", "[delete_the_world_tap_twice]", Callable(), DELETE_WIDTH)
+	var del := row.add_bin("[delete_the_world_tap_twice]")
 	if test or demo:
 		del.tooltip_text = "[reset_the_test_world_tap]" if test else "[reset_the_demo_world_tap]"
 		if w.dir == "":
@@ -598,7 +590,6 @@ func _add_row(i: int, star: bool) -> void:
 		del.disabled = true
 	else:
 		_bins.guard(del, _delete.bind(w.dir))
-	row.add_child(del)
 
 
 ## The words of row `i`: the world and when it was played, and under it what the character is there once that is read.
@@ -614,7 +605,7 @@ func _name_row(i: int) -> void:
 	if _records[i] != null:
 		life = Lang.f("[s_is_here_first]", [name]) if _records[i].is_empty() \
 			else "%s: %s" % [name, WorldLife.told_of(_records[i], _now_of(w))]
-	_picks[i].text = "%s%s\n%s" % [words, " · " + when if when != "" else "", life]
+	_picks[i].write(words, when, life)
 
 
 ## The moment of world `w` (Clock.now) as the list of worlds knows it: its day.
@@ -719,11 +710,9 @@ func _pick(i: int) -> void:
 			play()
 		return
 	picked = i
+	_bins.disarm()
 	for j in _picks.size():
-		if j == i:
-			UiStyle.accent(_picks[j])
-		else:
-			UiStyle.plain(_picks[j])
+		_picks[j].light(j == i)
 	_play.disabled = i < 0
 	if _hand != null:
 		# The testing worlds are the game's own.

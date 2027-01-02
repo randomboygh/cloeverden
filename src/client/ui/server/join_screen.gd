@@ -23,6 +23,8 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LanFinder := preload("res://src/client/net/lan_finder.gd")
 const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const ServerRow := preload("res://src/client/ui/server/server_row.gd")
 const ServerAbout := preload("res://src/client/ui/server/server_about.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
@@ -33,8 +35,8 @@ const CHARACTERS := "res://src/client/ui/character/characters_window.gd"
 ## How wide the rows are, as in «Создать сервер».
 const WIDTH := Kit.ROW
 const ROW_H := 30
-## A recent server's square trash button.
-const FORGET := 40
+## How wide a server's row is, in the frame of its list.
+const INNER := WIDTH - 2 * PickList.PAD
 
 signal chosen(url: String, name: String, password: String)
 signal cancelled
@@ -45,10 +47,13 @@ var _password: LineEdit
 var _error: Label
 ## The recent servers: their strip and their rows.
 var _recent: Control
+var _recent_list: PickList
 var _recent_rows: VBoxContainer
 ## The servers of the home network: who looks for them (null in the browser), their rows.
 var _lan: LanFinder
 var _lan_rows: VBoxContainer
+## The rows of those by address (ServerRow).
+var _lan_row := {}
 ## Asks the servers what they are; the rows of the recent ones by address (ServerRow) with how they last told they
 ## fight (ServerList.facts), and what the server in the address field tells.
 var _asker := ServerAsker.new()
@@ -57,6 +62,8 @@ var _known := {}
 var _about: ServerAbout
 ## The names of the recent servers by address.
 var _titles := {}
+## The address the rows are lit for.
+var _picked := ""
 ## Who goes in (the first of OwnCharacters.all), and the strip that says so.
 var _who := {}
 var _who_strip: PanelContainer = null
@@ -119,8 +126,10 @@ func _ready() -> void:
 		_fill_lan()
 	_recent = _strip("clock", "[recent]")
 	server.add_child(_recent)
-	_recent_rows = Kit.column(4)
-	server.add_child(_recent_rows)
+	_recent_list = PickList.new()
+	_recent_rows = _recent_list.rows
+	_bins.paint = PickRow.arm
+	server.add_child(_recent_list)
 	_fill_recent(recent)
 	_asker.ask(ServerList.normalize(_url.text), _now())
 	_tell_about()
@@ -256,14 +265,12 @@ func _fill_recent(recent: Array[Dictionary]) -> void:
 	_asked_rows.clear()
 	_titles.clear()
 	_recent.visible = not recent.is_empty()
+	_recent_list.visible = _recent.visible
 	for r: Dictionary in recent:
-		var row := Kit.row(4)
 		var url: String = r.url
-		var its := ServerRow.new(r.title if r.title != "" else Lang.t("[server_name]"), _short(url), WIDTH - FORGET - 4, _pick.bind(url))
-		row.add_child(its.button)
-		row.add_child(_bins.guard(Kit.icon_button("trash", "[remove_the_server_from_the]", Callable(), FORGET),
-			_forget.bind(url)))
-		_recent_rows.add_child(row)
+		var its := ServerRow.new(r.title if r.title != "" else Lang.t("[server_name]"), _short(url), INNER - PickRow.SIDE, _pick.bind(url))
+		_bins.guard(its.row.add_bin("[remove_the_server_from_the]"), _forget.bind(url))
+		_recent_rows.add_child(its.row)
 		_asked_rows[url] = its
 		_titles[url] = r.title
 		_known[url] = ServerList.facts(url)
@@ -282,6 +289,17 @@ func _tell_rows() -> void:
 			facts.is_empty() and _asker.state(url) == ServerAsker.SILENT)
 
 
+## The rows of the server in the address field are lit: it is the one picked.
+func _light() -> void:
+	var url := ServerList.normalize(_url.text)
+	if _picked != url:
+		_picked = url
+		_bins.disarm()
+	for rows: Dictionary in [_asked_rows, _lan_row]:
+		for of: String in rows:
+			rows[of].light(of == url)
+
+
 ## What the server of `url` told of itself: in answer to the question, or in the home network; {} nothing.
 func _facts(url: String) -> Dictionary:
 	if _asker.state(url) == ServerAsker.TOLD:
@@ -292,6 +310,7 @@ func _facts(url: String) -> Dictionary:
 ## Shows what the server in the address field tells of itself, or how the asking goes.
 func _tell_about() -> void:
 	var url := ServerList.normalize(_url.text)
+	_light()
 	var facts := _facts(url)
 	_tell_going(url, facts)
 	if not facts.is_empty():
@@ -316,18 +335,23 @@ func _tell_about() -> void:
 ## heard, a line says they are looked for.
 func _fill_lan() -> void:
 	Kit.clear(_lan_rows)
+	_lan_row.clear()
 	var found := _lan.servers()
 	if found.is_empty():
 		_lan_rows.add_child(Kit.note("[looking_for_servers_on_this]", WIDTH))
 		return
+	var list := PickList.new()
+	_lan_rows.add_child(list)
 	for c: Dictionary in found:
 		var url: String = c.url
 		var its := ServerRow.new(c.title if c.title != "" else Lang.t("[server_name]"),
-			_short(url) if c.same else "%s · %s" % [Lang.t("[another_version]"), _short(url)], WIDTH, _pick.bind(url, c.password))
+			_short(url) if c.same else "%s · %s" % [Lang.t("[another_version]"), _short(url)], INNER, _pick.bind(url, c.password))
 		its.tell(c)
 		if not c.same:
-			its.button.modulate.a = 0.55
-		_lan_rows.add_child(its.button)
+			its.row.modulate.a = 0.55
+		list.rows.add_child(its.row)
+		_lan_row[url] = its
+	_light()
 
 
 func _process(_delta: float) -> void:

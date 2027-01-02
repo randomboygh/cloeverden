@@ -130,7 +130,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
     device that lives there, with «Choose»; «Play» then says «Begin here from scratch», and a second tap on the row does not
     do it. The records are read a world a frame, the whole of the world picked by a worker thread.
   - A star at a row's start puts the world first (`Settings.favorite_worlds`, folders' names) and greys its trash until taken off;
-    the square trash button: the first touch paints it red, the second deletes; for the test world and the demo world (the first row
+    the trash, seen at the row picked alone (kit `PickList`): the first touch paints it red, the second deletes; for the test world and the demo world (the first row
     and the last, `WorldList.test_worlds` and `demo_worlds`, both in the developer mode only, saved or not) it resets. Under the
     list one line (`Kit.acts_row`): «Save to a file…», «Load…», «Backups (3)…» where the world has any and
     «Update the world…» for a world of before (not for a server) as icons, and «Play»; a world given away says so in the place of when it was saved. Recent

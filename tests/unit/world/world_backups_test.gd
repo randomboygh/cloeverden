@@ -207,10 +207,10 @@ func _test_page() -> void:
 	var page := BackupsPage.new(func(line: String) -> void: ran.append(line))
 	var told := {"every": 24.0, "keep": 7, "busy": false, "list": []}
 	page.show_backups(told)
-	_check(page._rows.get_child_count() == 1 and not page._make.disabled, "none yet")
+	_check(page._none.visible and page._rows.get_child_count() == 0 and not page._make.disabled, "none yet")
 	told.list = [{"name": "b", "at": 2000000, "why": "before", "day": 4, "ran": 1.0, "size": 5000}, {"name": "a", "at": 1000000, "why": "planned", "day": 2, "ran": 1.0, "size": 5000}]
 	page.show_backups(told)
-	var back: Button = page._rows.get_child(1).get_child(1)
+	var back: Button = page._rows.get_child(1).act
 	back.pressed.emit()
 	page.show_backups(told)
 	_check(page._rows.get_child_count() == 2 and ran.is_empty() and back.text == "[go_back_for_sure]", "going back asks first, and a look at the server does not forget it")

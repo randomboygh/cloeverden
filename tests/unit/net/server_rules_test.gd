@@ -167,8 +167,10 @@ func _test_row() -> void:
 	var line: Control = long.button.get_child(0)
 	_check(line.get_combined_minimum_size().x <= 288.0 - 2 * ServerRow.PAD,
 		"a long name gives way to the players and the address: %s" % line.get_combined_minimum_size().x)
-	row.button.free()
-	long.button.free()
+	row.light(true)
+	_check(row.row.on and row._name.get_theme_color("font_color") == UiStyle.ACCENT, "the one in the address field is lit")
+	row.row.free()
+	long.row.free()
 
 
 func _test_about() -> void:
