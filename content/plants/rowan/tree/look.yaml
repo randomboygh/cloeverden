@@ -8,7 +8,7 @@
 # its leaves' middle step turns in autumn (none: the season's shared tint); fruit, fruit_size: the colour of its
 # fruit in summer and how many px across (none: no fruit); evergreen: it
 # keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
-# looks came with.
+# looks came with. room: the cells over its trunk up to its lowest leaves there, where more than TreeLooks.ROOM.
 leaves: ["#263d1b", "#324b25", "#415d2d", "#537642", "#6e9b5b", "#a0c25f", "#c2e56d"]
 bark: ["#433b35", "#5f5349", "#7d6d5e", "#baa794"]
 blossom: ["#615b43", "#797257", "#978e6c", "#c3b994", "#e2d9b6", "#f2ecd2", "#fdfaea"]
@@ -25,6 +25,7 @@ looks:
   - {size: 0.68, variant: 1, trunk: 4, ring: [[0, 0.1, -0.3, 3.1], [9.8, 0.7, -1.7, 2.1], [19.5, 2.2, -3.8, 1.7], [32, 6.2, -3.9, 1.2]], crown: [-4, -4, 9, 9, "AAAAAAAAAwMDAwAAAAAAAAAAAAAAAAQCAwQDBAMEAwMAAAAAAAAAAAMDAwQDBAIFAwQDBAQBBAIEAgQCAwQDBAMEAwQDBAMEBAIEAgMEAwQDBAMEAwQDBAMCBAIEAgMEAwQDBAMEAwQDAgMCAAAEAgQCAwQDBAMEAwMDAgQBAAAAAAUBBAIEAwMDBQEAAAAAAAAAAAAAAAAFAQUBAAAAAAAA"]}
   - {size: 1.00, variant: 0, trunk: 6, ring: [[0, -0.1, 0.2, 7.1], [6.9, -0.3, 0.9, 5.5], [21.7, -2.3, 6.5, 4.1], [32.1, -4.6, 9.1, 3.3], [46.8, -7.1, 9.7, 1.9]], crown: [-4, -4, 10, 10, "AAAAAAAAAAAGAQYBAAAAAAAAAAAAAAAABAMEAwUCBQIFAQAAAAAAAAAABAQEBAQEBQMFAwQEBAIAAAAABwEEBAQEAwUDBgQFBAUEBAYBAAAEBAQFBAUEBAQFAwYDBgQEBgEAAAYCBAQEBQQFBAUEBQQFBAQFAwYBBQMEBQQFBAUEBQQEBAQFAwUCAAAGAQQFBAUEBQQEBAQEBAQCAAAAAAAABQIFAwUDBQMEBAQDAAAAAAAAAAAAAAAABQEFAQYBAAAAAAAAAAA="]}
   - {size: 1.00, variant: 1, trunk: 5, ring: [[0, 0.2, 0, 7.1], [7.9, 1, 0, 5.4], [20.8, 6.1, -0.9, 4.2], [40, 15.5, -3.9, 2.4]], crown: [-3, -5, 9, 11, "AAAAAAAABgEFAgYBBgEAAAAAAAAGAQUDBAQEAwQEBQIGAQAABQEFAwQEBAQEBAQEBAQHAQAABQMFAwQEBAUEBQQFBAQEBAYCBgIEBAQEBAUEBQQFBAUEBQYCBwEEBAQFBAUEBQQFBAUEBAUDBgEEAwQEBAUEBQQFBAUEBAUBBgEEAwQEBAQEBQQFBAUEBAUCAAAAAAUDBAQEAwQEBQMFAwYBAAAAAAUBBQEFAgUCBQIFAQAAAAAAAAAAAAAAAAAABQEAAAAA"]}
+  - {size: 1.50, variant: 0, trunk: 9, ring: [[0, -0.1, 0.2, 9.1], [8.6, -0.4, 0.9, 7.3], [22.2, -1.5, 5.7, 6], [38.1, -5, 11.6, 4.8], [50.8, -7.2, 13.6, 4], [67.9, -10.3, 14.1, 2.5]], crown: [-6, -6, 13, 14, "AAAAAAAAAAAAAAAACQEJAQAAAAAAAAAAAAAAAAAAAAAAAAAACAEIAwkBAAAAAAAAAAAAAAAAAAAKAQYFBgUGBAYFBgUGAgcBAAAAAAAAAAAIAQYFBgUGBQYGBgYGBQYFBwQHAgAAAAAIAQYFBgUFBgUHBwUHBAYGBgYGBQcCAAAAAAgCBgUGBgUHBQcFCAUIBwYFBwYGBgUIAgAACAIGBQUHBQcGBwcGBQcHBQUHBQcHBQcDAAAHAwYFBgYFBwYGBwUJBAcGBgYGBAYGBwQIAgcCBgYGBQUHBgcGBgYHBwUGBgYFBgUHBAkBAAAGBQYGBgcGBwcFBgcGBwYFBgYHBAcCAAAAAAYFBgUGBgcFBwUGBgYGBgYGBQcDAAAAAAAACQEHAwgDCAMGBQYFBgUGBQcEAAAAAAAAAAAAAAkBCAEIAgYFBgUHAwcDBwEAAAAAAAAAAAAAAAAAAAkBCAIIAQcBAAAAAAAAAAAAAA=="]}
 wood: ["#5e3a30", "#7a4f42", "#906354", "#a47b68", "#c49a7c", "#dcb696", "#e0a040"]
 # The stump a felled tree leaves, one a look: top (px its cut stands over its foot, where the exporter
 # cuts it), ring (its bark as a tree's), which hold a body off (Body).
@@ -35,6 +36,7 @@ stumps:
   - {size: 0.68, variant: 1, top: 4.5, ring: [[0, 0.1, -0.2, 3], [4.5, 0.3, -0.6, 2.5]]}
   - {size: 1.00, variant: 0, top: 6.5, ring: [[0, -0.1, 0.1, 7], [6.5, -0.3, 0.8, 5.6]]}
   - {size: 1.00, variant: 1, top: 6.5, ring: [[0, 0.1, 0, 7], [6.5, 0.7, 0.1, 5.6]]}
+  - {size: 1.50, variant: 0, top: 8.4, ring: [[0, -0.1, 0.1, 9.1], [8.4, -0.4, 0.9, 7.3]]}
 # The pieces lying in the woods (Growth.place_piece): logs and twigs, what the axe makes of it; reach, cells
 # it lies out from its column at most; axis, the line a log's and a fallen trunk's bark lies along ([x, y,
 # z, radius], px, its own frame: x along its way); a broken trunk's top and ring, as a stump's (Body).

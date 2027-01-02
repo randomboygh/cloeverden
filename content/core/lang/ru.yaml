@@ -3123,6 +3123,8 @@
 "[field.trees.seed_tries.about]": "Попыток найти место"
 "[field.trees.stump_sprouts]": "Поросль от пня"
 "[field.trees.stump_sprouts.about]": "Тёплых лет, пока невыкорчеванный пень не даст молодое дерево (0 — никогда)"
+"[field.trees.great_years]": "Огромное через"
+"[field.trees.great_years.about]": "Тёплых лет, пока большое дерево, выросшее из саженца, не станет огромным (0 — никогда)"
 "[field.bushes.tint]": "Оттенок"
 "[field.bushes.tint.about]": "Цвет листвы"
 "[field.bushes.berries]": "Ягоды"

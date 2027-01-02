@@ -334,7 +334,7 @@ func _test_saplings() -> void:
 	clock.season = 1
 	actions.grow_fields(young_days * 0.6, 0.0)
 	_check(actions.growth(root) > 0.0 and w.get_cell(11, 1, 13) == Mat.GRASS and w.get_cell(11, 2, 13) == Mat.AIR
-		and Plants.stage(sapling, w.field_at(root)[1]) == 1, "a sapling grows unwatered on grass, a sprout then a shoot")
+		and Plants.stage(sapling, w.field_at(root)[1]) == 2, "a sapling grows unwatered on grass, a sprout, a shoot, then a small tree")
 	actions.grow_fields(young_days * 0.5, 0.0)
 	actions.grow_fields(0.01, 0.0)
 	_check(w.trees.has(Vector2i(11, 13)) and w.get_cell(11, 2, 13) == Mat.LOG and w.field_at(root)[2] == 1.0

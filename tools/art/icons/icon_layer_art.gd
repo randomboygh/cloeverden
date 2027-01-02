@@ -11,7 +11,6 @@ const GRIDS := {
 	"turnip": [".k.jk.", "..kj..", ".gfff.", ".gffe.", ".cccb.", "..cb.."],
 	"thyme": [".hg.hg", ".gfgf.", "..dc..", ".dcbc.", "..cb.."],
 	"porcini": [".dcc..", "dcccb.", "ccbbbb", ".gff..", ".gffe.", ".ffe.."],
-	"carrot": ["....gf", "...gfg", "..dcf.", ".dcb..", ".cb...", "b....."],
 	"honeyf": [".dc...", "dccbdc", ".g.cbb", ".gf.f.", "..ffe."],
 	"beet": [".g..f.", "..gf..", ".dccb.", ".cccb.", "..cb..", "..b..."],
 	"mimosa": [".dc...", ".cbdc.", "..gcb.", "dcgf..", "cbf...", "..f..."],
@@ -86,8 +85,6 @@ const GRIDS := {
 	"pear": ["..gf.", "..c..", ".dcb.", "dccbb", "ccbbb", ".bbb."],
 	"plumb": ["..gf.", ".dcb.", "dccbb", "ccbbb", ".bbb."],
 	"cloudj": [".gff.", "dcdcb", "cbcbb", ".cbb.", "..b.."],
-	"moccasin": ["hgff....", "cccb....", "dcccb...", "dccccccb", "cbbbbbbb"],
-	"bast_shoe": ["ddcb....", "cbcb....", "dcbcdc..", "cbcbcbcb", "babababa"],
 	"sandal": [".dc.", "dccb", "dhgb", "hccg", "dccb", ".cb.", "hggf", "dccb", ".cb."],
 }
 
@@ -99,7 +96,6 @@ const LAYERS := {
 	"turnip_seeds": [["heap", ["roast"], 0, 7, false], ["turnip", ["white", "purple", "leaf"], 3, 2, true]],
 	"thyme_seeds": [["heap", ["roast"], 0, 7, false], ["thyme", ["leaf", "pink"], 3, 3, true]],
 	"porcini_seeds": [["heap", ["roast"], 0, 7, false], ["porcini", ["mushroom", "bone"], 3, 2, true]],
-	"carrot_seeds": [["heap", ["nut"], 0, 7, false], ["carrot", ["orange", "leaf"], 3, 2, true]],
 	"honey_fungus_seeds": [["heap", ["nut"], 0, 7, false], ["honeyf", ["nut", "bone"], 3, 3, true]],
 	"beet_seeds": [["heap", ["bark"], 0, 7, false], ["beet", ["raspberry", "leaf"], 3, 2, true]],
 	"mimosa_seeds": [["heap", ["bark"], 0, 7, false], ["mimosa", ["yellow", "leaf"], 3, 2, true]],
@@ -186,8 +182,6 @@ const LAYERS := {
 	"pear_jam": [["jar", ["glass", "nut", "linen", "cord"], 1, 0, false], ["pear", ["yellow", "leaf"], 0, 5, true]],
 	"plum_jam": [["jar", ["glass", "purple", "linen", "cord"], 1, 0, false], ["plumb", ["berry", "leaf"], 0, 6, true]],
 	"cloudberry_jam": [["jar", ["glass", "cloudberry", "linen", "cord"], 1, 0, false], ["cloudj", ["cloudberry", "leaf"], 0, 6, true]],
-	"moccasins": [["moccasin", ["suede", "bone"], 4, 3, false], ["moccasin", ["suede", "bone"], 1, 5, true]],
-	"bast_shoes": [["bast_shoe", ["bast"], 4, 3, false], ["bast_shoe", ["bast"], 1, 5, true]],
 	"sandals": [["sandal", ["hidebrown", "bone"], 7, 1, false], ["sandal", ["hidebrown", "bone"], 1, 2, true]],
 }
 
@@ -250,16 +244,16 @@ const ART := {
 	]],
 	"iron_ore": [["rock", "madder"], [
 		"............",
-		"............",
-		"....cccb....",
-		"...hggcbbb..",
-		"..cdhggfbbb.",
-		".ccbbbhgfba.",
-		".hgfbbbbbba.",
-		".bhggfbbhga.",
-		".bbbbhgfgfa.",
-		"..abaaffaa..",
-		"...aaaaa....",
+		"....ddcb....",
+		"..cdccbbb...",
+		".cdcchgbbb..",
+		".cchgffbbba.",
+		".chgfebbbba.",
+		".bbffbbhgba.",
+		".bbbbbhgfea.",
+		".bhgbbbffaa.",
+		"..gfebbaaa..",
+		"...aaaaaa...",
 		"............",
 	]],
 	"platinum_ore": [["rock", "platinum"], [
@@ -280,7 +274,6 @@ const ART := {
 
 const VARIANTS := {
 	"tin_ore": ["copper_ore", {"rock": "coalit", "copper": "tin"}],
-	"rubber_boots": ["slot_feet", {"ghost": "rubberlit"}],
 	"cord_sling": ["leather_sling", {"leather": "straw"}],
 	"bronze_needle": ["copper_needle", {"copper": "bronze"}],
 	"iron_needle": ["copper_needle", {"copper": "iron"}],

@@ -363,6 +363,9 @@ Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and
 - 12 by 12 (`UiStyle.ICON_SIDE`), as the things' pictures, shown as drawn and not cut. Smaller ones are only arrows, «?» and the
   minus, which stand in a line or a low button; larger ones are what is drawn for paper or over the world (`finger`,
   `mouse_big_*`, `work_lock*`). `ui_test` holds the list (`ICONS_APART`).
+- The gestures' (`g_…`, the wheel and over a head) are 16 by 16 with a dark edge of their own, as they stand over the world: the
+  game's own figure makes the gesture (brown hair, cream face and round hands, never an arm, an amber shirt), what moves is an
+  amber arrow or dash (user 2027-01-02). A button that needs one takes a 12 by 12 picture (`whistle`).
 - Cream (`w`) with an amber part (`a`); blue, green, red, brown and steel only where the colour says something (water, a
   plant, a refusal, earth, a tool's head).
 - The light falls from the upper left: the right and the lower edges take the shade of their colour (`m`, `o`, `c`, `q`,

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The pictures of what pigs give (backlog 2ав line 10): the carcass, the lard fresh, salted and smoked, the truffle they dig up
-## and the roast made with it. A part of IconArt (PARTS), its format there.
+## and the roast made with it, and the piglet held in the arms, one for each breed. A part of IconArt (PARTS), its format there.
 
 const ART := {
 	# A pig on its side, its snout to the right.
@@ -91,6 +91,54 @@ const ART := {
 		"............",
 		"............",
 	]],
+	"live_pigling": [["bark", "meat"], [
+		"............",
+		"..cb....cb..",
+		"..ccdddcbb..",
+		"..dcccccbb..",
+		"..dAcccAbb..",
+		"..dcccccbb..",
+		"..cfgggfba..",
+		"..cgEgEfba..",
+		"...cffffb...",
+		"..dccccbbb..",
+		"..cb....ba..",
+		"............",
+	]],
+	"live_pigling_jack_spotted": [["pigskin", "meat", "coal"], [
+		"............",
+		"..cb....kj..",
+		"..ccddkkjj..",
+		"..dccckkjb..",
+		"..dAcckIbb..",
+		"..dcccccbb..",
+		"..cfgggfba..",
+		"..cgEgEfba..",
+		"...cffffb...",
+		"..kkcccbbj..",
+		"..kj....jj..",
+		"............",
+	]],
+	"live_pigling_jack_belted": [["coalit", "meat", "pigskin"], [
+		"............",
+		"..cb....cb..",
+		"..ccdddcbb..",
+		"..dcccccbb..",
+		"..dAcccAbb..",
+		"..dcccccbb..",
+		"..cfgggfba..",
+		"..cgEgEfba..",
+		"...kffffj...",
+		"..lkkkkjjj..",
+		"..cb....ba..",
+		"............",
+	]],
 }
 
-const VARIANTS := {}
+# The piglet's coats, by the breeds of creatures.yaml; the spotted and the belted one are drawn apart.
+const VARIANTS := {
+	"live_pigling_jack_brown": ["live_pigling", {}],
+	"live_pigling_jack_black": ["live_pigling", {"bark": "coalit"}],
+	"live_pigling_jack_pink": ["live_pigling", {"bark": "pigskin"}],
+	"live_pigling_jack_ginger": ["live_pigling", {"bark": "nut"}],
+}
