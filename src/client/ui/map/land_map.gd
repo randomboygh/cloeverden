@@ -1,7 +1,7 @@
 extends PanelContainer
 ## A map of a world's land drawn by its generator (WorldGen.lay_out), seen from above, in
-## the frame of the character's figure (UiStyle.stage): «Новая игра» shows the land round
-## the middle of the world being set up (WorldSetup), «Загрузить игру» the land round
+## the frame of the character's figure (UiStyle.stage): «Новый мир» shows the land round
+## the middle of the world being set up (NewWorld), «Мир» the land round
 ## where the character of a saved world stood (WorldList). It is drawn a few rows a frame
 ## (MAP_BUDGET_US), never all at once. Four arrows at the middles of the frame's sides
 ## move it MOVE of its size that way: the part still in sight is moved over, only the new

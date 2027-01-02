@@ -1,7 +1,6 @@
 extends BoxContainer
-## The tab «Персонаж» of «Новая игра» (WorldSetup), «Создать сервер» (HostScreen) and
-## «Присоединиться» (JoinScreen), first of their tabs (plan/mvp.md, stage 3: a character
-## always belongs to its world): the figure drawn big (FigureStage, as on the inventory's
+## A character's name and looks: «Персонаж» (CharactersWindow, EditCharacter) and the tab of «Создать сервер» (HostScreen)
+## and «Присоединиться» (JoinScreen), first of their tabs: the figure drawn big (FigureStage, as on the inventory's
 ## «Персонаж»: turned by a drag, a tap or its arrows, `set_wide` on a wide screen) beside
 ## its rows in landscape (`vertical` false) or over them upright, the rows `rows_width`
 ## wide (inset as the settings' rows unless the window's page is); with `fills` the pictures of the looks take the
@@ -42,6 +41,9 @@ var name_row: HBoxContainer
 ## Whether the player had no name before this page, and the list of names (MadeName) the one made up is of.
 var name_is_new := false
 var _names := ""
+## The name and looks of a character that is not on this device yet, or is changed only once the player says so («Персонаж»,
+## CharactersWindow): {"name", "made" (its name was made up), "looks"}; null: those of the one who plays, kept as they are picked.
+var draft: Variant = null
 ## The looks picked (Looks.clean) and what picks them.
 var looks := {}
 var board: LooksBoard
@@ -50,7 +52,8 @@ var _any: Button
 var _saved: VBoxContainer = null
 
 
-func _init(rows_width: float, inset := true, fills := false) -> void:
+func _init(rows_width: float, inset := true, fills := false, of_draft: Variant = null) -> void:
+	draft = of_draft
 	add_theme_constant_override("separation", 10)
 	stage = FigureStage.new()
 	add_child(stage)
@@ -63,21 +66,21 @@ func _init(rows_width: float, inset := true, fills := false) -> void:
 	rows.add_child(Kit.caption("[name]"))
 	name_field = Kit.field("[how_others_will_see_you]", 0.0, 0, Kit.FIELD_H)
 	name_field.max_length = ServerList.NAME_MAX
-	name_field.text = ServerList.player_name()
+	name_field.text = _name()
 	name_field.text_changed.connect(func(t: String) -> void:
 		name_field.remove_meta(Kit.TextField.OFFERED)
-		ServerList.set_player_name(t.strip_edges()))
-	name_field.set_meta(Kit.TextField.OFFERED, ServerList.name_is_made())
+		_keep_name(t.strip_edges(), false))
+	name_field.set_meta(Kit.TextField.OFFERED, _is_made())
 	# One made up comes back when nothing was typed in its place.
 	name_field.focus_exited.connect(func() -> void:
-		if name_field.text == "" and ServerList.name_is_made():
-			name_field.text = ServerList.player_name())
+		if name_field.text == "" and _is_made():
+			name_field.text = _name())
 	name_field.text_submitted.connect(func(_t: String) -> void: name_field.release_focus())
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row = Kit.row(6)
 	name_row.add_child(name_field)
 	rows.add_child(name_row)
-	looks = Looks.clean(ServerList.player_looks())
+	looks = Looks.clean(ServerList.player_looks() if draft == null else draft.looks)
 	_any = Kit.button("[random_looks]", _roll, 0.0, Kit.FIELD_H)
 	_any.icon = UiStyle.icon("dice")
 	name_row.add_child(_any)
@@ -90,10 +93,25 @@ func _init(rows_width: float, inset := true, fills := false) -> void:
 	if fills:
 		rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if not ServerList.has_name():
+	if not ServerList.has_name() if draft == null else draft.name == "":
 		name_is_new = true
 		_make_name()
 	_show_looks()
+
+
+func _name() -> String:
+	return ServerList.player_name() if draft == null else draft.name
+
+
+func _is_made() -> bool:
+	return ServerList.name_is_made() if draft == null else draft.get("made", false)
+
+
+func _keep_name(name: String, made: bool) -> void:
+	if draft == null:
+		ServerList.set_player_name(name, made)
+	else:
+		draft.merge({"name": name, "made": made}, true)
 
 
 ## Another character plays on this device now (CodeWindow): their name and looks.
@@ -111,7 +129,7 @@ func another() -> void:
 func _make_name() -> void:
 	_names = MadeName.list_for(looks)
 	name_field.text = MadeName.pick(_names, name_field.text)
-	ServerList.set_player_name(name_field.text, true)
+	_keep_name(name_field.text, true)
 	name_field.set_meta(Kit.TextField.OFFERED, true)
 
 
@@ -126,16 +144,19 @@ func _roll() -> void:
 	rng.randomize()
 	var was := name_field.text
 	_take(Looks.random(rng))
-	if ServerList.name_is_made() and name_field.text == was:
+	if _is_made() and name_field.text == was:
 		_make_name()
 
 
 ## Looks `next` are the ones picked: kept and shown.
 func _take(next: Dictionary) -> void:
 	looks = Looks.clean(next)
-	ServerList.set_player_looks(looks)
+	if draft == null:
+		ServerList.set_player_looks(looks)
+	else:
+		draft.looks = looks
 	# A name made up goes with the look, till the player types one.
-	if ServerList.name_is_made() and MadeName.list_for(looks) != _names:
+	if _is_made() and MadeName.list_for(looks) != _names:
 		_make_name()
 	_show_looks()
 	looks_changed.emit(looks)

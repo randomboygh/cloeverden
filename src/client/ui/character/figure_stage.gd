@@ -1,6 +1,6 @@
 extends PanelContainer
 ## The character drawn big, the same on every «Персонаж» tab (the inventory's, PersonPanel;
-## those of «Новая игра», «Создать сервер» and «Присоединиться», CharacterPage): `preview`
+## those of the window «Персонаж», «Создать сервер» and «Присоединиться», CharacterPage): `preview`
 ## (FigurePreview) in a window's frame (UiStyle.stage), the part CROP of its frame drawn
 ## PIXELS screen pixels a pixel on an upright screen and PIXELS_WIDE on a wide one
 ## (set_wide), the arrows that turn it in the frame's bottom corners: a step by a tap, on and on while held.

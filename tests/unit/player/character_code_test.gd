@@ -308,6 +308,14 @@ func _test_several() -> void:
 		_check(PlayerCode.add("%d" % i, {}), "one more")
 	_check(not PlayerCode.has_room() and not PlayerCode.add("more", {}) and ServerList.player_name() == "%d" % (PlayerCode.ASIDE - 1)
 		and PlayerCode.others().size() == PlayerCode.ASIDE + 1, "no more than there is room for, and none is lost")
+	# One who has a name alone so far: in a browser a world of one's own needs no key.
+	_new_device()
+	DirAccess.remove_absolute(ServerList.path)
+	_check(not PlayerCode.somebody() and PlayerCode.add("Аня", {"hair": 1}) and PlayerCode.somebody() and PlayerKey.known() == null, "one with a name is somebody")
+	_check(PlayerCode.add("Вова", {"hair": 2}) and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня" and "" in PlayerCode.others()[0],
+		"and is set aside as any other, the worlds of no key theirs")
+	_check(PlayerCode.go_back(0, "Вова") and ServerList.player_name() == "Аня" and not PlayerCode.entered() and CharacterCode.is_code(PlayerCode.known())
+		and PlayerCode.names().size() == 1, "back, they are the device's own still, with a code by now")
 	# The servers are each character's own.
 	_new_device()
 	DirAccess.remove_absolute(ServerList.path)

@@ -1,9 +1,9 @@
-extends RefCounted
+extends "res://src/client/net/servers_file.gd"
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
 ## «Присоединиться» screen lists them), what each last told of itself (facts), by which code each met the player (met),
 ## what the cards of servers last showed the player (seen), the players hidden in their worlds (hidden), the name the
-## player goes by, how long they have been on servers, and the keys servers gave the player, by address, before a player
+## player goes by and where they were last (servers_file.gd), how long they have been on servers, and the keys servers gave the player, by address, before a player
 ## was known by their device's key (PlayerKey, OldKeys). It is the character's: a file of saves brings it with them.
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
@@ -11,8 +11,6 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 
-## The file; a test points it elsewhere.
-static var path := "user://servers.cfg"
 ## Servers kept in the list of recent ones, the newest first.
 const RECENT := 5
 ## Servers whose card is remembered as seen (`seen`), longer than the recent ones.
@@ -28,12 +26,6 @@ const MET_MOST := 32
 const NAME_MAX := 24
 ## Letters of an address read (normalize).
 const ADDRESS_MOST := 512
-
-
-static func _read() -> ConfigFile:
-	var cfg := ConfigFile.new()
-	cfg.load(path)
-	return cfg
 
 
 ## The keys servers gave the player before protocol 16 (none is added any more): the one of `url`
@@ -201,11 +193,6 @@ static func set_hidden(world: String, names: Dictionary) -> void:
 	for i in all.size() - HIDDEN_WORLDS:
 		cfg.erase_section_key("hidden", all[i])
 	cfg.save(path)
-
-
-## The name the player went by last time, "" before the first.
-static func player_name() -> String:
-	return str(_read().get_value("player", "name", ""))
 
 
 ## Whether the player has had a name here, be it "" they left it at.

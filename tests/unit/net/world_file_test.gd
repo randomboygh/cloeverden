@@ -12,6 +12,8 @@ const PlayerCode := preload("res://src/client/net/player_code.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const SaveChoice := preload("res://src/client/save_choice.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
+const CharacterFile := preload("res://src/client/ui/character/character_file.gd")
 
 const TOP := "user://test_world_file"
 const ZIP := TOP + "/world.zip"
@@ -57,6 +59,7 @@ func run() -> void:
 	_test_chunks()
 	_test_mods()
 	_test_map()
+	_test_to_own()
 	WorldStore.erase_dir(TOP)
 
 
@@ -529,3 +532,41 @@ func _test_map() -> void:
 	WorldStore.write_json_at(_dir() + "/world.json", _meta({"id": ID.reverse()}))
 	_take([FRIEND])
 	_check(FileAccess.get_file_as_string(_dir() + "/map/0_0.bin") == "of the server", "but not that of another world in its place")
+
+
+## A file for the player's own other device has the character and the map, which the one for a friend has not: there the character
+## plays on, though another one was there. So does one of two who live in the world, whichever of them has it now.
+func _test_to_own() -> void:
+	_device("own_a")
+	_world(_full({"placed": []}))
+	var who := {"code": CharacterCode.make(), "moves": [], "name": "Ann", "looks": {"skin": 2}}
+	var key: String = PlayerCode.keys_of_given(who)[0]
+	var job := WorldFile.new()
+	_check(job.pack(_dir(), [ME, OLD], ZIP, [], who), "packed")
+	while not job.step(1000):
+		pass
+	var files := _unzip()
+	_check(files.has(CharacterFile.CHARACTER) and files.get("world/map/0_0.bin", PackedByteArray()).get_string_from_utf8() == "the giver's map", "with the character and the map: %s" % [files.keys()])
+	_check(SavesFile.kind_of(ZIP) == SavesFile.ONE_WORLD and not files.has("world/player.code") and not "the password" in str(files[("world/" + WorldStore.ACCESS)].get_string_from_utf8()),
+		"a world's file as any other, without the passwords")
+	_give()
+	_check(not _unzip().has(CharacterFile.CHARACTER) and not _unzip().has("world/map/0_0.bin"), "the one for a friend has neither")
+	# The world of two characters of the device, the other one its own now: the file is of the one who plays.
+	_world({WorldStore.WORLD: _meta({"placed": []}), OwnPlayer.FILE: _record(4, 1, {"key": OLD}), _file(key): _record(9, 2, {"key": key}),
+		"map/0_0.bin": "of the other one", "%s/%s/0_0.bin" % [WorldStore.MAPS, OwnPlayer.name_of(key)]: "of theirs"})
+	job = WorldFile.new()
+	_check(job.pack(_dir(), [key], ZIP, [[OLD]], who), "packed for one of two")
+	while not job.step(1000):
+		pass
+	_check(_unzip()["world/map/0_0.bin"].get_string_from_utf8() == "of theirs", "with their own map")
+	_device("own_b")
+	job = WorldFile.new()
+	_check(job.open(ZIP, [FRIEND], TOP + "/mods") and job.world.who.name == "Ann" and job.world.people.filter(func(p: Dictionary) -> bool: return p.mine).size() == 1,
+		"on the other device it says who comes with it: %s" % [job.world])
+	job.taken_by([key])
+	job.take()
+	while not job.step(1000):
+		pass
+	var found := OwnPlayer.look(_dir(), [key], [[FRIEND]])
+	_check(job.out.error == "" and _branches(found.single if found.single.get("key") == key else found.server) == 9 and FileAccess.get_file_as_string(_dir() + "/map/0_0.bin") == "of theirs",
+		"there they go on with all they had, the map too: %s" % [found])

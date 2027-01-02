@@ -298,6 +298,27 @@ func close() -> void:
 	back()
 
 
+## Opens `window` over this one, which hides and hears no keys till it is left (`_uncover`).
+func _cover(window: Control) -> void:
+	visible = false
+	set_process_unhandled_input(false)
+	get_parent().add_child(window)
+
+
+## Window `window` opened over this one is left.
+func _uncover(window: Control) -> void:
+	window.queue_free()
+	visible = true
+	set_process_unhandled_input(true)
+	_fit_back.call_deferred()
+
+
+## Fits the window that is back, unless another one was opened over it at once.
+func _fit_back() -> void:
+	if visible:
+		fit()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	# A window kept hidden to be shown again («Книга знаний») hears no keys meanwhile.
 	if not is_visible_in_tree():

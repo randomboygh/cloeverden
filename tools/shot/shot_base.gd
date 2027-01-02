@@ -62,7 +62,7 @@ const SERVERS := [["ws://192.168.1.20:7777", "Дача", 2, 8, false, "land", 12
 	["wss://north-pines-water.trycloudflare.com", "Cloeverden", 12, 32, true, "all", 0]]
 ## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
 const SHOT_WORKS := "user://shot_works.json"
-## The biomes the player has been in as the shots of «Новая игра» have them (_know_biomes).
+## The biomes the player has been in as the shots of «Новый мир» have them (_know_biomes).
 const SHOT_BIOMES := "user://shot_biomes.json"
 
 var main: Node
@@ -175,6 +175,37 @@ func _fake_record(looks: Dictionary, gear: Dictionary, levels: int, born: float,
 	bag.gear = gear
 	return {"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0], "saved": saved, "inventory": bag,
 		"skills": skills.to_dict(), "character": {"born": born, "looks": looks}}
+
+
+## The worlds of _fake_saves as two characters of this device left them («Мир», «Персонаж»), in files of the shots: Аня, who
+## plays, lives in two of them, Борис in the third one. She was in the first one last.
+func _fake_lives() -> void:
+	_fake_saves()
+	var list = main.link.ServerList
+	list.path = "user://shot_servers.cfg"
+	PlayerCode.PlayerKey.path = "user://shot_player.key"
+	for file: String in [list.path, PlayerCode.PlayerKey.path, PlayerCode.path()]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	PlayerCode.forget()
+	var boris := {"build": "sturdy", "hair": "short", "hair_colour": 1, "skin": 2, "beard": "full"}
+	var anya := {"build": "normal", "hair": "ponytail", "hair_colour": 4, "skin": 1, "face": "freckles"}
+	list.set_player_name("Борис")
+	list.set_player_looks(boris)
+	PlayerCode.add("Аня", anya)
+	var linen := {"body": "tools:linen_shirt", "legs": "tools:linen_trousers"}
+	var hers := _fake_record(anya, linen, 37, 1.0, 11, _ago(40 * 60)).merged({"id": 1, "key": main.link.own_keys()[0], "played": 94000.0})
+	var his := _fake_record(boris, linen, 9, 1.0, 5, _ago(27 * 3600)).merged({"id": 1, "key": PlayerCode.aside()[0].keys[0]})
+	for w: Dictionary in main.WorldStore.list_worlds():
+		var store = main.WorldStore.new(w.dir)
+		if w.seed == 777:
+			store.write_json(OwnPlayer.FILE, hers)
+			store.write_json(WorldStore.WORLD, WorldStore.read_world(w.dir).meta.merged({"sky": {"day": 41, "season": 2}, "played": 94000.0,
+				"saved": _ago(40 * 60), "territory": {"claims": [{"by": 1}, {"by": 1}]}, "tame": [{"owner": 1}, {"owner": 1}]}, true))
+			list.set_last({"world": w.dir.get_file()})
+		elif w.seed == 20261102:
+			store.write_json(OwnPlayer.FILE, hers.merged({"position": [40.0, 20.0, 30.0], "saved": _ago(3 * 3600)}, true))
+		elif w.seed == 48151623:
+			store.write_json(OwnPlayer.FILE, his)
 
 
 ## The servers of SERVERS joined lately, for «Присоединиться», in a file of their own.

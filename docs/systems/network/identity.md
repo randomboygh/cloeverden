@@ -27,7 +27,8 @@ which one it is, and no server keeps anything a code could be made of.
 ## The code of a character
 
 `src/shared/net/character_code.gd` (`CharacterCode`) is what a code is, `src/client/net/player_code.gd` (`PlayerCode`)
-the one of this device, `src/client/ui/character/code_window.gd` the window ([../ui/screens.md](../ui/screens.md)).
+the one of this device, `src/client/ui/character/save_character.gd`, `load_character.gd` and, till «Multiplayer» has its new windows, `code_window.gd` the
+windows ([../ui/screens.md](../ui/screens.md)).
 
 - **How it is written.** Fifteen random symbols and their check, shown in fours: `C70H-9F4K-XWR2-M5T5`. The symbols are
   digits and capitals that are not mistaken for one another; letters that look like one of them, Russian ones too, are read
@@ -51,7 +52,9 @@ the one of this device, `src/client/ui/character/code_window.gd` the window ([..
   had; each has a life of its own in every world and on every server. `PlayerCode.add` makes a new one with a random code (`made`: the
   code is known nowhere else, so it is never dropped for want of room, and a server is not asked whether it knows it), `go_back` returns
   to one with its name and looks, `remove` forgets one. `others` names the keys of all but the one who plays, those removed too (`gone`):
-  by them a world tells whose its own character is (below). The keys of a file of saves are never believed, they are worked out anew.
+  by them a world tells whose its own character is (below). One who has a name but no code yet (single player in a browser, which makes
+  no key pair till a server is joined) is a character all the same (`somebody`) and gets a code as it is set aside. `given` and
+  `take_given` take one to another device in a file (`CharacterFile`). The keys of a file of saves are never believed, they are worked out anew.
   Which server has met which of them is in `servers.cfg` (`met`, `ServerList.met_by`).
 - **The file of saves** (`SavesFile`, [../saving.md](../saving.md)) carries the code with the pair. What its character is to
   the device (`PlayerCode.meets`): the first one there, then it goes on; the same one, or one whose code was changed here since:
@@ -161,10 +164,10 @@ is theirs alone too, and no other server gets it. Besides the parts of a player 
 that waits by their key, or as a new one with the next free number. Nothing is renumbered: the land, the things and the animals stay
 with who had them, as a neighbour's. A record with no key is of the device's own character. Each file is whole before the next one counts on it. On a
 running server the one who comes in is a player like any (`Server.owned_by` with `others`), its host all the same. The map is each
-one's own: theirs who plays in `map`, the others' in `maps/<key>` (`MapKeeper.take_turn`), on a server too. `ServerLink.apart_lives` turns all
-this on; till the windows that show whose a world is are there, a world goes on with its own character whoever plays.
+one's own: theirs who plays in `map`, the others' in `maps/<key>` (`MapKeeper.take_turn`), on a server too. What each has in
+a world is told before it is entered (`OwnCharacters`, the window «World»).
 
-A new world may take what a character of another one learned (`OwnPlayer.learned`: the skills, the things and recipes known):
+A new world may take what the character learned in another one («With skills…», `SkillsFrom`; `OwnPlayer.learned`: the skills, the things and recipes known):
 `SaveGame.replace_world` writes them into `local.json` before the world is there, and the one of such a record is new to the world all the same
 (`is_new`).
 

@@ -518,6 +518,7 @@ func _watch_menu() -> void:
 	menu.opened.connect(map_keeper.flush)
 	menu.closed.connect(save.begin)
 	menu.closed.connect(hud.menu_closed)
+	menu.closed.connect(link.know_looks)
 
 
 ## The main menu's own scene `start` (start.gd) gives way to this one, made behind it: its menu goes on here as it stands,

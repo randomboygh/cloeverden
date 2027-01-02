@@ -1,5 +1,5 @@
 extends Control
-## The character drawn big (the «Персонаж» tab of «Новая игра», «Создать сервер» and
+## The character drawn big («Персонаж» and its windows, and the tab of «Создать сервер» and
 ## «Присоединиться», CharacterPage; the inventory's «Персонаж», PersonPanel): the figure's
 ## sheet (Figure) in look `look` (Figure.dressed), with what its hands hold (`hold`), in
 ## the colours of the looks picked (paint), breathing (its `idle` frames), `pixels` screen

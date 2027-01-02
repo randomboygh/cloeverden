@@ -1,5 +1,5 @@
 extends RefCounted
-## How many bundles go out with one on the mods pages of «New game» (WorldSetup): with it switched off a new world loses all
+## How many bundles go out with one on the mods pages of «New world» (NewWorld): with it switched off a new world loses all
 ## that cannot do without it.
 
 const Content := preload("res://src/shared/content/content.gd")

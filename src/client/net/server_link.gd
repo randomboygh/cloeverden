@@ -67,9 +67,6 @@ static var mods_tries := 0
 ## The set (its hash) the player was told is large to take (ModFetch.ASK_ABOVE): joining
 ## again takes it.
 static var mods_allowed := ""
-## Each character of this device lives a life of its own in its worlds (decision 454). Off till a window shows whose a world is:
-## a world of another one would begin anew for the player without a word.
-static var apart_lives := false
 ## The server that has not met the character whose code was entered here (Protocol.WHY_NEW) and that character (_here_anew),
 ## as the player was told: joining again begins anew there.
 static var new_allowed := ""
@@ -525,10 +522,28 @@ func own_keys() -> Array[String]:
 	return out
 
 
+## Whether the player is on a server now, one made here too: it has them as who they came in as, so nobody else may play on.
+func on_server() -> bool:
+	return hosted != null or join_url != "" and welcomed() and join_error == ""
+
+
+## The looks of the character who plays were changed in a window of the game: a world of one's own behind it has them at once.
+func looks_changed() -> void:
+	if hosted == null and join_url == "" and game.host != null:
+		game.host.take_looks()
+
+
+## The player is in a world: a character whose looks this device does not know (one brought by its code alone) has them here.
+func know_looks() -> void:
+	var looks: Dictionary = game.character.looks
+	if game.bot == null and not looks.is_empty() and ServerList.player_looks().is_empty():
+		ServerList.set_player_looks(looks)
+
+
 ## Who the other characters of this device are to a server (PlayerCode.others): the world's own one of them is theirs, not the
-## player's. None while `apart_lives` is off.
+## player's.
 func other_keys() -> Array:
-	return PlayerCode.others() if apart_lives else []
+	return PlayerCode.others()
 
 
 ## What `new_allowed` is for this server and the player's character of now.
@@ -622,6 +637,7 @@ func _on_welcome(v: Variant) -> void:
 	if game.bot == null:
 		ServerList.remember(join_url, str(v.get("title", "")))
 		ServerList.set_met(join_url, own_keys()[0].trim_prefix(Seal.KEPT))
+		ServerList.set_last({"url": join_url, "title": str(v.get("title", ""))})
 	game.hidden.join()
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:

@@ -14,23 +14,23 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		# every one there is without it).
 		main.settings.values.world_start = Biomes.number_of(shot.start) if shot.has("start") else 0
 		_know_biomes(shot.get("known", Array(Biomes.IDS)))
-		setup = load("res://src/client/ui/menu/world_setup.gd").new(main)
+		# The tab «Новый» of «Персонаж», or of «Мир»; a page of that one other than the first ("mods").
+		var who: bool = shot.setup is String and shot.setup == "character"
+		setup = load("res://src/client/ui/character/characters_window.gd" if who else "res://src/client/ui/menu/world_list.gd").new(main)
 		main.hud.add_child(setup)
-		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").
+		setup.show_tab(1)
 		if shot.has("looks"):
 			# Looks picked on «Персонаж» (not kept on the device).
-			setup._character.looks = setup._character.Looks.clean(shot.looks)
-			setup._character._show_looks()
-		if not (shot.setup is String and shot.setup == "character"):
-			setup.show_tab(1)
-			if shot.setup is String:
-				setup._show_page(shot.setup)
+			setup.page.looks = Looks.clean(shot.looks)
+			setup.page._show_looks()
+		if not who and shot.setup is String:
+			setup.page._show_page(shot.setup)
 		# The map of the setup screen is drawn a few rows a frame.
 		for i in 120:
 			await process_frame
 		# The map moved by its arrows ([x, y] each, x east, y south), each move drawn.
 		for m: Array in shot.get("map_moves", []):
-			setup._move_map(Vector2i(m[0], m[1]))
+			setup.page._move_map(Vector2i(m[0], m[1]))
 			for i in 90:
 				await process_frame
 	if shot.has("main_menu"):
@@ -68,7 +68,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 3:
 				await process_frame
 		if shot.main_menu == "setup":
-			main.menu.show_world_setup()
+			main.menu.open_worlds(1)
 			for i in 120:
 				await process_frame
 		if shot.main_menu == "changes":
@@ -90,8 +90,17 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			if shot.has("week_at"):
 				main.menu.settings_menu()._turn_week(int(shot.week_at))
 			await process_frame
+		if shot.main_menu in ["go_on", "characters"]:
+			# «Продолжить» of who played last, and «Персонаж» with two of them.
+			_fake_lives()
+			main.menu.fill_page("top")
+			if shot.main_menu == "characters":
+				main.menu.open_worlds()
+				main.menu.setup_screen.change()
+			for i in 60:
+				await process_frame
 		if shot.main_menu == "worlds":
-			_fake_saves()
+			_fake_lives()
 			if shot.get("no_worlds", false):
 				main.WorldStore.erase_dir(main.WorldStore.root)
 			# In the developer mode the test and the demo world show too (WorldList.test_worlds, demo_worlds).
@@ -102,7 +111,12 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			# and map are drawn over frames.
 			var list = main.menu.setup_screen
 			if shot.has("world_pick") and list != null:
-				list._pick(posmod(int(shot.world_pick), list.worlds.size()))
+				var at := posmod(int(shot.world_pick), list.worlds.size())
+				# Picked again it would be played.
+				if at != list.picked:
+					list._pick(at)
+			# The rest of the world picked is read a moment later.
+			await create_timer(0.6).timeout
 			for i in 150:
 				await process_frame
 			if shot.get("update", false):
@@ -146,20 +160,20 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.menu._entered = true
 			main.menu.fill_page("top")
 			await process_frame
-		if shot.main_menu in ["single", "multi"]:
+		if shot.main_menu == "multi":
 			# A phone's menu on a touch screen: «Создать сервер» is not there.
 			main.menu.host_here = not shot.get("touch", false)
-			main.menu.fill_page(shot.main_menu)
+			main.menu.fill_page("multi")
 			if shot.get("press_host", false):
 				main.menu.buttons.host.pressed.emit()
 			await process_frame
 		if shot.main_menu == "continue":
 			# «Кем продолжать?» about the world played now, two characters of it made up.
 			_fake_own(true)
-			main.menu.fill_page("single")
+			main.menu.fill_page("top")
 			var two: Dictionary = OwnPlayer.look(main.WorldStore.world_dir(main.world_seed, main.world_options), main.link.own_keys())
 			two.now = 24.4
-			load(main.menu.CONTINUE_AS).ask(main.menu, two, "single")
+			load(main.menu.CONTINUE_AS).ask(main.menu, two, "")
 			for i in 60:
 				await process_frame
 		if shot.main_menu in ["host", "host-running"]:

@@ -10,7 +10,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const LoadSheet := preload("res://src/client/ui/debug/load_sheet.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 
 const WIDTH := Kit.ROW
 const BUTTON := 84
@@ -45,7 +45,7 @@ static func row_text(told: Dictionary) -> String:
 	if told.get("busy", false):
 		return Lang.t("[backups_row_busy]")
 	var list: Array = told.get("list", [])
-	return Lang.t("[backups_row_none]") if list.is_empty() else Lang.f("[backups_row]", [WorldList.ago_unix(_local(list[0].at), _local(_now()))])
+	return Lang.t("[backups_row_none]") if list.is_empty() else Lang.f("[backups_row]", [Ago.unix(_local(list[0].at), _local(_now()))])
 
 
 ## How often copies are made, `every` hours as Config.backup_every has it.

@@ -5,7 +5,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## taken from the file at all (NOTHING, the cross).
 
 const Lang := preload("res://src/shared/content/lang.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 
 const TAKE := "take"
@@ -57,4 +57,4 @@ func _compare(w: Dictionary) -> void:
 		well.add_child(column)
 		column.add_child(UiStyle.label(card[0], UiStyle.ACCENT))
 		column.add_child(SavedCharacter.rows([["[day_word]", str(int(card[1].day))],
-			["[was_saved]", WorldList.ago(card[1].saved, now)]], (Kit.WIDTH - GAP) * 0.5 - 2 * UiStyle.WELL_PAD))
+			["[was_saved]", Ago.text(card[1].saved, now)]], (Kit.WIDTH - GAP) * 0.5 - 2 * UiStyle.WELL_PAD))

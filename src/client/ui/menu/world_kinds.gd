@@ -1,5 +1,5 @@
 extends RefCounted
-## The kinds of world «Новая игра» offers (WorldSetup), and which of them a world is, for the rows of saved worlds and
+## The kinds of world «Новый мир» offers (NewWorld), and which of them a world is, for the rows of saved worlds and
 ## the main menu's «Продолжить».
 
 const Lang := preload("res://src/shared/content/lang.gd")

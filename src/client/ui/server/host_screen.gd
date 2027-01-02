@@ -474,7 +474,6 @@ func open_new_world() -> void:
 		return
 	new_world_entry = WorldSetup.new(game)
 	new_world_entry.finish = "[choose_this_world]"
-	new_world_entry.with_character = false
 	new_world_entry.done.connect(new_world_made)
 	new_world_entry.cancelled.connect(_close_new_world)
 	_cover(new_world_entry)
@@ -506,20 +505,6 @@ func _close_new_world() -> void:
 	if new_world_entry != null:
 		_uncover(new_world_entry)
 		new_world_entry = null
-
-
-## Opens `window` over this one, which hides until it is left (_uncover).
-func _cover(window: Control) -> void:
-	visible = false
-	set_process_unhandled_input(false)
-	get_parent().add_child(window)
-
-
-func _uncover(window: Control) -> void:
-	window.queue_free()
-	visible = true
-	set_process_unhandled_input(true)
-	fit.call_deferred()
 
 
 ## The world set up on «Новый мир» goes first in the list, chosen, in place of a new one

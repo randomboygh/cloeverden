@@ -13,7 +13,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 const DeathWords := preload("res://src/client/common/death_words.gd")
 
 ## The page's width.
@@ -255,7 +255,7 @@ func _fill_deaths(deaths: Array) -> void:
 ## Day `day` in words on day `today` (both counted from 1970). By whole days: ten minutes before midnight is «вчера» ten
 ## minutes after it, not «20 мин назад».
 static func _day_word(day: int, today: int) -> String:
-	return Lang.t("[ago_today]") if day >= today else WorldList.ago_unix(day * 86400, today * 86400)
+	return Lang.t("[ago_today]") if day >= today else Ago.unix(day * 86400, today * 86400)
 
 
 ## The seconds this device's clock is ahead of the world's.

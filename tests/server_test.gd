@@ -2138,10 +2138,10 @@ func _apart(own: String) -> void:
 	menu.fill_page("multi")
 	_check(menu.buttons.server.text.contains("Дача") and not menu.buttons.join.disabled and not menu.buttons.has("leave"),
 		"it may be joined again, and so may others: %s" % menu.buttons.server.text)
-	menu.fill_page("single")
+	menu.fill_page("top")
+	_check(menu.buttons.play.text.contains("Дача") and not menu.buttons.play.disabled, "«Продолжить» names it: %s" % menu.buttons.play.text)
 	menu.open_worlds()
-	_check(_tag_of(menu.buttons.play) == "[on_the_server]" and menu.setup_screen._play.text == "[play_on_the_server]",
-		"the world chosen is said to be there, on the page and in the list of worlds")
+	_check(menu.setup_screen._play.text == "[play_on_the_server]", "the world chosen in «Мир» is said to be there")
 	menu.setup_screen.hand()
 	_check(menu.setup_screen.visible and menu.setup_screen._told.text == "[world_played_already]", "and is not given away from under its players")
 	menu.close_setup()
@@ -2157,29 +2157,32 @@ func _apart(own: String) -> void:
 	current_scene = start
 	apart = ApartServer.one
 	menu = start.menu
-	menu.fill_page("single")
-	_check(await _until(func() -> bool: return apart.up()) and apart.plays(own) and apart.url() == at and _tag_of(menu.buttons.play) == "[on_the_server]",
-		"a game started later finds it, and its menu tells of it at once")
+	_check(await _until(func() -> bool: return apart.up()) and apart.plays(own) and apart.url() == at and menu.buttons.play.text.contains("Дача")
+		and await _until(func() -> bool: return Lang.f("[n_of_n]", [0, apart.told.max_players]) in menu.buttons.play.text),
+		"a game started later finds it, and its menu tells of it at once: %s" % menu.buttons.play.text)
+	# A menu told anew takes no press at once (MenuPages.STEADY_MS).
+	await _until(func() -> bool: return Time.get_ticks_msec() >= menu._steady_at)
 	menu.buttons.play.pressed.emit()
-	main = await _scene_after(start.get_instance_id(), true)
+	# The rest of the game first, which goes to the server in a scene of its own.
+	await _scene_after(start.get_instance_id(), false)
+	_check(await _until(func() -> bool: return current_scene != null and current_scene.link.join_url != ""), "the rest of the game asks for the server")
+	main = await _scene_after(-1, true)
 	_check(main.ready_to_play and main.link.mine() == apart and main.link.my_id() == 3 and main.save.hold == null,
-		"«Продолжить» leads into it through the server, as the same character: %s" % main.link.join_error)
-	# The code of the player's character is another now, then the one of a character from another device: the world's own is theirs.
-	for change: Callable in [PlayerCode.change, PlayerCode.take.bind(CharacterCode.make(), "")]:
-		main.link.leave_server()
-		main.restart(false)
-		main = await _scene_after(main.get_instance_id(), false)
-		change.call()
-		me = PlayerCode.names()[0]
-		main.menu.buttons.play.pressed.emit()
-		main = await _scene_after(main.get_instance_id(), true)
-		var cfg := ConfigFile.new()
-		cfg.load(Config.file)
-		_check(main.ready_to_play and main.link.my_id() == 3 and apart.told.own == me and main.link._own_apart() and cfg.get_value("server", "owner") == main.link.own_keys()
-			and await _until(func() -> bool: return apart.server.is_host(me)),
-			"by another code (%s) they are the world's own character and the host still, and the settings say so for the next start: %s" % [
-			change.get_method(), [main.link.my_id(), main.link.join_error]])
-	_check(PlayerCode.entered() and main.link.own_keys().size() == 1, "of the other character no older key is said")
+		"«Продолжить» leads into it through the server, as the same character: %s" % [[main.ready_to_play, main.link.my_id(), main.link.join_error]])
+	# The code of the player's character is another now: the world's own is theirs still.
+	main.link.leave_server()
+	main.restart(false)
+	main = await _scene_after(main.get_instance_id(), false)
+	PlayerCode.change()
+	me = PlayerCode.names()[0]
+	main.menu.buttons.play.pressed.emit()
+	main = await _scene_after(main.get_instance_id(), true)
+	var cfg := ConfigFile.new()
+	cfg.load(Config.file)
+	_check(main.ready_to_play and main.link.my_id() == 3 and apart.told.own == me and main.link._own_apart() and cfg.get_value("server", "owner") == main.link.own_keys()
+		and await _until(func() -> bool: return apart.server.is_host(me)),
+		"by another code they are the world's own character and the host still, and the settings say so for the next start: %s" % [
+		[main.link.my_id(), main.link.join_error]])
 	main = await _another_of_ones_own(main, apart)
 	main.controls.hands[0] = "tools:stone_axe"
 	main.link.stop_server()
@@ -2190,13 +2193,12 @@ func _apart(own: String) -> void:
 	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
 	_check(home.get("key") == me and home.get("id") == 3 and home.get("hands", {}).get("hands", [""])[0] == "tools:stone_axe",
 		"the host's character is saved with the hands they had last: %s" % [home.get("hands")])
-	_check(PlayerCode.go_back(0, "") and not PlayerCode.entered(), "the character of this device is back")
+	_check(not PlayerCode.entered(), "the character of this device plays")
 
 
 ## Another character of the player's (PlayerCode.add) comes in to the server `apart` from the game: a new one there, its host all
 ## the same, and the world's own character stays the first one's, who comes back to it. The scene after.
 func _another_of_ones_own(main: Node, apart: ApartServer) -> Node:
-	ServerLink.apart_lives = true
 	var me: String = PlayerCode.names()[0]
 	var ids := []
 	for i in 2:
@@ -2215,7 +2217,6 @@ func _another_of_ones_own(main: Node, apart: ApartServer) -> Node:
 			"another character of the host's comes in, its host too, the world's own stays the first one's: %s %s" % [ids, main.link.join_error])
 	_check(ids[0] > 3 and ids[1] == 3, "each is the one they were there: %s" % [ids])
 	PlayerCode.remove(0)
-	ServerLink.apart_lives = false
 	return main
 
 

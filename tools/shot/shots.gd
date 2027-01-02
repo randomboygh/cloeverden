@@ -3873,7 +3873,7 @@ const SHOTS := {
 	"ui-main-menu-dawn": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 6.3},
 	"ui-main-menu-sunset": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 19.6},
 	"ui-main-menu-night": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 23.5},
-	"ui-main-menu-single-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single", "painted": true,
+	"ui-main-menu-go-on-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "go_on", "painted": true,
 		"menu_hour": 15.0},
 	# The easter egg: ten taps on the sparrow of the name burst it into feathers, caught
 	# as they fly apart and later as they drift down.
@@ -3921,11 +3921,14 @@ const SHOTS := {
 	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},
 	# No world saved yet.
 	"ui-main-menu-worlds-none": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "no_worlds": true},
-	# The pages «Одиночная игра» and «Мультиплеер» («Создать сервер» tapped on a phone),
+	# A world where the character who plays has not been and another one lives (_fake_lives), and «Персонаж».
+	"ui-main-menu-worlds-first": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 3},
+	"ui-characters": {"time": 0.42, "season": 1, "touch": true, "main_menu": "characters"},
+	# «Продолжить» on the first page, and the page «Мультиплеер» («Создать сервер» tapped on a phone),
 	# and «Присоединиться» over a few servers made up for it, then saying why joining failed.
 	# Opened from the pause over a running world: «Продолжить» first.
 	"ui-main-menu-resume": {"time": 0.42, "season": 1, "touch": true, "main_menu": "resume"},
-	"ui-main-menu-single": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single"},
+	"ui-main-menu-go-on": {"time": 0.42, "season": 1, "touch": true, "main_menu": "go_on"},
 	"ui-main-menu-multi": {"time": 0.42, "season": 1, "touch": true, "main_menu": "multi", "press_host": true},
 	"ui-main-menu-join": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join"},
 	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_silent": [1], "join_lan": [

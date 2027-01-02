@@ -28,7 +28,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 
-// The button `key` of a line like "menu page single: play [P: (x, y), S: (w, h)], new …".
+// The button `key` of a line like "menu page multi: join [P: (x, y), S: (w, h)], host …".
 const rectOf = (line, key) => {
   const at = line.indexOf(` ${key} [`);
   return at < 0 ? '' : line.slice(at + key.length + 2, line.indexOf(']', at) + 1);
@@ -49,10 +49,9 @@ const sixteenUnits = () => {
 };
 
 // Opens the page, goes into the world from the main menu and waits until it is built:
-// the phone taps «Одиночная игра», "Новый мир" and then "Создать мир" on the setup
-// screen (the same world, so the menu goes straight in), the desktop presses Enter on
-// «Одиночная игра» and on "Играть". In a browser that played already (`last`, its context) the phone
-// taps "Играть" as soon as it can.
+// a new player's way is «Одиночная игра», a character made in «Персонаж» and a world in «Мир» (the same
+// world, so the menu goes straight in): the phone taps the buttons, the desktop presses Enter. In a browser
+// that played already (`last`, its context) the phone taps «Продолжить» as soon as it can.
 async function open(name, options, init, tapDpr, url = URL, last = null) {
   const context = last || await browser.newContext(options);
   if (!last) await context.addInitScript(sixteenUnits);
@@ -91,9 +90,9 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
   // The shaders built behind the menu, those a loading would else build.
   let early = 0;
   if (menu && last) {
-    await tap(rectOf(menu, 'single'));
-    const single = await waitFor('menu page single', 'the page «Одиночная игра»');
-    if (single) await tap(rectOf(single, 'play'));
+    const play = rectOf(menu, 'play');
+    if (!play) errors.push(`${name}: no «Продолжить» for a player with a world: ${menu}`);
+    else await tap(play);
   } else if (menu && tapDpr) {
     // The easter egg: ten taps on the sparrow of the name blow it up and bring out the
     // «Тестирование» buttons (the flask is tapped in the game below).
@@ -107,9 +106,9 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
     const top = await waitFor('menu page top', 'the first page with «Тестирование»');
     if (top && !rectOf(top, 'test')) errors.push(`${name}: no «Тестирование» after the easter egg: ${top}`);
     await tap(rectOf(top || menu, 'single'));
-    const single = await waitFor('menu page single', 'the page «Одиночная игра»');
-    if (single) await tap(rectOf(single, 'new'));
-    const setup = await waitFor('world setup shown', 'the world setup screen');
+    const who = await waitFor('characters shown', 'the window «Персонаж»');
+    if (who) await tap(rectOf(who, 'create'));
+    const setup = await waitFor('world setup shown', 'a new world in the window «Мир»');
     if (setup) await tap(setup);
   } else if (menu) {
     // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
@@ -121,7 +120,8 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
     if (!(built >= 20 && built === asked)) errors.push(`${name}: the shaders built behind the menu: ${made}`);
     early = built;
     await page.keyboard.press('Enter');
-    if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
+    if (await waitFor('characters shown', 'the window «Персонаж»')) await page.keyboard.press('Enter');
+    if (await waitFor('world setup shown', 'a new world in the window «Мир»')) await page.keyboard.press('Enter');
   }
   // Wait until the world is built (main.gd prints "world ready"). Under software GL the
   // loading goes a frame of seconds at a time: a phone is ready in about 130 s on a

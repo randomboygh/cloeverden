@@ -23,6 +23,8 @@ const Music := preload("res://src/shared/game/people/music.gd")
 const Clock := preload("res://src/shared/game/nature/clock.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
+const OwnCharacters := preload("res://src/client/ui/character/own_characters.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
 const WorldBackups := preload("res://src/shared/world/world_backups.gd")
@@ -73,6 +75,8 @@ const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync()
 var player_record := {}
 var own_id := OwnPlayer.FIRST
 var asks := false
+## Seconds the player's character has been in this world, whoever else of the device plays it.
+var own_played := 0.0
 ## The world could not be settled for the character who plays, for somebody else plays it: it is read anew before it is taken.
 var _unsettled := false
 ## The world held while this scene plays it (`take`), null before, and where no other process can open it: on a phone, in a
@@ -164,6 +168,8 @@ func read_player() -> void:
 	player_record = own.record
 	own_id = own.id
 	asks = own.ask
+	# A record of before it was counted is of a world played alone.
+	own_played = float(player_record.get("played", 0.0 if OwnPlayer.is_new(player_record) else played))
 	_read_at = _written_at()
 
 
@@ -210,7 +216,7 @@ func _written_at() -> Array:
 ## of the world, `now`), {} when it is not. Only a device with a key keeps the answer: it is made now (a browser's page
 ## makes it in the background: asked at a later start).
 func two_characters() -> Dictionary:
-	if not asks or PlayerKey.mine() == null:
+	if not asks or PlayerKey.mine() == null and game.link.own_keys()[0] == "":
 		return {}
 	var two := OwnPlayer.look(store.dir, game.link.own_keys())
 	var clock := Clock.new()
@@ -224,6 +230,22 @@ func two_characters() -> Dictionary:
 func go_on_as(which: String) -> void:
 	active = false
 	OwnPlayer.choose(store.dir, game.link.own_keys(), which)
+
+
+## Another of the player's characters goes on from here on: `change` makes it so (PlayerCode), false when it did not. The world of
+## this scene is saved first as the one's of till now and read anew. Returns whether the game has to start again for it, for
+## the world is laid out already.
+func change_player(change: Callable) -> bool:
+	flush()
+	if not change.call():
+		return false
+	# «Продолжить» leads where this one was last, not where the other was.
+	ServerList.set_last(OwnCharacters.last_place(OwnCharacters.all(game.link.own_keys())))
+	if game.world_started:
+		return true
+	if store != null and not refused() and game.link.join_url == "":
+		read_player()
+	return false
 
 
 ## Makes `seed_value` and `options` the world to start next time; the world being
@@ -261,7 +283,8 @@ func replace_world(seed_value: int, options: Dictionary, learned := {}) -> bool:
 		WorldStore.write_json_at(dir + "/" + WorldStore.ACCESS, access)
 	if not learned.is_empty():
 		var record := learned.merged({"format": WorldStore.FORMAT, "id": OwnPlayer.FIRST})
-		if PlayerKey.mine() != null:
+		PlayerKey.mine()
+		if game.link.own_keys()[0] != "":
 			record.key = game.link.own_keys()[0]
 		DirAccess.make_dir_recursive_absolute(dir + "/" + WorldStore.PLAYERS)
 		WorldStore.write_json_at(dir + "/" + OwnPlayer.FILE, record)
@@ -316,17 +339,20 @@ func track(name: String, obj) -> void:
 ## The player has entered the world: saving starts.
 func begin() -> void:
 	active = enabled and not refused()
+	if active:
+		ServerList.set_last({"world": store.dir.get_file()})
 	if active and game.world_seed >= 0:
 		copies = WorldCopies.of(store.dir, not has_save)
 	if active and not asks and not player_record.has("key"):
-		# The save says whose world it is by the device's key: made meanwhile, if it has none.
-		PlayerKey.prepare()
+		# The save says whose world it is by their key: made meanwhile, if there is none (player_parts).
+		_who()
 
 
 func update(delta: float) -> void:
 	if not active:
 		return
 	played += delta
+	own_played += delta
 	_clock += delta
 	_text.tick(delta)
 	var from := Time.get_ticks_usec()
@@ -487,15 +513,26 @@ func player_parts() -> Dictionary:
 	record.merge({"format": WorldStore.FORMAT, "id": own_id, "position": [p.x, p.y, p.z],
 		"melodies": Music.to_saved(game.host.player), "saved": Time.get_datetime_string_from_system()}, true)
 	record.merge(own_parts(), true)
-	if not asks and not record.has("key") and PlayerKey.prepare():
-		record.key = game.link.own_keys()[0]
+	if not asks and not record.has("key"):
+		var who := _who()
+		if who != "":
+			record.key = who
 	return record
+
+
+## By what the worlds know the player (ServerLink.own_keys), "" while the device has neither a code nor a pair: that one is made
+## meanwhile.
+func _who() -> String:
+	var who: String = game.link.own_keys()[0]
+	if who == "" and PlayerKey.prepare():
+		who = game.link.own_keys()[0]
+	return who
 
 
 ## The parts of the player this game keeps (track): in a server's world only what is no business of the server's (the
 ## hands, the bars), which the server made here asks for with the character of the one whose world it is (ServerStore).
 func own_parts() -> Dictionary:
-	var out := {}
+	var out := {"played": own_played}
 	for name: String in sections:
 		out[name] = sections[name].to_dict()
 	return out

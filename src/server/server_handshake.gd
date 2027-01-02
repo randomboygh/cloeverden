@@ -249,10 +249,7 @@ func _enter(peer: Peer, msg: Array) -> void:
 			a.came_at = _now()
 			a.link.who.start_bag()
 			a.link.who.teleport(world_info.spawn)
-		# The looks the player comes with go to a new character (or one saved before
-		# there were looks); one met again keeps its own.
-		if a.link.who.looks.is_empty():
-			a.link.who.looks = Looks.picked(args[2])
+		a.link.who.take_looks(args[2])
 		a.link.who.find_home(session.placed, world_info.spawn)
 		session.teams.seen(a.id, a.name)
 		session.territory.seen(a.id, a.name)

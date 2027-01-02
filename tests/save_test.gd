@@ -92,6 +92,10 @@ const ContinueAs := preload("res://src/client/ui/character/continue_as.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
 const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
+const WorldToFile := preload("res://src/client/ui/menu/world_to_file.gd")
+const CharactersWindow := preload("res://src/client/ui/character/characters_window.gd")
+const OwnCharacters := preload("res://src/client/ui/character/own_characters.gd")
 const CodeWindow := preload("res://src/client/ui/character/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/character/code_reminder.gd")
 const HandWorld := preload("res://src/client/ui/menu/hand_world.gd")
@@ -186,7 +190,7 @@ func _missing_bundle(store) -> void:
 	await _frames(3)
 	_check(main.save.missing == ["gone/away"] and not main.save.has_save, "a world whose bundle is gone is not opened")
 	var mm = main.menu
-	mm.fill_page("single")
+	mm.fill_page("top")
 	_check(mm.buttons.play.disabled and mm.note != null and "gone/away" in mm.note.text,
 		"«Продолжить» cannot be pressed and the note names the bundle")
 	mm.play()
@@ -630,22 +634,23 @@ func _window_over_keyboard(main: Node) -> void:
 		root.size = px
 		await _frames(3)
 		var fit := func() -> void: main.view.layout_ui(KeysFit.safe_rect(root))
-		var w: Control = preload("res://src/client/ui/menu/world_setup.gd").new(main)
+		var w: Control = CharactersWindow.new(main)
 		main.hud.add_child(w)
+		w.show_tab(1)
 		await _frames(4)
-		_one_scroll("the new game, %s" % px)
+		_one_scroll("a new character, %s" % px)
 		# Far down a long tab the one picked is in sight as the tab opens after a short one.
-		var looks: Dictionary = w._character.looks
-		var board: Control = w._character.board
+		var looks: Dictionary = w.page.looks
+		var board: Control = w.page.board
 		board.open("on_face")
 		await _frames(3)
 		board.open("hair")
-		w._character._pick("hair", board.options("hair")[-1])
+		w.page._pick("hair", board.options("hair")[-1])
 		await _frames(4)
 		_check(board._scroll.get_global_rect().grow(1.0).encloses(board._grid.get_child(-1).get_global_rect()), "the last picture is in sight, %s" % px)
-		w._character._take(looks)
+		w.page._take(looks)
 		# An arrow under the figure: a step by a tap, on and on while held, no hint then.
-		var stage: Control = w._character.stage
+		var stage: Control = w.page.stage
 		var arrow: Button = stage.preview.get_child(0)
 		var ways := {}
 		var from: String = stage.preview.facing()
@@ -664,19 +669,23 @@ func _window_over_keyboard(main: Node) -> void:
 		_check(ways.size() == 8 and preload("res://src/client/ui/kit/button_tips.gd")._holds_itself(arrow), "held, it turns it round, no hint over it: %s" % [ways.keys()])
 		await create_timer(0.4).timeout
 		_check(stage.preview.facing() == from, "let go, the figure stands")
+		w.queue_free()
+		w = WorldList.new(main)
+		main.hud.add_child(w)
 		w.show_tab(1)
 		await _frames(3)
 		_one_scroll("the new world, %s" % px)
 		var before: Rect2 = w.panel.get_global_rect()
 		var hud_size: Vector2 = main.hud.size
 		UiFit.made_keys = px.y * 0.55
-		w._seed.grab_focus()
+		var seed_field: Control = w.page._seed
+		seed_field.grab_focus()
 		fit.call()
 		await _until(func() -> bool: return w.lift.up > 0.0 and w.lift.up == w.lift._to)
 		var seen := px.y - UiFit.made_keys
 		_check(main.hud.size == hud_size and w.panel.get_global_rect().size.is_equal_approx(before.size), "the keyboard changes no size, %s" % px)
-		_check(Rect2(0, 0, px.x, seen).encloses(w._seed.get_global_rect()), "the field is over the keyboard, %s: %s" % [px, w._seed.get_global_rect()])
-		w._seed.release_focus()
+		_check(Rect2(0, 0, px.x, seen).encloses(seed_field.get_global_rect()), "the field is over the keyboard, %s: %s" % [px, seed_field.get_global_rect()])
+		seed_field.release_focus()
 		fit.call()
 		await _until(func() -> bool: return w.lift.up == 0.0)
 		_check(w.panel.get_global_rect().is_equal_approx(before), "the window is back, %s" % px)
@@ -2305,11 +2314,11 @@ func _every_window(main: Node) -> void:
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
-	for page: String in ["top", "single", "multi", "editors"]:
+	for page: String in ["top", "multi", "editors"]:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
 		var arrows := _arrows(mm._box)
-		_check(arrows == (["[single_player]", "[multiplayer]", "[editors]"] if page == "top" else []),
+		_check(arrows == (["[multiplayer]", "[editors]"] if page == "top" else []),
 			"the main menu's page %s: the arrow on what opens a page of the menu only: %s" % [page, arrows])
 		if page in ["top", "multi"]:
 			_check(Dot.shown(mm.buttons["multi" if page == "top" else "host"]) == ["new"],
@@ -2401,14 +2410,15 @@ func _every_window(main: Node) -> void:
 	await _sweep("joining a server")
 	await _menu_dots(mm)
 	await _updates_awaited(mm)
-	mm.show_world_setup()
+	mm.open_worlds(1)
 	await _sweep("a new world")
-	await _start_biome(mm.setup_screen)
+	await _start_biome(mm.setup_screen.page)
 	mm.close_setup()
 	if root.size == Vector2i(1280, 720):
 		await _biomes_of_old_worlds(mm)
 	mm.open_worlds()
 	await _sweep("the worlds saved")
+	await _characters_swept(mm.setup_screen)
 	mm.close_setup()
 	await _demo_world_offered(mm)
 	mm.open_settings()
@@ -2497,7 +2507,7 @@ func _host_options(mm: Control, host: Control) -> Control:
 
 
 ## The main menu's dots: a newer build's on «Что нового», out once that page was opened; the way to a new row of «Новый
-## мир» by «Одиночная игра», «Новая игра» and the tab «Мир», out once the row was on the screen.
+## мир» by «Одиночная игра» and the tab «Новый», out once the row was on the screen.
 func _menu_dots(mm: Control) -> void:
 	var kept := [Updates.path, Updates.latest, Updates.seen]
 	Updates.path = "user://test_versions.cfg"
@@ -2512,19 +2522,18 @@ func _menu_dots(mm: Control) -> void:
 	await _frames(2)
 	mm.settings_menu().close()
 	_check(Updates.newer() and Dot.shown(mm.buttons["changes"]).is_empty(), "«Что нового» opened, its dot is out, the update still there")
-	mm.fill_page("single")
-	_check(Dot.shown(mm.buttons["new"]) == ["new"], "the next door on the way has the dot")
-	mm.show_world_setup()
+	mm.open_worlds(0)
 	await _frames(2)
-	var setup: Control = mm.setup_screen
-	var tab: Control = setup._tabs.get_child(1)
-	_check(Dot.shown(tab) == ["new"], "and the tab «Мир» under «Персонаж»")
-	setup.show_tab(1)
+	var worlds: Control = mm.setup_screen
+	var tab: Control = worlds._tabs.get_child(1)
+	_check(Dot.shown(tab) == ["new"], "and the tab «Новый» of the window «Мир»")
+	worlds.show_tab(1)
 	await _wait_ms(400)
-	var lit: Array = setup._choices.rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", "") != "")
+	var lit: Array = worlds.page._choices.rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", "") != "")
 	_check(lit.size() == 1 and lit[0].name.text == "[start_n2]" and Dot.shown(tab).is_empty(), "there the row itself is lit, the tab open has no dot")
-	setup.back()
-	_check(NewsMarks.kind("new/start") == "" and Dot.shown(mm.buttons["new"]).is_empty(), "seen and left, nothing leads there any more")
+	worlds.back()
+	await _frames(1)
+	_check(NewsMarks.kind("new/start") == "" and Dot.shown(mm.buttons["single"]).is_empty(), "seen and left, nothing leads there any more")
 	_news({})
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Updates.path))
 	Updates.path = kept[0]
@@ -2599,9 +2608,35 @@ func _updates_awaited(mm: Control) -> void:
 	mm.fill_page("top")
 
 
-## The demo world is the developer mode's alone (the user's ask, 2026-12-23): there it is last on «Загрузить игру» and a
+## «Персонаж» from «Мир» `list`, both its tabs and the windows over it, and «Навыки из мира» of a new world.
+func _characters_swept(list: Control) -> void:
+	list.change()
+	await _frames(1)
+	var over := func() -> Control: return list.get_parent().get_child(-1)
+	var who: Control = over.call()
+	await _sweep("the characters")
+	for opens: Array in [["a character to save", who.save], ["a character to load", who.load_one], ["a character to change", who.change]]:
+		opens[1].call()
+		await _sweep(opens[0])
+		_check(not who.visible and over.call() != who, "%s: a window over «Персонаж»" % opens[0])
+		over.call().back()
+		await _frames(2)
+		_check(who.visible and over.call() == who, "%s: left, «Персонаж» is back" % opens[0])
+	who.show_tab(1)
+	await _sweep("a new character")
+	who.back()
+	await _frames(2)
+	list.show_tab(1)
+	list._ask_skills()
+	await _sweep("the skills for a new world")
+	over.call().back()
+	await _frames(2)
+	_check(list.visible, "«Мир» is back")
+
+
+## The demo world is the developer mode's alone (the user's ask, 2026-12-23): there it is last of «Мир» and a
 ## server may be made of it, saved or not; outside it neither window names it, and a player with no world of their own is
-## told that there is nothing to load.
+## shown «Новый» first, «Мои» telling that there is nothing to play.
 func _demo_world_offered(mm: Control) -> void:
 	var was := [mm.game.settings.testing_unlocked, WorldStore.root]
 	WorldStore.root = ROOT + "_offered"
@@ -2618,7 +2653,10 @@ func _demo_world_offered(mm: Control) -> void:
 			var list: Control = mm.setup_screen
 			var seeds: Array = list.worlds.map(func(w: Dictionary) -> int: return w.seed)
 			_check(seeds == ([WorldStore.TEST_SEED, WorldStore.DEMO_SEED] if dev else []),
-				"the demo world is last on «Загрузить игру» in developer mode only: %s (%s)" % [seeds, at])
+				"the demo world is last of «Мир» in developer mode only: %s (%s)" % [seeds, at])
+			_check(list.tab == (0 if dev else 1), "with no world of one's own «Новый» comes first (%s)" % at)
+			list.show_tab(0)
+			await _sweep("no world to play, " + at)
 			_check(_texts_of(list).has(Lang.t("[no_saved_worlds_yet]")) != dev and list._play.disabled != dev
 				and list.land.is_visible_in_tree() == dev and list.stage.is_visible_in_tree() == dev,
 				"with no world to load the window says so, without a figure and a map, «Играть» cannot be pressed (%s)" % at)
@@ -2650,13 +2688,14 @@ func _know_biomes(ids: Array, old := []) -> void:
 ## looked for and the map goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a
 ## mod switched off is no start.
 func _start_biome(setup: Control) -> void:
+	# The page is made anew once the maps of the worlds before are looked through.
+	await _until(func() -> bool: return setup._maps.done())
 	var settings = setup.game.settings
 	var was: Dictionary = settings.values.duplicate()
 	settings.values.world_seed = 73757
 	var starts := Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").map(func(r: Dictionary) -> String: return r.id)
 	# All of them but one: the longest page, with its note.
 	_know_biomes(starts.filter(func(id: String) -> bool: return id != "biomes:tundra"))
-	setup.show_tab(1)
 	setup._show_page("start")
 	await _sweep("the biomes to start in")
 	if root.size != Vector2i(1280, 720):
@@ -2691,7 +2730,7 @@ func _start_biome(setup: Control) -> void:
 	var row := InputEventKey.new()
 	row.physical_keycode = KEY_RIGHT
 	row.pressed = true
-	setup._unhandled_input(row)
+	setup.key(row)
 	_check(settings.values.world_start != beach and page.lit() != null and page.tiles.find_custom(func(t: Array) -> bool:
 		return t[1] == beach) + 1 == page.tiles.find_custom(func(t: Array) -> bool: return t[0] == page.lit()), "a key takes the next biome")
 	# «Случайный биом» tapped twice before the list is laid out.
@@ -2734,7 +2773,7 @@ func _start_biome(setup: Control) -> void:
 	settings.save()
 
 
-## A world saved before the game kept the biomes the player was in: with «Новая игра» open its map is looked through, the
+## A world saved before the game kept the biomes the player was in: with «Новый мир» open its map is looked through, the
 ## biomes on it join the page «Старт» where it was scrolled to, and the one chosen for the start before is the start again.
 func _biomes_of_old_worlds(mm: Control) -> void:
 	var settings = mm.game.settings
@@ -2749,9 +2788,8 @@ func _biomes_of_old_worlds(mm: Control) -> void:
 	_know_biomes([], [name])
 	var forest: int = Biomes.number_of("biomes:forest")
 	settings.values.world_start = forest
-	mm.show_world_setup()
-	var setup: Control = mm.setup_screen
-	setup.show_tab(1)
+	mm.open_worlds(1)
+	var setup: Control = mm.setup_screen.page
 	_check(setup._start_drawn == 0 and setup._start_name.text == setup.StartPage.find(settings.world_mods(), 0)[0].title,
 		"before its map is looked through the start is the usual one")
 	setup._show_page("start")
@@ -9926,7 +9964,7 @@ func _cancel_twice() -> void:
 		return
 	await _frames(10)
 	_check(current_scene == fresh, "a second cancel does not start it again")
-	_check(fresh.world == null and not fresh.world_started and fresh.menu.is_open and fresh.menu.page_now == "single",
+	_check(fresh.world == null and not fresh.world_started and fresh.menu.is_open and fresh.menu.page_now == "top",
 		"it is back on the menu page the world was asked from, with no world")
 	current_scene = null
 	fresh.queue_free()
@@ -9939,21 +9977,29 @@ func _cancel_twice() -> void:
 ## Main, on the same loading screen.
 func _start_alone() -> void:
 	WorldStore.new(ROOT).erase()
+	if not ServerList.has_name():
+		ServerList.set_player_name("Аня")
 	NewsMarks.enabled = false
 	Dot.enabled = false
 	var start := await _start_scene()
 	_check(NewsMarks.enabled and Dot.enabled, "its dots are as the setting «Новинки» has them")
 	var menu = start.menu
 	_check(menu.is_open and menu.page_now == "top" and not menu.loading and start.hud.size.x > 0.0, "the menu is up on its own")
-	menu.buttons.single.pressed.emit()
-	_check(menu.page_now == "single" and menu.buttons.play.text.contains(str(start.world_seed)) and start._wait < 0,
-		"a page turns without the rest of the game")
+	_check(not menu.buttons.has("play") and menu._order[menu._focus] == "single", "with no world there is nothing to go on with")
+	menu.buttons.multi.pressed.emit()
+	_check(menu.page_now == "multi" and start._wait < 0, "a page turns without the rest of the game")
+	WorldStore.new(WorldStore.world_dir(start.world_seed, start.world_options)).write_json(WorldStore.WORLD,
+		{"format": WorldStore.FORMAT, "seed": start.world_seed, "settings": start.world_options, "mods": start.world_mods, "sky": {"day": 12}})
+	start = await _start_again(start)
+	menu = start.menu
+	_check(menu.buttons.play.text.contains(str(start.world_seed)) and Lang.f("[day_n4]", [12]) in menu.buttons.play.text and menu._order[menu._focus] == "play",
+		"with one saved «Продолжить» is the first of the menu, and names it: %s" % menu.buttons.play.text)
 	menu.buttons.play.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and menu._part() == "rest" and start._wait >= 0, "a world asked for shows the loading screen")
 	menu.cancel_loading()
 	await _frames(2)
-	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
+	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "top"
 		and start._wait < 0, "the loading left, its page is back")
 	await _report_alone(start)
 	# The sparrow blown up there brings the developer mode, and asks nothing of what is not there yet (a script error).
@@ -9964,28 +10010,121 @@ func _start_alone() -> void:
 	_check(start.settings.testing_unlocked, "the sparrow of the menu's own scene opens the developer mode")
 	_check(menu.page_now == "top" and menu.buttons.has("test"), "«Тестирование» comes into the menu at once")
 	start.settings.set_testing(false)
-	menu.fill_page("single")
+	menu.fill_page("top")
 	start.settings.set_consent("analytics", agreed[0], "as it was")
 	start.settings.set_consent("improve", agreed[1], "as it was")
-	menu.buttons.worlds.pressed.emit()
+	menu.buttons.single.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
 	var main := await _main_after(start)
-	_check(main != null and main.menu == menu and menu.page_now == "single" and menu.setup_screen != null and not menu.loading
+	_check(main != null and main.menu == menu and menu.page_now == "top" and menu.setup_screen is WorldList and not menu.loading
 		and not main.world_started, "the window asked for is open once Main has the menu, no world asked for")
 	await _leave(main)
 	start = await _start_scene()
-	start.menu.fill_page("single")
 	start.menu.buttons.play.pressed.emit()
 	main = await _main_after(start)
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _newcomer()
 	await _testing_alone()
 	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
+	WorldStore.new(ROOT).erase()
+
+
+## A device with no character yet: «Одиночная игра» asks for one first («Персонаж» with «Новый» alone), then for a world («Мир» at
+## «Новый»), which the one made lives in and «Продолжить» leads to from then on. A second character made from «Мир» finds the
+## first one living there, begins there anew beside them, and the first is back by one tap.
+func _newcomer() -> void:
+	WorldStore.new(ROOT).erase()
+	var path_was: String = ServerList.path
+	ServerList.path = "user://test_newcomer.cfg"
+	DirAccess.remove_absolute(ServerList.path)
+	_forget_player()
+	var start := await _start_scene()
+	_check(not OwnCharacters.any() and not start.menu.buttons.has("play"), "a device with nobody on it has nothing to go on with")
+	start.menu.buttons.single.pressed.emit()
+	var main := await _main_after(start)
+	var menu = main.menu
+	var who = menu.setup_screen
+	_check(who is CharactersWindow and who.tab == 1 and not who._tabs.visible and not who._create.disabled, "it is asked for a character first, a name offered")
+	await _on_screens(main, func(at: String) -> void:
+		_check(_whole(who.panel), "the first character's window stands whole, size %s" % at))
+	who.back()
+	await _frames(2)
+	_check(menu.setup_screen == null and menu._column.visible and not OwnCharacters.any(), "left, nobody is made and the menu is back")
+	menu.buttons.single.pressed.emit()
+	who = menu.setup_screen
+	who.page.name_field.text = "Аня"
+	who.page.name_field.text_changed.emit("Аня")
+	var looks: Dictionary = who.page.looks
+	who.create()
+	await _frames(2)
+	var list = menu.setup_screen
+	_check(list is WorldList and list.tab == 1 and ServerList.player_name() == "Аня" and OwnCharacters.any() and current_scene == main, "made, they choose a world, a new one first")
+	list.page._start()
+	var next := await _main_after(main)
+	main = next if next != null else main
+	await _until(func() -> bool: return main.save.active, 30000)
+	var dir: String = main.save.world_dir()
+	_check(main.character.looks == looks and ServerList.last() == {"world": dir.get_file()} and main.save.own_id == 1,
+		"the world begins with them: %s, %d" % [ServerList.last(), main.save.own_id])
+	main.host.player.inventory.add("resources:branch", 4)
+	main.save.flush()
+
+	# Another one, from the world they are in.
+	main._build_menu()
+	main.menu.open_worlds()
+	main.menu.setup_screen.change()
+	await _frames(1)
+	who = _over_worlds(main)
+	_check(who is CharactersWindow and who.tab == 0 and who.rows.size() == 1, "«Сменить» opens «Персонаж» with the one there is")
+	who.show_tab(1)
+	who.page.name_field.text = "Боря"
+	who.page.name_field.text_changed.emit("Боря")
+	who.create()
+	next = await _main_after(main)
+	list = next.menu.setup_screen if next != null else null
+	_check(next != null and list is WorldList and next.world == null and list.worlds[list.picked].dir == dir and ServerList.player_name() == "Боря"
+		and ServerList.last() == {"world": ""}, "the world was laid out for the other: the game starts again with «Мир» at it")
+	main = next
+	_check(list._play.text == "[begin_here_from_scratch]" and _texts_of(list._life).has("Аня"), "there they have not been, and it says who lives there: %s" % [_texts_of(list._life)])
+	list.play()
+	next = await _main_after(main)
+	main = next if next != null else main
+	await _until(func() -> bool: return main.save.active, 30000)
+	_check(main.save.world_dir() == dir and main.host.player.inventory.count("resources:branch") == 0
+		and main.host.player.id != 1, "they begin there with nothing, under a number of their own: %d" % main.host.player.id)
+	main.save.flush()
+	main._build_menu()
+	main.menu.open_worlds()
+	list = main.menu.setup_screen
+	_check(list._play.text == "[play]", "now they live there")
+	list.change()
+	await _frames(1)
+	who = _over_worlds(main)
+	_check(who.rows.size() == 2 and who.all[1].name == "Аня" and who.all[1].looks == looks, "both are on «Персонаж»: %s" % [who.all])
+	who.pick(1)
+	await _until(func() -> bool: return who._worlds.is_empty())
+	_check(who.lives[1].worlds == 1 and who.lives[0].worlds == 1, "each lives in a world")
+	who.choose()
+	next = await _main_after(main)
+	_check(next != null and ServerList.player_name() == "Аня" and ServerList.last() == {"world": dir.get_file()} and next.menu.setup_screen is WorldList
+		and next.menu.setup_screen._play.text == "[play]", "the first one is back at their world")
+	main = next
+	main.menu.close_setup()
+	await _frames(1)
+	main.menu.buttons.play.pressed.emit()
+	await _until(func() -> bool: return main.save.active, 30000)
+	_check(main.character.looks == looks and main.host.player.inventory.count("resources:branch") == 4 and main.host.player.id == 1,
+		"«Продолжить» brings them in with all they had: %d" % main.host.player.inventory.count("resources:branch"))
+	await _leave(main)
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.path = path_was
+	_forget_player()
 	WorldStore.new(ROOT).erase()
 
 
@@ -10158,7 +10297,7 @@ func _report_alone(start: Node) -> void:
 	_check(menu._column.visible, "and it is not asked for twice")
 	s.set_consent("improve", had[1])
 	s.set_consent("analytics", had[0])
-	menu.fill_page("single")
+	menu.fill_page("top")
 
 
 ## A world with two characters of the player's asks who goes on before it is loaded («Кем продолжать?», ContinueAs), also
@@ -10171,7 +10310,7 @@ func _who_goes_on() -> void:
 	var saved := {"format": WorldStore.FORMAT, "seed": start.world_seed, "settings": start.world_options, "mods": start.world_mods,
 		"sky": {"day": 12}, "next_player": 3}
 	var as_it_was := _two_of_one(dir, saved)
-	start.menu.fill_page("single")
+	start = await _start_again(start)
 	start.menu.buttons.play.pressed.emit()
 	var main := await _main_after(start)
 	var menu = main.menu
@@ -10183,7 +10322,7 @@ func _who_goes_on() -> void:
 		_check(_whole(who.panel) and (who.drawn == 1.0 or at.begins_with("4")), "the question stands whole, size %s: %s" % [at, who.drawn]))
 	who.back()
 	await _frames(2)
-	_check(menu.setup_screen == null and menu.page_now == "single" and menu._column.visible and not main.world_started
+	_check(menu.setup_screen == null and menu.page_now == "top" and menu._column.visible and not main.world_started
 		and _players_of(dir) == as_it_was, "«Назад» is back on the page, nothing changed: %s" % [_players_of(dir).keys()])
 	menu.buttons.play.pressed.emit()
 	who = menu.setup_screen
@@ -10251,7 +10390,7 @@ func _held_world() -> void:
 	main = await _main_after(await _asked_scene())
 	var menu = main.menu
 	await _until(func() -> bool: return not menu.loading)
-	_check(not main.world_started and main.world == null and main.save.hold == null and menu.is_open and menu.page_now == "single"
+	_check(not main.world_started and main.world == null and main.save.hold == null and menu.is_open and menu.page_now == "top"
 		and Lang.t("[world_played_already]") in _texts_of(menu._column), "a world somebody else plays is not loaded, and the menu says why")
 	# As a server saves it meanwhile.
 	WorldStore.new(dir).write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": main.world_seed, "settings": main.world_options,
@@ -10268,7 +10407,7 @@ func _held_world() -> void:
 	list._delete("%s/none" % ROOT)
 	_check(not list._told.visible, "until the next one is")
 	list.free()
-	menu.buttons.play.pressed.emit()
+	menu.play()
 	var next := await _main_after(main)
 	await _until(func() -> bool: return next.save.hold != null)
 	_check(next.world_started and next.save.has_save and int(next.save.meta.get("sky", {}).get("day", 0)) == 12,
@@ -10280,12 +10419,11 @@ func _held_world() -> void:
 ## The menu's own scene with its world asked for.
 func _asked_scene() -> Node:
 	var start := await _start_scene()
-	start.menu.fill_page("single")
-	start.menu.buttons.play.pressed.emit()
+	start.menu.play()
 	return start
 
 
-## «Загрузить игру» → «Передать мир…» and «Из файла…» (HandWorld, TakeWorld) with the world in play behind the menu: it is
+## «Мир» → «В файл…» (WorldToFile; for a friend HandWorld) and «Загрузить…» (TakeWorld) with the world in play behind the menu: it is
 ## written before it is packed and no more once it is given, and the game starts again with the list open, where the world is
 ## told as given away; from its file it comes back with all the player had. One played since asks first, one with two
 ## characters of theirs asks who goes along. The windows have room on every screen. `main` is gone after it.
@@ -10300,6 +10438,8 @@ func _world_given(main: Node) -> void:
 	main.world.set_cell(over.x, over.y, over.z, Mat.STONE)
 	main.save.flush()
 	var land := DirAccess.get_files_at(dir + "/chunks")
+	if not PlayerCode.somebody():
+		ServerList.set_player_name("Аня")
 	main._build_menu()
 	main.menu.open_worlds()
 	await _frames(3)
@@ -10311,7 +10451,22 @@ func _world_given(main: Node) -> void:
 	list._hand.pressed.emit()
 	await _frames(3)
 	var window := _over_worlds(main)
-	_check(window is HandWorld and not list.visible and window.world.dir == dir, "«Передать мир» opens over the list")
+	_check(window is WorldToFile and not list.visible and window.world.dir == dir, "«В файл…» asks whom the file is for")
+	await _sweep("a world to a file")
+	await _has_room(main, window, "a world to a file")
+	window._mine.pressed.emit()
+	await _until(func() -> bool: return window._job == null and FileAccess.file_exists(SavesFile.PACKED), 30000)
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(1)
+	_check(SavesFile.kind_of(file) == SavesFile.ONE_WORLD and main.save.active and window._told.text.contains(file.get_file()), "for the player themselves it is a file, and the world stays theirs: %s" % window._told.text)
+	var with_them := WorldFile.new()
+	_check(with_them.open(file, main.link.own_keys()) and with_them.world.who.get("code", "") == PlayerCode.known(), "with their character in it")
+	with_them.close()
+	DirAccess.remove_absolute(file)
+	window._friend.pressed.emit()
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window is HandWorld and not list.visible and window.world.dir == dir, "«Передать мир» opens over the list: %s" % list._told.text)
 	await _sweep("a world to give")
 	await _has_room(main, window, "a world to give")
 	window._save.pressed.emit()
@@ -10397,7 +10552,7 @@ func _world_given(main: Node) -> void:
 	_two_of_one(two, {"format": WorldStore.FORMAT, "seed": 77, "settings": main.world_options, "mods": main.world_mods, "sky": {"day": 3}, "next_player": 3})
 	list._fill()
 	list._pick(list.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == two))
-	list._hand.pressed.emit()
+	list.hand()
 	await _frames(2)
 	window = _over_worlds(main)
 	_check(window is ContinueAs and not list.visible, "one with two characters asks who goes along")
@@ -10447,7 +10602,7 @@ func _gone_back(main: Node, dir: String, why: String) -> Node:
 func _played_elsewhere(main: Node, dir: String, file: String) -> void:
 	var list = main.menu.setup_screen
 	var other: WorldHold
-	for way: Callable in [func() -> void: list._hand.pressed.emit(), func() -> void:
+	for way: Callable in [func() -> void: list.hand(), func() -> void:
 			list.from_file()
 			SystemFileDialog._closed(true, PackedStringArray([file]), 0)]:
 		way.call()
@@ -10470,7 +10625,7 @@ func _played_elsewhere(main: Node, dir: String, file: String) -> void:
 		other.free()
 
 
-## What stands over «Загрузить игру» of `main`'s menu.
+## What stands over «Мир» of `main`'s menu.
 func _over_worlds(main: Node) -> Control:
 	return main.menu.setup_screen.get_parent().get_child(-1)
 
@@ -10587,6 +10742,12 @@ func _main_after(start: Node, most := 120) -> Node:
 			await _frames(4)
 			return current_scene
 	return null
+
+
+## The menu's own scene made anew in the place of `start`, with what the disk holds by now.
+func _start_again(start: Node) -> Node:
+	await _leave(start)
+	return await _start_scene()
 
 
 func _leave(scene: Node) -> void:

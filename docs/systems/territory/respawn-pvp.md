@@ -265,7 +265,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   → `Decay.mend` (cracked, within `Tools.PLACE_REACH`, the right «build»; `WorldData.mend`, `cracks_changed`
   false → `Protocol.CRACKS`). A fallen block is built again by the blueprint at its full price.
 - Switches: `Rules.building_decay` (the server: `[rules]` of `server.cfg`) and the world's own `Decay.on`,
-  set by the row «Building decay» of «New world» (`Settings` `world_decay`, `WorldSetup`), kept in
+  set by the row «Building decay» of «New world» (`Settings` `world_decay`, `NewWorld`), kept in
   `world.json` as `decay` (`to_dict` / `from_dict`: `on`, `time`, `tended`, `cracked`, `crack_steps` (none: step 1), `worn`, `built`); a world saved before it
   decays, its clock starting at the first load. The demo world never does (`DemoLand.decays`: a new one starts
   with `Decay.on` off, `Session.from_saved`).

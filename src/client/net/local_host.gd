@@ -28,7 +28,6 @@ const ServerLoad := preload("res://src/server/server_load.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
-const Looks := preload("res://src/shared/content/looks.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.
 const SERVER_MAIN := "res://src/server/server_main.gd"
@@ -235,11 +234,10 @@ func steer(way: float) -> void:
 var _trusted := false
 
 
-## The looks picked on the «Персонаж» tab (ServerList) go to the character when it has
-## none: a new one, or one saved before there were looks. Called after the save is read.
+## The looks of the player's character on this device (ServerList) go to the one of this world, where they are newer than its
+## own (Character.take_looks). Called after the save is read.
 func take_looks() -> void:
-	if player.looks.is_empty():
-		player.looks = Looks.picked(ServerList.player_looks())
+	player.take_looks(ServerList.player_looks())
 
 
 ## Takes the message in `bytes` to the server and gives back what the server sends:

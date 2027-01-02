@@ -150,8 +150,12 @@ static func aside() -> Array:
 ## Who every other character of this device is to a server, those removed too: the keys of each (_keys_of). What a world here
 ## has of one of them is theirs, not the player's who opens it (OwnPlayer.look).
 static func others() -> Array:
-	var gone: Array = _all().get("gone", [])
-	return _all().get("aside", []).map(_keys_of) + gone.duplicate()
+	return _all().get("aside", []).map(_keys_of) + gone()
+
+
+## The keys of each character removed from this device (remove).
+static func gone() -> Array:
+	return _all().get("gone", []).duplicate()
 
 
 ## Who character `a` of those set aside is to a server: as `names` says of the one who plays, then by the device's key pair and
@@ -206,10 +210,16 @@ static func has_room() -> bool:
 	return _all().get("aside", []).size() < ASIDE
 
 
+## Whether somebody plays on this device: one with a code or a key pair, or so far with a name alone, as in worlds of their own
+## before the pair is made (a browser makes none till a server is joined).
+static func somebody() -> bool:
+	return known() != "" or PlayerKey.known() != null or ServerList.has_name()
+
+
 ## Goes on as a new character called `name` of looks `looks`, with a code of its own; the one of this device is set aside. On a
 ## device that was nobody yet it is the device's own, whose code is worked out once there is a pair (mine). False with no room.
 static func add(name: String, looks: Dictionary) -> bool:
-	if known() != "" or PlayerKey.known() != null:
+	if somebody():
 		if not has_room():
 			return false
 		var was := _all().duplicate(true)
@@ -241,6 +251,54 @@ static func remove(i: int) -> void:
 	Journal.info("net", "a character was removed from this device")
 
 
+## Character `i` of those set aside (as `aside` lists them; below 0: the one who plays) for another device of the player's: its
+## "code" with the "moves" to it, "name" and "looks". {} while a browser makes the code. To be shown to nobody else.
+static func given(i := -1) -> Dictionary:
+	if i < 0:
+		return {"code": mine(), "moves": _all().get("moves", []), "name": ServerList.player_name(),
+			"looks": ServerList.player_looks()} if mine() != "" else {}
+	var list: Array = _all().get("aside", [])
+	var a: Dictionary = list[list.size() - 1 - i]
+	return {"code": a.code, "moves": a.get("moves", []), "name": str(a.get("name", "")), "looks": a.get("looks", {})}
+
+
+## Who the character `theirs` another device gave (given; read from a file) is in a world's folder: [] when it says nothing of one.
+static func keys_of_given(theirs: Dictionary) -> Array:
+	return _keys_of({"code": theirs.code, "moves": theirs.get("moves", []), "entered": 1}) if _is_kept(theirs) and theirs.get("name", "") is String else []
+
+
+## Goes on as the character `theirs` another device gave (given; read from a file), with its name and looks; the one of this
+## device is set aside. One that is here already comes back as it is here. False when it says nothing of a character, or that
+## one plays already.
+static func take_given(theirs: Dictionary) -> bool:
+	if not _is_kept(theirs) or not theirs.get("name", "") is String:
+		return false
+	var next := {"code": theirs.code, "moves": theirs.get("moves", []), "key": "", "entered": int(Time.get_unix_time_from_system())}
+	var is_what := meets(next)
+	if is_what == SAME:
+		return false
+	var list: Array = _all().get("aside", [])
+	for i in list.size():
+		if list[i].code == next.code:
+			return _go_on(i, ServerList.player_name())
+	bring(next, true, str(theirs.get("name", "")), ServerList.player_name(), theirs.get("looks", {}), ServerList.player_looks())
+	if is_what != LATER:
+		ServerList.set_player_name(str(theirs.get("name", "")).left(ServerList.NAME_MAX))
+		ServerList.set_player_looks(theirs.get("looks", {}))
+	return true
+
+
+## Character `i` of those set aside (as `aside` lists them; below 0: the one who plays) is called `name` and looks `looks` from now on.
+static func edit(i: int, name: String, looks: Dictionary) -> void:
+	if i < 0:
+		ServerList.set_player_name(name)
+		ServerList.set_player_looks(looks)
+		return
+	var list: Array = _all().get("aside", [])
+	list[list.size() - 1 - i].merge({"name": name, "named": true, "looks": looks}, true)
+	_write()
+
+
 ## Goes on as the character of `code` (CharacterCode.read); the one of this device, called `name`, is set aside. False when
 ## it is that one already.
 static func take(code: String, name: String) -> bool:
@@ -260,6 +318,8 @@ static func take(code: String, name: String) -> bool:
 	_kept = {"code": code, "entered": int(Time.get_unix_time_from_system()), "aside": list,
 		"gone": gone.filter(func(keys: Array) -> bool: return not who in keys)}
 	_write()
+	# A code says nothing of the looks: the worlds that know the character tell them (Main).
+	ServerList.set_player_looks({})
 	Journal.info("net", "another character's code was entered on this device")
 	return true
 
@@ -327,7 +387,8 @@ static func bring(theirs: Dictionary, plays: bool, their_name: String, name: Str
 	var here := list.map(func(a: Dictionary) -> String: return a.code) + [next.code, now.get("code", "")]
 	# Those set aside there wait here too, before the ones of this device.
 	list = next.get("aside", []).filter(func(a: Dictionary) -> bool: return not a.code in here) + list
-	var gone: Array = now.get("gone", [])
+	var who := Seal.KEPT + CharacterCode.name_of(CharacterCode.public_of(CharacterCode.key_of(next.code)))
+	var gone: Array = now.get("gone", []).filter(func(keys: Array) -> bool: return not who in keys)
 	for d: Dictionary in [next, now]:
 		d.erase("aside")
 		d.erase("gone")
@@ -373,14 +434,14 @@ static func _go_on(at: int, name: String) -> bool:
 
 
 ## Puts the character `was` ({"code", "entered", "made", "moves"}), called `name`, of `looks`, with the device's key pair at the end
-## of `list`; one that never was (a device with neither code nor pair) is not kept.
+## of `list`; one that never was (a device with neither code nor pair, nor a name) is not kept.
 static func _set_aside(list: Array, was: Dictionary, name: String, looks: Dictionary) -> void:
 	var pair := PlayerKey.known()
 	if str(was.get("code", "")) == "":
-		if pair == null:
+		if pair == null and name == "":
 			return
-		# Known to servers by the device's key alone: it comes back to them with its code.
-		was.code = CharacterCode.of_device(pair)
+		# Known to servers by the device's key alone: it comes back to them with its code. One who was on none has any code.
+		was.code = CharacterCode.of_device(pair) if pair != null else CharacterCode.make()
 	was.merge({"key": pair.save_to_string() if pair != null else "", "name": name, "named": not ServerList.name_is_made(),
 		"looks": looks, "until": int(Time.get_unix_time_from_system())}, true)
 	_keys_of(was)

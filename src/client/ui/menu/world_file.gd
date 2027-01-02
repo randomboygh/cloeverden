@@ -1,6 +1,6 @@
 extends RefCounted
-## One world as a file to give to another player («Загрузить игру» → «Передать мир…», decision 245, backlog 2ю item 6), and
-## such a file taken in («Из файла…»). It is made to be given away, so nothing of its giver's is in it that lets anybody in
+## One world as a file to give to another player («Мир» → «В файл…» → «Передать мир», decision 245, backlog 2ю item 6), and
+## such a file taken in («Загрузить…»). It is made to be given away, so nothing of its giver's is in it that lets anybody in
 ## anywhere: no code of a character, no key, no password, no server's settings and not the map of the one who gives it. The
 ## saves' file (SavesFile) has all of these and is for the player's own other device.
 ##
@@ -18,6 +18,9 @@ extends RefCounted
 ## none of its name, the game's own never (`brings`). The map the player drew of that world on its former server becomes the
 ## world's own (_bring_map).
 ##
+## «Для себя» («Мир в файл», WorldToFile) is the same file with the player's own map of the world and their character beside it
+## (CharacterFile.CHARACTER): on another device of theirs the character plays from then on, and finds itself in the world.
+##
 ## An object packs one file or takes one, a few files a `step`, as SavesFile does. No interface in it: HandWorld, TakeWorld.
 
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -32,13 +35,16 @@ const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
+const CharacterFile := preload("res://src/client/ui/character/character_file.gd")
 
 const KIND := SavesFile.ONE_WORLD
 const FORMAT := 1
 ## The world's folder in the zip, and that of the mods that come with it.
 const WORLD := "world/"
 const CHUNKS := WORLD + "chunks/"
+const MAP := WORLD + "map/"
 const MODS := "content/"
 ## What makes a folder a mod: written last of its files, so one that came in part is none and comes again.
 const MOD := "/mod.yaml"
@@ -60,8 +66,12 @@ const BLOCK := 4096
 ## The columns of a chunk (WorldData.LAYER).
 const COLUMNS := 256
 const FILES_MAX := 65000
+## Time a frame the packing may take (run).
+const STEP_MS := 12
 ## Characters read to be shown (people), at most, and the letters of a name.
 const SHOWN := 64
+## Letters of the name of a file of the map, at most.
+const MAP_NAME := 40
 const NAME_MOST := 24
 
 ## What the packing or the taking came to: "files", "bytes" of the zip packed, "skipped" files left out, "mods" files of
@@ -123,16 +133,21 @@ static func _people(records: Dictionary, keys: Array) -> Array:
 
 ## Starts packing the world of folder `dir` into the zip `to` for the player of `keys` (ServerLink.own_keys) to give away; false
 ## (with `out.error`) when it cannot be. Nothing may write into the folder till it is done.
-func pack(dir: String, keys: Array, to: String) -> bool:
+##
+## `others`: the keys of the device's other characters (ServerLink.other_keys), one of whom may be the world's own. `given_as`: the
+## player's character (PlayerCode.given), for a file of their own.
+func pack(dir: String, keys: Array, to: String, others := [], given_as := {}) -> bool:
 	_dir = dir
 	_zip = to
 	_meta = WorldStore.read_world(dir).meta
-	if _meta.is_empty() or keys.is_empty() or keys[0] == "" or OwnPlayer.look(dir, keys).ask:
+	var whose: String = OwnPlayer.look(dir, keys, others).other if not keys.is_empty() else ""
+	var of := keys if whose == "" else [whose]
+	if _meta.is_empty() or keys.is_empty() or keys[0] == "" or OwnPlayer.look(dir, of).ask:
 		out.error = "[the_world_cannot_be_read]"
 		return false
 	_meta[WorldStore.ID] = _id_of(dir, _meta)
 	var given := _meta.duplicate()
-	var own := OwnPlayer.handed(dir, keys, given)
+	var own := OwnPlayer.handed(dir, of, given)
 	_packer = ZIPPacker.new()
 	if _packer.open(to) != OK:
 		_packer = null
@@ -161,6 +176,12 @@ func pack(dir: String, keys: Array, to: String) -> bool:
 		for f in files:
 			if ModFiles.valid_path(mod.path_join(f)):
 				_todo.append([MODS + mod.path_join(f), OwnMods.root().path_join(mod).path_join(f)])
+	if not given_as.is_empty():
+		_todo.append([CharacterFile.CHARACTER, _text(given_as)])
+		var map := _map_of(dir, keys)
+		for f in DirAccess.get_files_at(map) if DirAccess.dir_exists_absolute(map) else PackedStringArray():
+			if _is_map(f):
+				_todo.append([MAP + f, map + "/" + f])
 	if _todo.size() > FILES_MAX:
 		_packer.close()
 		_packer = null
@@ -168,6 +189,34 @@ func pack(dir: String, keys: Array, to: String) -> bool:
 		out.error = "[the_file_could_not_be_written]"
 		return false
 	return true
+
+
+## The folder of the map that the player of `keys` drew of the world in folder `dir`: it waits beside the world's own where another
+## character of the device played there last (MapKeeper.take_turn).
+static func _map_of(dir: String, keys: Array) -> String:
+	for key: String in keys:
+		var waits := "%s/%s/%s" % [dir, WorldStore.MAPS, OwnPlayer.name_of(key)]
+		if key != "" and DirAccess.dir_exists_absolute(waits):
+			return waits
+	return dir + "/map"
+
+
+## Packs world `w` (a row of WorldStore.list_worlds) into SavesFile.PACKED a few files a frame, `told` how far in percent: the
+## world in play is written first and not again till it is done, so the file is of one moment. Whether it is packed
+## (`out.error` says why not: somebody else on this computer plays it, SaveGame.taken).
+func run(game, w: Dictionary, told: Callable, given_as := {}) -> bool:
+	if game.save.taken(w.dir):
+		out.error = "[world_played_already]"
+		return false
+	game.save.flush()
+	var was: bool = game.save.active
+	game.save.active = false
+	if pack(w.dir, game.link.own_keys(), SavesFile.PACKED, game.link.other_keys(), given_as):
+		while not step(STEP_MS):
+			told.call(percent())
+			await game.get_tree().process_frame
+	game.save.active = was
+	return out.error == ""
 
 
 ## The mods of a world's `bundles` (world.json's `mods`) that the game does not bring itself and that lie here: one's own, those
@@ -235,6 +284,9 @@ func open(zip: String, keys: Array, mods := OwnMods.root()) -> bool:
 	_meta[WorldStore.ID] = WorldStore.id_of(_meta)
 	var settings := WorldStore.settings_of(_meta)
 	_dir = WorldStore.world_dir(int(_meta.seed), settings)
+	# A character comes only as one this game could have written (PlayerCode.take_given looks at it again).
+	var who := _json(CharacterFile.CHARACTER, CharacterFile.MOST)
+	var theirs := PlayerCode.keys_of_given(who)
 	var records := {}
 	var brings := []
 	for name: String in _sizes:
@@ -246,7 +298,7 @@ func open(zip: String, keys: Array, mods := OwnMods.root()) -> bool:
 				brings.append(mod)
 	world = {"dir": _dir, "seed": int(_meta.seed), "settings": settings, "mods": _meta.get("mods", []).filter(func(m: Variant) -> bool: return m is String),
 		"day": int(_meta.get("sky", {}).get("day", 1)), "saved": _meta.get("saved", ""), "played": float(_meta.get("played", 0.0)),
-		"id": _meta[WorldStore.ID], "handed": false, "people": _people(records, keys), "here": _here(), "brings": brings,
+		"id": _meta[WorldStore.ID], "handed": false, "people": _people(records, theirs + keys), "who": who if not theirs.is_empty() else {}, "here": _here(), "brings": brings,
 		"missing": Mods.missing(_meta).filter(func(b: String) -> bool: return not b.get_slice("/", 0) in brings)}
 	out.error = ""
 	return true
@@ -297,6 +349,11 @@ func _refuse(why: String) -> bool:
 	return false
 
 
+## The player goes on as the character that came with the file (`world.who`), or as they were: `keys` are theirs now.
+func taken_by(keys: Array) -> void:
+	_keys = keys
+
+
 ## The file is not taken in.
 func close() -> void:
 	if _reader != null:
@@ -344,7 +401,7 @@ func _place(name: String) -> String:
 		most = ACCESS_MAX
 	elif folder == WorldStore.PLAYERS and _is_player(file):
 		most = PLAYER_MAX
-	elif folder == "chunks" and _is_chunk(file):
+	elif folder == "chunks" and _is_chunk(file) or folder == "map" and _is_map(file) and not world.get("who", {}).is_empty():
 		most = CHUNK_MAX
 	return STAGE.path_join(rel) if _sizes.has(name) and _sizes[name] <= most else ""
 
@@ -359,6 +416,12 @@ static func _is_player(file: String) -> bool:
 static func _is_chunk(file: String) -> bool:
 	var at := file.trim_suffix(".bin").split("_")
 	return file.ends_with(".bin") and at.size() == 2 and str(at[0].to_int()) == at[0] and str(at[1].to_int()) == at[1]
+
+
+## Whether `file` is named as one of the player's map (MapKeeper).
+static func _is_map(file: String) -> bool:
+	return file.get_extension() in ["bin", "json"] and file.length() <= MAP_NAME \
+		and ("_" + file.get_basename().replace("-", "_")).is_valid_ascii_identifier()
 
 
 ## The record in `bytes`, a chunk's file (WorldStore.write_chunk), {} when it is none. The engine makes the room such a
@@ -496,7 +559,7 @@ func _land() -> void:
 		out.skipped], true)
 
 
-## The player's own map of this world goes into its folder: the one they drew on its former server (MapKeeper keeps it by
+## The player's own map of this world goes into its folder, where the file brought none: the one they drew on its former server (MapKeeper keeps it by
 ## the world's number and the player's key), else that of the same world here, whichever was written last.
 func _bring_map() -> void:
 	var from := ""
@@ -514,7 +577,8 @@ func _bring_map() -> void:
 			latest = float(said)
 	if from == "":
 		return
-	_bring(from, "map")
+	if not DirAccess.dir_exists_absolute(STAGE + "/map"):
+		_bring(from, "map")
 	# What the player's other characters drew there waits beside it (MapKeeper.take_turn).
 	var others := from.get_base_dir() + "/" + WorldStore.MAPS
 	for name in DirAccess.get_directories_at(others) if DirAccess.dir_exists_absolute(others) else PackedStringArray():
