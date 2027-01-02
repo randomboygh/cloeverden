@@ -10,7 +10,7 @@ const SettingsBase := preload("res://src/client/ui/settings/settings_base.gd")
 const FILE := "user://test_server_config.cfg"
 const EXAMPLE := "res://assets/pc/server.example.cfg"
 ## What the game alone writes, no host by hand.
-const GAMES_OWN := ["apart", "owner"]
+const GAMES_OWN := ["apart", "owner", "others"]
 
 
 func run() -> void:
