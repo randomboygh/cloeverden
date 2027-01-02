@@ -2691,7 +2691,7 @@ func _demo_world_offered(mm: Control) -> void:
 			var seeds: Array = list.worlds.map(func(w: Dictionary) -> int: return w.seed)
 			_check(seeds == ([WorldStore.TEST_SEED, WorldStore.DEMO_SEED] if dev else []),
 				"the demo world is last of «Мир» in developer mode only: %s (%s)" % [seeds, at])
-			_check(list.tab == (0 if dev else 1), "with no world of one's own «Новый» comes first (%s)" % at)
+			_check(list.tab == (0 if dev and saved else 1), "with no world saved «Новый» comes first (%s)" % at)
 			list.show_tab(0)
 			await _sweep("no world to play, " + at)
 			_check(_texts_of(list).has(Lang.t("[no_saved_worlds_yet]")) != dev and list._play.disabled != dev

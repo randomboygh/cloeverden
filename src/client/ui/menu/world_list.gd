@@ -129,6 +129,8 @@ var _told: Label
 ## The worlds listed (as list_worlds gives them), the row of each, the record each has of the character who plays (null till
 ## it is read), and the one picked.
 var worlds: Array = []
+## No world is saved on the device, not even one of the developer mode's.
+var _none_saved := false
 var _picks: Array[Button] = []
 var _records: Array = []
 var picked := -1
@@ -172,7 +174,8 @@ func _ready() -> void:
 	if WorldUpdate.failed != "":
 		tell(WorldUpdate.failed, false)
 		WorldUpdate.failed = ""
-	show_tab(1 if worlds.is_empty() else 0)
+	# The worlds of the developer mode stand on «Мои» before they are ever played.
+	show_tab(1 if worlds.is_empty() or _none_saved else 0)
 	show_fitted()
 
 
@@ -536,7 +539,9 @@ func _fill() -> void:
 	_picks.clear()
 	_records.clear()
 	var stars: Array = game.settings.favorite_worlds()
-	var saved := WorldStore.list_worlds().filter(func(w: Dictionary) -> bool:
+	var saved := WorldStore.list_worlds()
+	_none_saved = saved.is_empty()
+	saved = saved.filter(func(w: Dictionary) -> bool:
 		return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED)
 	var starred := saved.filter(func(w: Dictionary) -> bool: return w.dir.get_file() in stars)
 	var rest := saved.filter(func(w: Dictionary) -> bool: return not w.dir.get_file() in stars)
