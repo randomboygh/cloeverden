@@ -257,8 +257,9 @@ func _copy_files(from: String, to: String, names: PackedStringArray) -> bool:
 ## The folders of a world's files `names` in folder `to`.
 static func _make_folders(to: String, names: PackedStringArray) -> bool:
 	var parts := ["chunks", WorldStore.PLAYERS]
-	if Array(names).any(func(n: String) -> bool: return n.begins_with(MAP + "/")):
-		parts.append(MAP)
+	for name in names:
+		if name.contains("/") and not name.get_base_dir() in parts:
+			parts.append(name.get_base_dir())
 	return parts.all(func(part: String) -> bool: return DirAccess.make_dir_recursive_absolute(to + "/" + part) == OK)
 
 
@@ -334,7 +335,12 @@ static func paths(world: String, map := false) -> PackedStringArray:
 			out.append(name)
 	var parts := [["chunks", ".bin"], [WorldStore.PLAYERS, ".json"]]
 	if map:
-		parts.append_array([[MAP, ".bin"], [MAP, ".json"]])
+		var maps := [MAP]
+		var others := world + "/" + WorldStore.MAPS
+		if DirAccess.dir_exists_absolute(others):
+			maps.append_array(Array(DirAccess.get_directories_at(others)).map(func(n: String) -> String: return WorldStore.MAPS + "/" + n))
+		for of: String in maps:
+			parts.append_array([[of, ".bin"], [of, ".json"]])
 	for part: Array in parts:
 		var at: String = world + "/" + part[0]
 		for f in DirAccess.get_files_at(at) if DirAccess.dir_exists_absolute(at) else PackedStringArray():

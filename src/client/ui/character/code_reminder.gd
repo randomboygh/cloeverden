@@ -40,7 +40,7 @@ func _exit_tree() -> void:
 
 
 func _known() -> bool:
-	return PlayerCode.entered() or ServerList.knows_code()
+	return PlayerCode.entered() and not PlayerCode.made() or ServerList.knows_code()
 
 
 func _look() -> void:

@@ -114,6 +114,12 @@ class Link extends RefCounted:
 	func mine() -> Node:
 		return hosted
 
+	func own_keys() -> Array:
+		return ["one"]
+
+	func other_keys() -> Array:
+		return []
+
 
 ## A server made here, in this game or apart from it, over the world in folder `dir`; `saves` is null for a world not saved.
 class Made extends Node:

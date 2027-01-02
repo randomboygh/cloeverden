@@ -514,9 +514,18 @@ func _bring_map() -> void:
 			latest = float(said)
 	if from == "":
 		return
+	_bring(from, "map")
+	# What the player's other characters drew there waits beside it (MapKeeper.take_turn).
+	var others := from.get_base_dir() + "/" + WorldStore.MAPS
+	for name in DirAccess.get_directories_at(others) if DirAccess.dir_exists_absolute(others) else PackedStringArray():
+		_bring(others + "/" + name, WorldStore.MAPS + "/" + name)
+
+
+## The files of folder `from` go into folder `to` of STAGE.
+static func _bring(from: String, to: String) -> void:
 	for f in DirAccess.get_files_at(from):
 		if not f.ends_with(".tmp"):
-			SavesFile._write(STAGE + "/map/" + f, FileAccess.get_file_as_bytes(from + "/" + f))
+			SavesFile._write("%s/%s/%s" % [STAGE, to, f], FileAccess.get_file_as_bytes(from + "/" + f))
 
 
 ## Puts STAGE in the place of the world's folder, which stands aside till then: it is back when that fails.

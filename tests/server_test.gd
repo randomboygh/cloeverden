@@ -2180,6 +2180,7 @@ func _apart(own: String) -> void:
 			"by another code (%s) they are the world's own character and the host still, and the settings say so for the next start: %s" % [
 			change.get_method(), [main.link.my_id(), main.link.join_error]])
 	_check(PlayerCode.entered() and main.link.own_keys().size() == 1, "of the other character no older key is said")
+	main = await _another_of_ones_own(main, apart)
 	main.controls.hands[0] = "tools:stone_axe"
 	main.link.stop_server()
 	main = await _scene_after(main.get_instance_id(), false)
@@ -2190,6 +2191,32 @@ func _apart(own: String) -> void:
 	_check(home.get("key") == me and home.get("id") == 3 and home.get("hands", {}).get("hands", [""])[0] == "tools:stone_axe",
 		"the host's character is saved with the hands they had last: %s" % [home.get("hands")])
 	_check(PlayerCode.go_back(0, "") and not PlayerCode.entered(), "the character of this device is back")
+
+
+## Another character of the player's (PlayerCode.add) comes in to the server `apart` from the game: a new one there, its host all
+## the same, and the world's own character stays the first one's, who comes back to it. The scene after.
+func _another_of_ones_own(main: Node, apart: ApartServer) -> Node:
+	ServerLink.apart_lives = true
+	var me: String = PlayerCode.names()[0]
+	var ids := []
+	for i in 2:
+		main.link.leave_server()
+		main.restart(false)
+		main = await _scene_after(main.get_instance_id(), false)
+		if i == 0:
+			PlayerCode.add("Вова", {})
+		else:
+			PlayerCode.go_back(0, "Вова")
+		main.menu.buttons.play.pressed.emit()
+		main = await _scene_after(main.get_instance_id(), true)
+		ids.append(main.link.my_id())
+		var now: String = PlayerCode.names()[0]
+		_check(main.ready_to_play and apart.told.own == me and main.link._own_apart() == (i == 1) and await _until(func() -> bool: return apart.server.is_host(now)),
+			"another character of the host's comes in, its host too, the world's own stays the first one's: %s %s" % [ids, main.link.join_error])
+	_check(ids[0] > 3 and ids[1] == 3, "each is the one they were there: %s" % [ids])
+	PlayerCode.remove(0)
+	ServerLink.apart_lives = false
+	return main
 
 
 ## The word at the right end of the menu's button `b`, "" for none.

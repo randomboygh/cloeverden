@@ -287,6 +287,7 @@ func _open_code() -> void:
 	w.closed.connect(func() -> void:
 		w.queue_free()
 		visible = true
+		_character.another()
 		_name_code())
 
 

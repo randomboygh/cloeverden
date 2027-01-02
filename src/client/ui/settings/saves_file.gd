@@ -126,6 +126,7 @@ var _came: Array = []
 var _character := {}
 var _meets := ""
 var _there := ""
+var _their_looks := {}
 var _here := ""
 var _servers := PackedByteArray()
 
@@ -339,6 +340,7 @@ func _meet(sizes: Dictionary) -> bool:
 		_meets = PlayerCode.FIRST
 	_here = ServerList.player_name()
 	_there = ServerList.name_in(texts[SERVERS].get_string_from_utf8())
+	_their_looks = ServerList.looks_in(texts[SERVERS].get_string_from_utf8())
 	if asks():
 		_servers = texts[SERVERS]
 	var pair := PlayerKey.known()
@@ -358,9 +360,10 @@ func called() -> PackedStringArray:
 ## The character of the file goes on here (`from_file`), the servers it was on with it, or the one of here does; the other one
 ## is set aside (PlayerCode).
 func settle(from_file: bool) -> void:
+	var looks := ServerList.player_looks()
 	if from_file and not _servers.is_empty():
 		_write(_root.path_join(SERVERS), _servers)
-	PlayerCode.bring(_character, from_file, _there, _here)
+	PlayerCode.bring(_character, from_file, _there, _here, _their_looks, looks)
 
 
 ## Where file `name` of a zip of saves goes: a path under `root` (user://) for one of KEPT, under

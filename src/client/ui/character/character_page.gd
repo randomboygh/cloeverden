@@ -96,6 +96,17 @@ func _init(rows_width: float, inset := true, fills := false) -> void:
 	_show_looks()
 
 
+## Another character plays on this device now (CodeWindow): their name and looks.
+func another() -> void:
+	name_field.text = ServerList.player_name()
+	name_field.set_meta(Kit.TextField.OFFERED, ServerList.name_is_made())
+	looks = Looks.clean(ServerList.player_looks())
+	_names = MadeName.list_for(looks)
+	if not ServerList.has_name():
+		_make_name()
+	_show_looks()
+
+
 ## A name made up in place of the one the player has not typed.
 func _make_name() -> void:
 	_names = MadeName.list_for(looks)

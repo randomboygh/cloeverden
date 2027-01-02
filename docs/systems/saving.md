@@ -91,8 +91,9 @@ saved world and to convert the saves of old versions.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
 - `src/client/map_keeper.gd` — the player's map on their device, whatever world they play (`MapKeeper`; decision 245,
-  queue 2ю item 3): the regions of the land and of the caves, `map/marks.json` (`{"format", "saved" (Unix time),
-  "markers", "trail"}`: `Markers`, `Trail`), `map/passed.bin` (what the teammates were passed of it, `MapShare.to_dict`)
+  queue 2ю item 3): the regions of the land and of the caves, `map/marks.json` (`{"format", "saved" (Unix time), "of" (whose it
+  is, the key of the character), "markers", "trail"}`: `Markers`, `Trail`; the maps of the device's other characters wait in
+  `maps/<key>/` beside `map`, `MapKeeper.take_turn`, [network/identity.md](network/identity.md)), `map/passed.bin` (what the teammates were passed of it, `MapShare.to_dict`)
   and, on a server, `map/seen.bin` (what the player saw of strangers, `Seen.pack`, [network/client.md](network/client.md)),
   and `map/notices.bin` (what was told on the screen, `MessageLog.pack`, [ui/hud.md](ui/hud.md)),
   and `map/deposits.bin` (the deposits the player has seen, `Deposits.pack`, [ui/maps-settings-debug.md](ui/maps-settings-debug.md)).

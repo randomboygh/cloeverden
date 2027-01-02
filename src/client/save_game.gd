@@ -30,6 +30,7 @@ const WorldCopies := preload("res://src/client/common/world_copies.gd")
 const Knock := preload("res://src/shared/world/knock.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 
 ## Seconds between saves while playing.
 const INTERVAL := 30.0
@@ -72,6 +73,8 @@ const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync()
 var player_record := {}
 var own_id := OwnPlayer.FIRST
 var asks := false
+## The world could not be settled for the character who plays, for somebody else plays it: it is read anew before it is taken.
+var _unsettled := false
 ## The world held while this scene plays it (`take`), null before, and where no other process can open it: on a phone, in a
 ## browser.
 var hold: WorldHold = null
@@ -148,7 +151,16 @@ func _page_hidden(_args: Array) -> void:
 func read_player() -> void:
 	if store == null or refused():
 		return
-	var own := OwnPlayer.settle(store.dir, game.link.own_keys(), meta)
+	var keys: Array = game.link.own_keys()
+	var others: Array = game.link.other_keys()
+	var left_by: String = OwnPlayer.look(store.dir, keys, others).other if not others.is_empty() else ""
+	if left_by != "" and taken(store.dir):
+		_unsettled = true
+		others = []
+	elif left_by != "":
+		# At once, with the record: the world may be entered only at another start, and then it says no more whose it was.
+		MapKeeper.take_turn(store.dir, keys, others, left_by)
+	var own := OwnPlayer.settle(store.dir, keys, meta, others)
 	player_record = own.record
 	own_id = own.id
 	asks = own.ask
@@ -166,7 +178,7 @@ func knock() -> Knock:
 func take() -> bool:
 	if not enabled or store == null or not OS.has_feature("pc"):
 		return true
-	var same := _written_at() == _read_at
+	var same := _written_at() == _read_at and not _unsettled
 	hold = WorldHold.new(store.dir, WorldHold.GAME, Protocol.build_version())
 	# Over the scene: it lets the world go itself, once the last of it is written.
 	game.get_tree().root.add_child.call_deferred(hold)
@@ -227,8 +239,8 @@ func switch_world(seed_value: int, options: Dictionary) -> void:
 ## Makes `seed_value` and `options` the world to start next time, made anew: its save
 ## is deleted (the world being played is not saved over it again), so it starts with the
 ## bundles chosen on «Новый мир», not the ones it was saved with; a server's access list
-## stays, and a copy of the world as it was (WorldCopies). False, with nothing done, when somebody else on this computer plays it (taken).
-func replace_world(seed_value: int, options: Dictionary) -> bool:
+## stays, and a copy of the world as it was (WorldCopies). The player begins there with what is `learned` (OwnPlayer.learned). False, with nothing done, when somebody else on this computer plays it (taken).
+func replace_world(seed_value: int, options: Dictionary, learned := {}) -> bool:
 	var dir := WorldStore.world_dir(seed_value, options)
 	if taken(dir):
 		Journal.warn("save", "world %s is not made anew: it is played" % dir, true)
@@ -247,6 +259,12 @@ func replace_world(seed_value: int, options: Dictionary) -> bool:
 	WorldStore.clear_dir(dir)
 	if not access.is_empty():
 		WorldStore.write_json_at(dir + "/" + WorldStore.ACCESS, access)
+	if not learned.is_empty():
+		var record := learned.merged({"format": WorldStore.FORMAT, "id": OwnPlayer.FIRST})
+		if PlayerKey.mine() != null:
+			record.key = game.link.own_keys()[0]
+		DirAccess.make_dir_recursive_absolute(dir + "/" + WorldStore.PLAYERS)
+		WorldStore.write_json_at(dir + "/" + OwnPlayer.FILE, record)
 	Journal.info("save", "world %s made anew" % dir, true)
 	if enabled or game.link.join_url != "":
 		WorldStore.write_current(seed_value, options)

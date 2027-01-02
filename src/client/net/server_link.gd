@@ -67,6 +67,9 @@ static var mods_tries := 0
 ## The set (its hash) the player was told is large to take (ModFetch.ASK_ABOVE): joining
 ## again takes it.
 static var mods_allowed := ""
+## Each character of this device lives a life of its own in its worlds (decision 454). Off till a window shows whose a world is:
+## a world of another one would begin anew for the player without a word.
+static var apart_lives := false
 ## The server that has not met the character whose code was entered here (Protocol.WHY_NEW) and that character (_here_anew),
 ## as the player was told: joining again begins anew there.
 static var new_allowed := ""
@@ -206,7 +209,7 @@ func start_hosting() -> void:
 	host_ask = {}
 	show_host = true
 	var player := _ready_to_host(values)
-	var node := LocalHost.host(values, game.get_tree().root, own_keys())
+	var node := LocalHost.host(values, game.get_tree().root, own_keys(), other_keys())
 	if node.failed != "":
 		host_error = node.failed
 		node.free()
@@ -267,7 +270,7 @@ func _start_apart(values: Dictionary, player: String) -> void:
 	# Asked again with one on its way (its window left and opened anew): that one is waited for. A second would find the
 	# world taken, and its note would take the place of the first one's, which then runs with the game knowing nothing of it.
 	if not server.starting:
-		server.launch(values, own_keys())
+		server.launch(values, own_keys(), other_keys())
 	while server.starting:
 		await game.get_tree().process_frame
 		if not game.is_inside_tree():
@@ -323,7 +326,7 @@ func hand_over() -> bool:
 	hosted = null
 	join = {}
 	var next: ApartServer = ApartServer.one
-	next.launch(values, own_keys())
+	next.launch(values, own_keys(), other_keys())
 	while next.starting:
 		await game.get_tree().process_frame
 	_handing = false
@@ -481,7 +484,7 @@ func _say_hello() -> void:
 	var key: CryptoKey = Seal.make_key() if game.bot != null else PlayerKey.mine()
 	if key == null:
 		return
-	if _joined_apart and game.bot == null and not ApartServer.one.knows(own_keys()):
+	if _joined_apart and game.bot == null and not ApartServer.one.knows(own_keys(), other_keys()):
 		# Asked again meanwhile too.
 		return
 	_said = true
@@ -520,6 +523,12 @@ func own_keys() -> Array[String]:
 	for old in _old_keys():
 		out.append(Seal.KEPT + old.sha256_text())
 	return out
+
+
+## Who the other characters of this device are to a server (PlayerCode.others): the world's own one of them is theirs, not the
+## player's. None while `apart_lives` is off.
+func other_keys() -> Array:
+	return PlayerCode.others() if apart_lives else []
 
 
 ## What `new_allowed` is for this server and the player's character of now.

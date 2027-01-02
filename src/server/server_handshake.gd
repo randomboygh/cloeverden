@@ -2,6 +2,8 @@ extends "res://src/server/server_commands.gd"
 ## The server over the network, part 6 (see server.gd): a connection's messages, the hello, letting
 ## a player in and why one is refused.
 
+const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
+
 
 ## Message `bytes` as it came over `peer`, its tag taken off: the hello is in plain, every other one
 ## sealed (Seal). Each is opened as it comes, for its place among all that came is in its tag,
@@ -216,6 +218,9 @@ func _enter(peer: Peer, msg: Array) -> void:
 		a = Account.new()
 		a.key = key
 		var own: bool = store != null and store.is_own(key)
+		# One whose world it is may have a record before they were ever here: their number, and what they know from
+		# another world of theirs (OwnPlayer.learned).
+		var fresh: bool = OwnPlayer.is_new(record)
 		if record.is_empty():
 			# The one whose world it is has their number before they come (OwnPlayer).
 			a.id = int(store.own.id) if own else next_id
@@ -238,12 +243,12 @@ func _enter(peer: Peer, msg: Array) -> void:
 		a.link.requests.author = put_mod.bind(a.key)
 		a.link.requests.chatted.connect(_on_chat.bind(a.key))
 		a.link.requests.team_chatted.connect(_on_team_chat.bind(a.key))
-		if record.is_empty():
+		if not record.is_empty():
+			ServerStore.restore(a.link, record)
+		if fresh:
 			a.came_at = _now()
 			a.link.who.start_bag()
 			a.link.who.teleport(world_info.spawn)
-		else:
-			ServerStore.restore(a.link, record)
 		# The looks the player comes with go to a new character (or one saved before
 		# there were looks); one met again keeps its own.
 		if a.link.who.looks.is_empty():
@@ -255,9 +260,9 @@ func _enter(peer: Peer, msg: Array) -> void:
 		if not wild:
 			wild = true
 			session.start_wildlife(int(world_info.seed))
-		_say("%s (%d): %s from %s (%d of %d)" % [a.name, a.id, "joins" if record.is_empty() else "returns",
+		_say("%s (%d): %s from %s (%d of %d)" % [a.name, a.id, "joins" if fresh else "returns",
 			peer.address, online() + 1, config.max_players])
-		_note(a.id, "[s_joined_the_server_for]" if record.is_empty() else "[s_is_back_on_the]", [a.name])
+		_note(a.id, "[s_joined_the_server_for]" if fresh else "[s_is_back_on_the]", [a.name])
 	a.peer = peer
 	a.rejoins = a.rejoins_now(_now()) - 1.0
 	a.rejoins_at = _now()
@@ -387,12 +392,14 @@ func _give_way(a: Account, why: String) -> void:
 
 ## The player whose computer this server is on goes by `keys` from now on, by `were` until now (ServerMain.know_owner): the
 ## world's own character that was theirs stays theirs, and nobody's becomes theirs, as in single player (OwnPlayer.settle).
-## Not when they have a character of their own here or gave the first of `keys` up, nor while it is played. By any of `keys`
-## they come in past the lists (_refusal).
-func owned_by(keys: Array, were: Array) -> void:
+## Not when they have a character of their own here or gave the first of `keys` up, nor while it is played, nor when it is another
+## character of theirs (`others`, the keys of each), who plays apart. By any of all these keys they come in past the lists (_refusal).
+func owned_by(keys: Array, were: Array, others := []) -> void:
 	if store == null:
 		return
-	store.own.keys = keys
+	store.own.keys = keys + ServerStore.all_of(others)
+	if others.any(func(theirs: Array) -> bool: return str(store.own.get("key", "")) in theirs):
+		return
 	if keys[0] == "" or keys.any(_here) or access.retired.has(ServerStore.player_name(keys[0])):
 		return
 	var was := str(store.own.get("key", ""))

@@ -22,6 +22,8 @@ const HIDDEN := 100
 const HIDDEN_WORLDS := 32
 ## Letters kept of the name of the key a server met the player by (not_met).
 const MET := 16
+## Names kept of each server, at most.
+const MET_MOST := 32
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 ## Letters of an address read (normalize).
@@ -114,18 +116,38 @@ static func set_facts(url: String, pvp: String, newcomer: int) -> void:
 
 
 ## The recent servers that have not met the player by the key named `name` yet (CharacterCode.name_of), the newest first:
-## the code works there once the player has come in with it.
-static func not_met(name: String) -> Array[Dictionary]:
+## the code works there once the player has come in with it. Only those that met them by one of `older`, the keys of before, for
+## the others are of the device's other characters; with `unsaid` those that met nobody by a code yet too, and with `any` every one,
+## for a character that played on another device may have been there.
+static func not_met(name: String, older: Array, unsaid: bool, any: bool) -> Array[Dictionary]:
 	var cfg := _read()
-	return recent_of(cfg).filter(func(r: Dictionary) -> bool: return str(cfg.get_value("met", r.url, "")) != name.left(MET))
+	return recent_of(cfg).filter(func(r: Dictionary) -> bool:
+		var met := _met(cfg, r.url)
+		return not name.left(MET) in met and (any or unsaid and met.is_empty() or older.any(func(n: String) -> bool: return n.left(MET) in met)))
+
+
+## Who the server of `url` has met from this device: the names of their keys, MET letters of each, the last one last.
+static func _met(cfg: ConfigFile, url: String) -> Array:
+	var v: Variant = cfg.get_value("met", url, [])
+	# One name alone before a device had several characters.
+	return v.filter(func(n: Variant) -> bool: return n is String) if v is Array else [str(v)]
 
 
 ## Keeps that the server of `url`, one of the recent ones, has met the player by the key named `name`.
 static func set_met(url: String, name: String) -> void:
 	var cfg := _read()
-	if cfg.has_section_key("recent", url) and cfg.get_value("met", url, "") != name.left(MET):
-		cfg.set_value("met", url, name.left(MET))
+	var met := _met(cfg, url)
+	if cfg.has_section_key("recent", url) and not name.left(MET) in met:
+		cfg.set_value("met", url, (met + [name.left(MET)]).slice(-MET_MOST))
 		cfg.save(path)
+
+
+## The recent servers that have met the character of one of `names` (CharacterCode.name_of, with Seal.KEPT or not).
+static func met_by(names: Array) -> Array[Dictionary]:
+	var cfg := _read()
+	return recent_of(cfg).filter(func(r: Dictionary) -> bool:
+		var met := _met(cfg, r.url)
+		return names.any(func(n: String) -> bool: return n.trim_prefix("h:").left(MET) in met))
 
 
 ## What the card of the server of `url` last showed the player (ServerCard.stamp), "" when it never did: the card comes
@@ -200,6 +222,13 @@ static func name_is_made() -> bool:
 static func name_in(text: String) -> String:
 	var cfg := ConfigFile.new()
 	return str(cfg.get_value("player", "name", "")).left(NAME_MAX) if text != "" and cfg.parse(text) == OK else ""
+
+
+## The looks in the text of another device's such file (SavesFile), {} for none.
+static func looks_in(text: String) -> Dictionary:
+	var cfg := ConfigFile.new()
+	var v: Variant = cfg.get_value("player", "looks", {}) if text != "" and cfg.parse(text) == OK else {}
+	return v if v is Dictionary else {}
 
 
 static func set_player_name(name: String, made := false) -> void:

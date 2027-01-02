@@ -264,6 +264,7 @@ class Main extends RefCounted:
 	var ran := []
 	var set_to := {}
 	var owner := []
+	var other_keys := []
 
 	func command(line: String) -> String:
 		ran.append(line)
@@ -275,8 +276,9 @@ class Main extends RefCounted:
 	func apply_settings(values: Dictionary) -> void:
 		set_to = values
 
-	func know_owner(keys: Array) -> void:
+	func know_owner(keys: Array, others := []) -> void:
 		owner = keys
+		other_keys = others
 		saves.own.key = keys[0]
 
 	func load_told() -> Dictionary:
@@ -330,6 +332,8 @@ func _test_host_door() -> void:
 	_check(door.answer({"ask": Door.SET, "values": {"motd": "привет"}}).done and m.set_to == {"motd": "привет"}, "settings are changed")
 	_check(door.answer({"ask": Door.KEYS, "keys": ["h:new", "h:old"]}) == {"done": true, "own": "h:new"} and m.owner == ["h:new", "h:old"],
 		"it hears by which keys the player of this computer goes, and says whose the world's own character is then")
+	_check(door.answer({"ask": Door.KEYS, "keys": ["h:new", "h:old"], "others": [["h:second"], 5]}).done and m.other_keys == [["h:second"]],
+		"and by which their other characters go")
 	_check(door.answer({"ask": Door.HOST, "id": 4}).done and m.server.hosts == [4], "and which of the players they are: its host")
 	_check(door.answer({"ask": Door.OWN, "parts": {"hands": {"left": 1}}}).done and m.saves.own_parts.call() == {"hands": {"left": 1}},
 		"what the game alone keeps of the host's character")
