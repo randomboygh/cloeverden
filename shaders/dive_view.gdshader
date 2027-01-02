@@ -1,5 +1,4 @@
-// The picture under the water (DiveView): the blue thicker to the edges, shafts of light from the surface and the bubbles
-// from the diver's mouth. One rectangle over the 3D view, in the view's own pixels, drawn only while one dives.
+// The picture under the water (DiveView): the blue thicker to the edges, shafts of light from the surface. One rectangle over the 3D view, in the view's own pixels, drawn only while one dives.
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 
@@ -8,11 +7,8 @@ uniform float time = 0.0;
 // How lit the sky is.
 uniform float light = 1.0;
 uniform vec2 size = vec2(640.0, 360.0);
-// The diver's mouth, in pixels, and how much breath is left for bubbles, 0..1.
+// The diver's mouth, in pixels.
 uniform vec2 mouth = vec2(0.0);
-uniform float breath = 1.0;
-
-const int BUBBLES = 9;
 
 float dive_hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -47,28 +43,5 @@ void fragment() {
 	ray = smoothstep(0.30, 0.62, ray) * (1.0 - smoothstep(0.1, 0.95, px.y / size.y));
 	ray = floor(ray * 4.0 + dither + 0.5) / 4.0;
 	rgb += ray * vec3(0.14, 0.22, 0.21) * light;
-	// Bubbles going up from the mouth, fewer as the breath goes.
-	for (int i = 0; i < BUBBLES; i++) {
-		float fi = float(i);
-		if (fi >= ceil(breath * float(BUBBLES))) {
-			break;
-		}
-		float life = fract(time * 0.32 + fi * 0.137 + dive_hash(vec2(fi, 3.0)) * 0.08);
-		float big = i % 3 == 0 ? 3.0 : (i % 3 == 1 ? 2.0 : 1.0);
-		vec2 at = mouth + vec2(3.0 + sin(life * 11.0 + fi * 2.0) * (2.0 + life * 6.0) + (dive_hash(vec2(fi, 9.0)) - 0.5) * 8.0, -3.0 - life * 78.0);
-		vec2 d = px - floor(at);
-		float r = length(d);
-		if (r < big + 0.5 && life < 0.93) {
-			bool rim = r > big - 0.6 || big < 1.5;
-			float k = rim ? 1.0 : 0.35;
-			vec3 c = (rim ? vec3(0.72, 0.93, 0.96) : vec3(0.45, 0.72, 0.8)) * mix(0.45, 1.0, light);
-			if (big > 2.5 && d.x == -1.0 && d.y == -1.0) {
-				c = vec3(1.0);
-				k = 1.0;
-			}
-			rgb = mix(rgb, c, k);
-			a = mix(a, 1.0, k);
-		}
-	}
 	COLOR = vec4(rgb, a) * amount;
 }
