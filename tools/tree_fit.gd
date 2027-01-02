@@ -12,7 +12,8 @@ extends SceneTree
 ##   some own height (Growth._probes tells a standing tree from a stump cut as high by the leaves over its top), the
 ##   smaller looks' of its variant with it (a look is told by its height: Growth.standing_look). The looks are
 ##   volume.yaml's (its sizes and variants, in its order): a variant the file has not yet (export_p3d.py's VARIANTS
-##   raised) starts from the trunk of its size's variant that many less (the file's count: 2 and 3 from 0 and 1).
+##   raised) starts from the trunk of its size's variant that many less (the file's count: 2 and 3 from 0 and 1), a
+##   great look from the thick ones' (_great).
 ## - ring: its trunk's bark (the first tube of its wood) as rings by height, from its foot up to its cells of log, as
 ##   few as keep the bark within RING_TOL px; its stumps' up to their cuts (`top`, kept: export_p3d cuts its stumps
 ##   there), a broken trunk's up to its top.
@@ -98,11 +99,35 @@ static func _match_volumes() -> void:
 		var most := 0
 		for l: Variant in data.looks:
 			var look: Dictionary = _from_file(p.looks, float(l.size), int(l.variant)).duplicate()
+			if look.is_empty():
+				look = _great(p.looks, float(l.size))
 			look.variant = int(l.variant)
 			most = maxi(most, look.variant)
 			mine.append(look)
 		p.looks = mine
 		p.variants = most + 1
+
+
+## The most cells of log a great tree has (where its thick one has fewer): a higher trunk would find no room under the
+## world's ceiling (Growth.open_height).
+const GREAT_TRUNK := 20
+
+
+## The great look (Growth.GREAT, of size `size`) the file has not yet: the thick one's with a trunk as much higher as it is
+## larger, GREAT_TRUNK at most, and higher than the thick ones' anyway (a look is told by its trunk's height).
+static func _great(looks: Array, size: float) -> Dictionary:
+	var thick := looks.filter(func(l: Dictionary) -> bool: return absf(float(l.size) - 1.0) < 0.005)
+	var most := 0
+	for l: Dictionary in thick:
+		most = maxi(most, int(l.trunk))
+	var look: Dictionary = thick[0].duplicate()
+	look.size = size
+	look.trunk = maxi(most + 1, mini(roundi(most * GREAT_BY), GREAT_TRUNK))
+	return look
+
+
+## How many times the thick tree the great one is (tools/art/trees/src/grow_sizes.py).
+const GREAT_BY := 1.45
 
 
 ## The look of `looks` (a look.yaml's: dictionaries with size, variant) of size `size` and variant `variant`, else of
@@ -134,6 +159,8 @@ static func fit_text(sp: int, since := 0) -> String:
 	for i in s.pictures.looks.size():
 		# The volume's looks (_match_volumes), the trunk the file gives that size and variant (or its first two's).
 		var l: Dictionary = s.pictures.looks[i]
+		if l.get("twin", false):
+			continue
 		var lk: Dictionary = vols[i] if i < vols.size() else {}
 		var had := _from_file(file_looks, float(l.size), int(l.variant))
 		looks.append({"size": float(l.size), "variant": int(l.variant), "trunk": int(had.get("trunk", l.trunk)),
@@ -151,11 +178,11 @@ static func fit_text(sp: int, since := 0) -> String:
 	if not tops.is_empty():
 		for i in looks.size():
 			# One a look (as volume.yaml's), cut where the file's stump of its size is (its variants cut alike).
-			var top: float = tops[0][1]
+			var lk: Dictionary = cuts[i] if i < cuts.size() else {}
+			var top: float = float(lk.cut) * TEX if lk.has("cut") else tops[0][1]
 			for t: Array in tops:
 				if absf(t[0] - looks[i].size) < 0.005:
 					top = t[1]
-			var lk: Dictionary = cuts[i] if i < cuts.size() else {}
 			stumps.append({"size": looks[i].size, "variant": looks[i].variant, "top": top,
 				"ring": _rings(lk, 0.0, top)})
 	var pieces := {}
@@ -314,20 +341,47 @@ static func _fit_trunks(looks: Array) -> void:
 		if look.crown[2] == 0:
 			continue
 		var cap: int = l.trunk
+		var ways := []
 		for step in Growth.OWN_STEPS + 1:
 			for turn in TreeLooks.TURNS:
 				for odd in 2:
 					var top := -1
-					for p: Vector3i in Growth._offsets(look, turn, odd, step):
+					var points := Growth._offsets(look, turn, odd, step)
+					for p: Vector3i in points:
 						top = maxi(top, p.y)
+					ways.append(points)
 					cap = mini(cap, top + 1)
 		l.trunk = maxi(2, cap)
+		l.room = _room(ways, l.trunk)
 	for v in variants:
 		var above := 1 << 20
 		for i in range(looks.size() - 1, -1, -1):
 			if looks[i].variant == v:
 				looks[i].trunk = mini(looks[i].trunk, above - 1)
 				above = looks[i].trunk
+
+
+## The cells over a trunk of `trunk` up to the lowest leaves of the points that tell the tree from a stump (Growth._probes),
+## the most of all the `ways` it is grown and turned (the points of its crown in each).
+static func _room(ways: Array, trunk: int) -> int:
+	var most := 0
+	for points: Array[Vector3i] in ways:
+		# The nearest few (Growth._nearer: across first, then up), their keys in order.
+		var near := PackedInt32Array()
+		for p in points:
+			if p.y + 1 < trunk:
+				continue
+			var key := (p.x * p.x + p.z * p.z) * 256 + p.y
+			if near.size() < Growth.PROBES or key < near[-1]:
+				near.insert(near.bsearch(key), key)
+				if near.size() > Growth.PROBES:
+					near.resize(Growth.PROBES)
+		var low := 1 << 20
+		for key in near:
+			low = mini(low, maxi(key % 256 - 1, trunk) + 1 - trunk)
+		if not near.is_empty():
+			most = maxi(most, low)
+	return most
 
 
 ## The rings (look.yaml `ring`) of the first tube of 3D look `lk`'s wood (its trunk), from height `from` px over its
@@ -498,7 +552,7 @@ static func _text(kept: Dictionary, looks: Array, stumps: Array, pieces: Diction
 		"# its leaves' middle step turns in autumn (none: the season's shared tint); fruit, fruit_size: the colour of its",
 		"# fruit in summer and how many px across (none: no fruit); evergreen: it",
 		"# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its",
-		"# looks came with."])
+		"# looks came with. room: the cells over its trunk up to its lowest leaves there, where more than TreeLooks.ROOM."])
 	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit", "fruit_unripe"]:
 		if kept.has(k):
 			L.append("%s: %s" % [k, _colours(kept[k])])
@@ -516,7 +570,8 @@ static func _text(kept: Dictionary, looks: Array, stumps: Array, pieces: Diction
 	for l: Dictionary in looks:
 		var c: Array = l.crown
 		var crown := "[%d, %d, %d, %d, \"%s\"]" % c if not c.is_empty() else "[0, 0, 0, 0, \"\"]"
-		L.append("  - {size: %.2f, variant: %d, trunk: %d, ring: %s, crown: %s}" % [l.size, l.variant, l.trunk,
+		var room := "room: %d, " % l.room if int(l.get("room", 0)) > TreeLooks.ROOM else ""
+		L.append("  - {size: %.2f, variant: %d, trunk: %d, %sring: %s, crown: %s}" % [l.size, l.variant, l.trunk, room,
 			_list(l.ring), crown])
 	if kept.has("wood"):
 		L.append("wood: %s" % _colours(kept.wood))

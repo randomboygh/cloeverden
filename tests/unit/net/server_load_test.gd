@@ -48,7 +48,7 @@ class Scene:
 	var saves: Variant = null
 	var hosted := false
 	var runner := {"waiting": false}
-	var session := {"world": {"chunks": {1: 0, 2: 0}}, "wildlife": {"animals": [0, 0, 0]}, "placed": {"things": {1: 0}}}
+	var session := {"world": {"chunks": {1: 0, 2: 0}}, "wildlife": {"animals": [0, 0, 0]}, "placed": {"things": {1: 0}, "lairs": [0]}}
 	## The clock, us.
 	var at := SECOND
 
@@ -114,6 +114,11 @@ func _test_long_ticks() -> void:
 	told = lines.call()
 	_check(told.size() == before + 2 and Journal.line(told[-1]).contains("slow ticks: 11 more within 30 s, the longest 200 ms (saving 200)"),
 		"the journal sums them up: %s" % Journal.line(told[-1]))
+	meter.slowest = ["dig", 80000]
+	s.run(meter, 0.1, {"requests": 90000}, 10)
+	_check(Journal.line(lines.call()[-1]).ends_with("slow tick: 90 ms (requests 90; dig 80)"), "the message that took it is named: %s" % Journal.line(lines.call()[-1]))
+	meter.slowest = ["", 0]
+	s.run(meter, ServerLoad.SLOW_EVERY + 1.0, {}, 2)
 	for i in ServerLoad.SLOW_KEPT + 2:
 		s.run(meter, 0.1, {"world": 100000 + i}, 10)
 		s.run(meter, ServerLoad.SLOW_EVERY + 1.0, {}, 2)

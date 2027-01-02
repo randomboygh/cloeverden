@@ -28,8 +28,8 @@ plays (what the time goes to, what they did and when first, what was refused, wh
 names) and their actions of the last 45 minutes (`user://play/`). The player sees the summary themselves in «How I
 play». Turning the option off erases both.
 
-**The report after a crash (no consent needed, the player sends it).** When the game closed by itself or froze for
-longer than 5 seconds, it offers «Send a report». The window shows the whole report: the same anonymous data as in
+**The report after a crash (no consent needed, the player sends it).** When the game closed by itself, or (only
+with «Help improve the game» on) froze for longer than 5 seconds, it offers «Send a report». The window shows the whole report: the same anonymous data as in
 analytics, and the player's own words if they wrote any. «Send» copies the report and opens a page of GitHub (GitHub,
 Inc., USA). GitHub gets the game's version, the device, the error and the last lines of the log as soon as the page
 opens. The rest the player pastes and posts, under their own GitHub account, and everyone can see it. Data on GitHub

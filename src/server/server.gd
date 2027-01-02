@@ -34,6 +34,7 @@ func listen() -> Error:
 ## the connections closed and the characters that waited long enough.
 func poll() -> void:
 	var now := _now()
+	slowest = ["", 0]
 	while tcp.is_connection_available():
 		var peer := Peer.new()
 		var stream := tcp.take_connection()

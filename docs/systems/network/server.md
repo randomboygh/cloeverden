@@ -342,10 +342,11 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   window asks, `tunnel_ask.gd`; `--tunnel-fetch` in a terminal): the newest release by GitHub's API, only from
   `github.com/cloudflare/cloudflared/releases/download/`, kept only when its SHA-256 is the one GitHub tells; anew when the
   copy is over 180 days old (Cloudflare supports a version for a year). Windows and Linux; nothing on Android (Google Play's rules).
-- `src/server/world_backups.gd` (`WorldBackups`, `ServerStore.backups`) — **the copies of the world** (backlog 2п item 3,
+- `src/shared/world/world_backups.gd` (`WorldBackups`, `ServerStore.backups`) — **the copies of the world** (backlog 2п item 3,
   decision 227): a folder a copy in the world's own `backups/`, named by when it was made (UTC), with `world.json`, the
   changed chunks, the players' records and `access.json` as they lie on the disk, and `backup.json` (when, why, the day of
-  the world, `Clock.ran`, the bytes). The explored map is left out: it is a player's memory, not the world. A folder and not
+  the world, `Clock.ran`, the bytes). The explored map is left out: it is a player's memory, not the world. Single player keeps copies in the same folder ([../saving.md](../saving.md) «Copies of
+  one's own worlds»): each side counts and removes only its own (`game` in `backup.json`). A folder and not
   a zip: Godot's `ZIPReader` looks for each file from the zip's start (30 s for 5,000 chunks), and a host can put the files back by hand.
   When: `backup_every` (24 h by default; `--backup-every off|start|<hours>`) once the newest is that old, asked every 5 s and as the server
   starts, or at each start (not within 10 minutes of the newest: a server that crashes again and again would push the good
@@ -369,7 +370,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   tick and little work: a phone's game put aside) the last 10 s are counted anew, or the server would seem to fall behind
   just as its host looks. The meter costs ~3 µs a tick here. A tick of `SLOW_US` 50 ms (the others'
   places go to a player that often, `Server.PEOPLE_EVERY`, so a longer one is seen) goes into the journal at once with the
-  parts of it that took a tenth or more: «slow tick: 132 ms (world 74, wildlife 31, players 14)»; those within `SLOW_EVERY`
+  parts of it that took a tenth or more: «slow tick: 132 ms (world 74, wildlife 31, players 14)», and the kind of the player's message that did (`Server.slowest`): «…; dig 80»; those within `SLOW_EVERY`
   30 s after it are counted and told in one line. Every `KEPT` seconds with somebody in the world the journal gets `words`,
   which the command `load` says too: the load now, on average and at most, the ticks a second, the load by step, the pings,
   the traffic, the memory, the world held, the saves. `told()` is the same for the window's page «Server load»

@@ -174,6 +174,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   deadwood) becomes a young tree of its kind in place (`place_young` + a young sapling record under it) that many
   warm years after the day nature first saw it a stump (`WorldData.tree_cut`, a `TREE_MAPS` record saved with the
   tree; stumps from felling, storms and fires alike); no room over it or no rooting ground — it waits;
+  `grow_great`: a thick tree grown from a sapling becomes a great one (`Growth.GREAT`) the tree's `great_years` warm years
+  after it became a tree (`WorldData.tree_age`, the day `grow_tree` noted), where its column has room for the higher
+  trunk, else it waits; a great one gives half as many logs again (`Felling.fell`). The woods' undergrowth
+  (`Growth.UNDERGROWTH`) waits while a tree stands within `SHADE` (6) columns (`ActionsFarm._in_shade`) and grows on as
+  a planted sapling once they are felled;
   on occupied ground — as everywhere; `overgrow` at a chunk's first row: a trodden path nobody walked for its `overgrow_days` turns back into the ground it was, faded steps are forgotten)
   ← `actions_tame.gd` (taming from the hand, decision 178: `tended` — the animal in front within
   `TEND_REACH` whose kind has `tame_food`: a wild one if its food is in the hand, one's own tame one always;

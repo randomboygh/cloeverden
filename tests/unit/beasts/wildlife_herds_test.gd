@@ -96,6 +96,24 @@ func _test_spawn(w: WorldData) -> void:
 	_check(life.count(FOX) > 0, "the foxes still come")
 	life._refill()
 	_check(life.count(RABBIT) == 0, "none are made up for there either")
+	# Of several people each is noted in a frame of its own, and in the end as if all were at once.
+	var one := Who.new()
+	one.position = Vector3.ZERO
+	var other := Who.new()
+	other.position = Vector3(6.0, 0.0, 0.0)
+	life.people = [one, other]
+	for key: Vector2i in w.chunks:
+		life._populate_chunk(key)
+	life.animals.clear()
+	life._plan_refill()
+	var all := life._refills.size()
+	var of_one := life._refills.filter(func(job: Array) -> bool: return job[2] == one.position).size()
+	_check(of_one > 0 and of_one < all, "there is something to make up for round both (%d of %d)" % [of_one, all])
+	life._refills.clear()
+	life.respawn_timer = Wildlife.RESPAWN_EVERY
+	life.update(0.01)
+	_check(life._refills.size() == all - of_one, "one of the people is noted in a frame (%d of %d)" % [life._refills.size(), all])
+	_check(life._refill_round == [one], "the other waits for what is noted to be done")
 
 
 func _test_days(w: WorldData) -> void:

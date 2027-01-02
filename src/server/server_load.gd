@@ -53,6 +53,8 @@ var _noted_at := -1
 ## when others are counted into the last.
 var slow: Array[Dictionary] = []
 var _slow_until := 0
+## The message of a player the tick just done spent longest on: its kind and microseconds (Server.slowest).
+var slowest := ["", 0]
 ## The seconds till the journal is told again.
 var _log_in := KEPT
 ## What each player costs, by number: [bytes a second sent, share of the time what they ask and are sent takes], and the
@@ -145,6 +147,8 @@ func _note_slow(sum: int, took: Dictionary, at: int) -> void:
 	parts.sort_custom(func(a: String, b: String) -> bool: return took[a] > took[b])
 	var tick := {"at": int(Time.get_unix_time_from_system()), "ms": sum / 1000.0, "more": slow.back().more if again else 0,
 		"parts": parts.slice(0, SLOW_PARTS).map(func(step: String) -> Array: return [step, took[step] / 1000.0])}
+	if slowest[1] >= sum * SLOW_SHARE:
+		tick.message = [slowest[0], slowest[1] / 1000.0]
 	if again:
 		slow[-1] = tick
 		return
@@ -155,9 +159,10 @@ func _note_slow(sum: int, took: Dictionary, at: int) -> void:
 	Journal.info("server", "slow tick: " + _slow_words(tick))
 
 
-## A long tick in words: «132 ms (wildlife 96, players 20)».
+## A long tick in words: «132 ms (wildlife 96, players 20)», with the message that took a part of it: «…; dig 80».
 static func _slow_words(tick: Dictionary) -> String:
-	return "%d ms (%s)" % [roundi(tick.ms), ", ".join(tick.parts.map(func(p: Array) -> String: return "%s %d" % [p[0], roundi(p[1])]))]
+	var message: String = "; %s %d" % [tick.message[0], roundi(tick.message[1])] if tick.has("message") else ""
+	return "%d ms (%s%s)" % [roundi(tick.ms), ", ".join(tick.parts.map(func(p: Array) -> String: return "%s %d" % [p[0], roundi(p[1])])), message]
 
 
 ## How the server stands, for its window: what `now` says; "most" (the share of the busiest of the last KEPT seconds), the
@@ -224,9 +229,11 @@ static func ping_of(a) -> int:
 	return roundi(a.link.requests.ping * 1000.0) if a.peer != null and a.link.requests.ping >= 0.0 else -1
 
 
-## What is held of the world of `session` (or of a game, which has the same parts): chunks, animals, things set down.
+## What is held of the world of `session` (or of a game, which has the same parts): chunks, animals, things set down, of them
+## the homes the beasts laid themselves.
 static func held(session) -> Dictionary:
-	return {"chunks": session.world.chunks.size(), "animals": session.wildlife.animals.size(), "things": session.placed.things.size()}
+	return {"chunks": session.world.chunks.size(), "animals": session.wildlife.animals.size(), "things": session.placed.things.size(),
+		"homes": session.placed.lairs.size()}
 
 
 ## The bytes of memory this process holds, -1 where the system does not say (Windows).
@@ -255,7 +262,9 @@ func words(node) -> PackedStringArray:
 			100.0 * t.load, 100.0 * average, 100.0 * worst.most, _filled, roundi(t.ticks), roundi(worst.longest), roundi(worst.gap),
 			node.server.online()],
 		"load by step now: " + ", ".join(STEPS.map(func(step: String) -> String: return "%s %.1f%%" % [step, 100.0 * t.steps.get(step, 0.0)])),
-		"load besides: ping %s, sent %.1f KB/s, got %.1f KB/s, memory %s, chunks %d, animals %d, things %d%s" % [
+		"load besides: ping %s, sent %.1f KB/s, got %.1f KB/s, memory %s, chunks %d, animals %d, things %d, of them homes of beasts %d%s" % [
 			"%d to %d ms" % [pings.min(), pings.max()] if not pings.is_empty() else "not known", t.sent / 1024.0, t.got / 1024.0,
-			"%d MB" % (bytes >> 20) if bytes >= 0 else "not known", world.chunks, world.animals, world.things,
-			", saves %d, the last %d ms" % [node.saves.saves, node.saves.took_ms] if node.saves != null else ""]])
+			"%d MB" % (bytes >> 20) if bytes >= 0 else "not known", world.chunks, world.animals, world.things, world.homes,
+			", saves %d, the last %d ms" % [node.saves.saves, node.saves.took_ms] if node.saves != null else ""]
+			# What the game itself has asked for, known only to a build with the engine's checks.
+			+ (", held by the game %d MB" % (OS.get_static_memory_usage() >> 20) if OS.get_static_memory_usage() > 0 else "")])

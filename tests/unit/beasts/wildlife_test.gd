@@ -1079,6 +1079,10 @@ func _test_shore(w: WorldData) -> void:
 	_check(is_equal_approx(life.wanted("animals:rabbit"), AiRules.SPECIES["animals:rabbit"].count * life.density), "rabbits stay in winter")
 	life.clock.season = season
 	life.animals.clear()
+	# None is let in meanwhile: one that came up beside the frog jostled it.
+	life._refills.clear()
+	life._refill_round.clear()
+	life.respawn_timer = 0.0
 	var bank := Vector3(px - 2.0, 0.0, pz + 2.0) * WorldData.CELL
 	bank.y = life.ground(bank.x, bank.z)
 	var frog := _animal(life, "animals:frog", bank)

@@ -304,10 +304,15 @@ func _count_empty() -> void:
 				placed.fall_apart(e)
 
 
-## No family by the dice (`n`) where the home of another of the kind stands within its land (LAND_LEAST).
-func _families(kind: String, key: Vector2i, n: int) -> int:
+## A kind with a home comes into a chunk or does not, the same each time its land is made again, as the chunk's own number
+## has it: homes stand, so dice thrown anew with each coming added families between them till there were twice as many as
+## the kind's `count` (2027-01-01). None where the home of another of the kind stands within its land (LAND_LEAST).
+func _families(kind: String, key: Vector2i, n: int, per_chunk: float) -> int:
 	var spec: Dictionary = AiRules.SPECIES[kind]
-	if n == 0 or placed == null or clock == null or spec.den == "" or placed.lairs.is_empty():
+	if placed == null or clock == null or spec.den == "":
+		return n
+	n = floori(per_chunk) + (1 if _lot(kind, key) < per_chunk - floorf(per_chunk) else 0)
+	if n == 0 or placed.lairs.is_empty():
 		return n
 	var middle := (Vector2(key) + Vector2(0.5, 0.5)) * LandWorld.CHUNK
 	var groups := wanted(kind) / maxf(1.0, (spec.flock[0] + spec.flock[1]) * 0.5)
@@ -318,6 +323,13 @@ func _families(kind: String, key: Vector2i, n: int) -> int:
 				and absf(e.cell.z - middle.y) <= land:
 			return 0
 	return n
+
+
+## The number of chunk `key` for `kind`, 0 to 1, always the same in a world.
+func _lot(kind: String, key: Vector2i) -> float:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([kind, key, gen.world_seed if gen != null and "world_seed" in gen else 0])
+	return dice.randf()
 
 
 ## The families whose homes stand in chunk `key` come with it, at home.

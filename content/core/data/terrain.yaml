@@ -91,6 +91,7 @@
   river_climb: 0.85
   rapid_at: 0.65
   rapid_boulders: 0.12
+  net_source: [14.0, 6.0, 3.0]
   delta_reach: 160.0
   delta_spread: 16.0
   delta_slope: 0.001

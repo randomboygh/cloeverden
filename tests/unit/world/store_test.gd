@@ -191,6 +191,7 @@ func _test_save() -> void:
 	_check(WorldStore.world_dir(42, {"caves": 0, "springs": 1}) == WorldStore.root + "/42-111110f1", "and its springs")
 	_check(WorldStore.world_dir(42, {"caves": 0, "smooth": 1}) == WorldStore.root + "/42-111110m1", "and its smooth cliffs")
 	_check(WorldStore.world_dir(42, {"caves": 0, "pools": 1}) == WorldStore.root + "/42-111110q1", "and its level hot springs")
+	_check(WorldStore.world_dir(42, {"caves": 0, "nets": 1}) == WorldStore.root + "/42-111110t1", "and its net of rivers")
 	_check(WorldStore.world_dir(42, {"caves": 0, "start": 77}) == WorldStore.root + "/42-111110p77", "and the biome it starts in")
 	_check(WorldStore.world_dir(42, {"caves": 0, "start": 0}) == WorldStore.root + "/42-111110", "but not the usual start")
 	_check(WorldStore.world_dir(42, {"caves": 0, "relief": 1, "climate": 1}) == WorldStore.root + "/42-111110r1c1", "and its climate")
@@ -273,6 +274,8 @@ func _test_nature_layer() -> void:
 	clock.season = 1
 	var s := Session.new(w, a, clock, Rules.new(), Placed.new())
 	clock.storm_wind = Storms.FULL
+	# A tree the wind fells or sows changes the land for good, which a storm seldom does: none of these rolls.
+	s.storms.rng.seed = 3
 	for i in 400:
 		s.storms.step_around(Storms.TICK, [Vector3((home.x * 16 + 8) * WorldData.CELL, 0.0, (home.y * 16 + 8) * WorldData.CELL)])
 	var lying := 0
@@ -697,6 +700,8 @@ func _test_saves_file() -> void:
 		a.path_join("player.key"): key,
 		a.path_join("works.json"): JSON.stringify({"melodies": [{"title": "Of a"}, {"title": "Of both"}]}),
 		a.path_join("biomes.json"): JSON.stringify({"been": ["biomes:taiga"], "old": ["2-11111"]}),
+		a.path_join("building_copies.json"): JSON.stringify([{"n": 1}, {"n": 2}]),
+		a.path_join("pinned.cfg"): "a pinned",
 		a.path_join("logs/godot.log"): "a log",
 		a.path_join("shader_cache/x.bin"): "cache",
 		a_mods.path_join("mine/mod.yaml"): "id: mine",
@@ -707,6 +712,7 @@ func _test_saves_file() -> void:
 		b.path_join("settings.cfg"): "b settings",
 		b.path_join("works.json"): JSON.stringify({"melodies": [{"title": "Of both"}], "books": [{"title": "Of b"}]}),
 		b.path_join("biomes.json"): JSON.stringify({"been": ["biomes:beach"], "old": []}),
+		b.path_join("building_copies.json"): JSON.stringify([{"n": 2}]),
 	}
 	for f: String in files:
 		DirAccess.make_dir_recursive_absolute(f.get_base_dir())
@@ -719,8 +725,8 @@ func _test_saves_file() -> void:
 	while not packing.step(0):
 		steps += 1
 	_check(steps > 1 and packing.percent() == 100, "packed a file a step at the least: %d steps" % steps)
-	# Two worlds' four files, current.json, three settings' files, the editors' works, the biomes known, two of the mod's.
-	_check(packing.out.files == 12 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
+	# Two worlds' four files, current.json, four settings' files, the editors' works, the biomes known, the copies of buildings, two of the mod's.
+	_check(packing.out.files == 14 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
 	var listed := SavesFile.listed(a, a_mods).map(func(f: Array) -> String: return f[0])
 	_check(not listed.any(func(n: String) -> bool: return n.contains("log") or n.contains("cache") or n.ends_with(".tmp") or n.ends_with(".exe")),
 		"no logs, caches, half-written files or files no mod has: %s" % [listed])
@@ -741,11 +747,13 @@ func _test_saves_file() -> void:
 		"books": [{"title": "Of b"}]}, "the editors' works came beside those made here, none of which went")
 	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("biomes.json"))) == {"been": ["biomes:beach", "biomes:taiga"], "old": []},
 		"the biomes the player was in came beside those of here")
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("building_copies.json"))).map(func(c: Dictionary) -> int: return int(c.n)) == [2, 1]
+		and FileAccess.get_file_as_string(b.path_join("pinned.cfg")) == "a pinned", "so did the copies of buildings, and what was pinned came")
 	_check(FileAccess.get_file_as_string(b_mods.path_join("mine/data/items.yaml")) == "items: []", "one's own mod came")
 	_check(not DirAccess.dir_exists_absolute(b.path_join("logs")) and not DirAccess.dir_exists_absolute(b.path_join("shader_cache")),
 		"no logs or caches came")
 	var got := taking.out
-	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 4 and got.files == 10,
+	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 6 and got.files == 12,
 		"what was taken: %s" % got)
 	# The same world saved later in the file takes the place of the one here, whole; the file is of a game that did not
 	# keep the biomes yet.

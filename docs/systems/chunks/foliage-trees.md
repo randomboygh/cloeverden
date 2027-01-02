@@ -229,7 +229,7 @@ A torch, a lantern or a fire
   `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out (`Trunks.young_3d`, `young_drawn`; they draw a young tree of a
   species without young looks, a mod's, in leaf clusters). So has its sapling (the
-  sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
+  sprout, the shoot and, since decision 451, two small trees between it and the young one, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
   `p3d_sapling.py` mockup, the willow's and the palms' `p3d_young_willow_palms.py`): a stem and twigs as tubes, a
   broadleaf's leaves one by one (each a clump card of a module
   holding one leaf, the leaf rows under the style's 8 modules in the codes, the clump's bits `LEAF_BIT` 256 x (1 + its
@@ -241,7 +241,11 @@ A torch, a lantern or a fire
   takes a look with no tubes); `TreeVolumes.build` lays one
   on each bed of the chunk holding a sapling not grown a young tree yet (`TreeVolumes.sapling_look`, the species
   `Growth.sapling_tree`), through the year as its tree but with no winter's wood and no cap of snow on its dry leaves,
-  and Foliage leaves its picture out (`Trunks.sapling_3d`, `sapling_drawn`). Each tree grows its own
+  and Foliage leaves its picture out (`Trunks.sapling_3d`, `sapling_drawn`). The two small trees (stages 2 and 3) are
+  grown as the young tree is, lower and thinner, and have its shade and winter wood. The great tree (`Growth.GREAT_SIZE`,
+  1.45 of the thick one, 20 logs high at most) has one look a species, which `TreeLooks.twins` lays for the other
+  variant too (`twin`, no surfaces of its own); all three sizes are written by `tools/art/trees/src/grow_sizes.py`. The
+  contact shadow takes no trunk thicker than `WoodShade.MOST_R`. Each tree grows its own
   height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column in 15 steps, the user's pick 3Б, 2026-11-29): `build` lays its
   corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
   COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,
@@ -365,6 +369,19 @@ A torch, a lantern or a fire
   (the row of all bushes, `FOOT` lines for setting them against `p3d_bush.py`'s frames; `-y` puts the player at the
   shrub, (n - 20) / 10 units south of its foot, with the window on; `-m<n>` walks north through it, n frames, `-d<n>`
   puts the player (n - 20) / 10 units west of it walking east, `-r` rain).
+- **Crowns do not stand in one another** (decision 455, 2027-01-02; how three rules share the work): the woods of new
+  land are planted a quarter thinner ([world-generation.md](../world-generation.md), `WorldGen._crowded`); each crown
+  makes room for its neighbours (`src/client/world/crown_room.gd`); what still overlaps on the screen is one tree
+  wholly before the other. *Making room*: `TreeVolumes.limits_at` asks the crowns within twice `CrownRoom.REACH` (10 cells), and
+  where two would meet at a height each is drawn in to the plane between them, `GAP` apart, a wider one taking more of the
+  way (`WIDER`), no side under `LEAST` of its own reach. `CrownRoom.press` moves a clump or a bunch whole, shortens a frond, and moves
+  the wood's corners; palms are left as they are. Only what is drawn in colour changes, in every world: the shadow, the crown's cells, its rings and its
+  trunk stay whole, a falling tree keeps the shape it stood in (`falling_mesh`'s `limits`), and a tree that came or went has the trees
+  of the chunks beside it drawn again (`ChunkStreamer._apply_trees`). *One before the other*: the vertex shader takes a
+  tree's depth most of the way (`FLAT`, behind the trunk `FLAT_BEHIND`) along the view's ray to the upright plane through its
+  trunk, less near its ground (`FLAT_FROM`, `FLAT_KEEP`), else its roots and low boughs go under the land; nothing moves on the
+  screen. A perspective view, bushes, a falling tree and lying wood keep their depth. Behind the trunk it is less, or
+  the far boughs come over whoever stands behind the tree. Test `crown_room_test`.
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above). The fog marks 4
   in the stencil, as the wood does, so the wood's outline (drawn after everything opaque, over the fog's plane) is not
   drawn over it: the trees' contours showed through it (the user, 2026-12-04).

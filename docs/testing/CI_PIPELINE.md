@@ -110,11 +110,13 @@ headless Chrome (`tools/long_session.mjs`):
   the memory of its process are written down. Red when a number of players costs more than its limit (`LIMITS`: a
   tick's work without the making of the world, the ticks a second, long ticks, the ping) or something with 8 players
   grows from laps 2–3 to laps 4–5 by more an hour than its limit (`GROWTH`: the memory, a tick's work, the traffic,
-  the chunks, animals and things held); also on a script error, a crash, a player put out. The first runs
+  the chunks, the animals, the things set down and, apart from them, the homes the beasts laid, which grow in number by
+  some 125 an hour, fewer every lap); also on a script error, a crash, a player put out. The first runs
   (2026-12-26): a tick's work 1.5 ms with 4 players, 2.4 with 8, 6.7 with 16 (up to 2.9, 3.6 and 11.6 on a slower
   machine with half of the players walking, where 16 of them outran the making of the world and the ticks fell to 46 a
   second), the memory 451, 538 and 680 MB, with 8 players 10 MB more an hour. The summary has the tick step by step
-  for each number of players; the artifact `long-server` (30 days) the rows and both logs. What it does not see:
+  for each number of players; of each tick over 150 ms what the server's main thread did in it (`Watch`: worked, was in
+  the kernel, waited, or the whole machine stood still) and, every ten seconds, what the machine gave it; the artifact `long-server` (30 days) the rows and both logs. What it does not see:
   fights, building, storms, a slow link, players walking against walls and trees (they go through everything), a phone
   as the server.
 

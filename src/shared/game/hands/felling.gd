@@ -50,6 +50,9 @@ static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NOR
 		logs += 1
 	var gone := clear(w, cut)
 	var leaves := gone.size() - logs
+	# A great trunk is thick as well as high: half as much wood again.
+	if w.tree_age.get(at, 0) == Growth.GREAT_AGE:
+		logs = ceili(logs * 1.5)
 	# The things fall on the ground as it is now.
 	if young:
 		s = s.duplicate()
@@ -229,6 +232,9 @@ static func clear(w, cut: Vector3i) -> Array[Vector3i]:
 	while w.get_cell(cut.x, y, cut.z) == Mat.LOG:
 		gone.append(Vector3i(cut.x, y, cut.z))
 		y += 1
+	# Felled, it counts its years no more (a great one's stump stays noted).
+	if w.tree_age.get(at, Growth.GREAT_AGE) != Growth.GREAT_AGE:
+		w.tree_age.erase(at)
 	# Trunks around, to leave the leaves of neighbouring crowns alone.
 	var reach := Growth.TREE_REACH + 1
 	var others: Array[Vector2i] = []

@@ -157,7 +157,7 @@ from the button by the cross on the bag's character tab, both there only with th
 
 ### The report after a crash or a long freeze
 
-A report leaves the device only by the player's press, once they were shown the whole of it, without the consent
+A report leaves the device only by the player's press, once they were shown the whole of it; after a crash without the consent
 (decision 241, backlog 2ч item 4; the look and the texts are the user's picks of 2026-12-22 and 23).
 
 - After a crash (`LastLog.crashed`) the main menu, its own scene too, has «Send a report» («crash» at its end) until one
@@ -165,8 +165,9 @@ A report leaves the device only by the player's press, once they were shown the 
 - After a freeze of 5 s or longer (`PerfPanel.stalled`; one of 2 minutes or longer is a device that slept, a page's time
   in the background is not counted) `HudMenus.offer_report` tells of it: the first one by a card among the asks
   (`AskList.offer`: 20 s, never «missed»), the next ones by a line over the game while the card was closed or left alone;
-  a report sent brings the card back (`freeze_quiet` of the settings). The pause has «Send a report» from then on. Not
-  told: a freeze of the loading, the shaders' warm-up or the benchmark, and of a browser that draws without a graphics
+  a report sent brings the card back (`freeze_quiet` of the settings). The pause has «Send a report» from then on. All
+  of it only for one who takes part in the testing: «Help improve the game» on, or the developer mode
+  (`Settings.asks_freezes`; the user's pick of 2027-01-02). Not told: a freeze of the loading, the shaders' warm-up or the benchmark, and of a browser that draws without a graphics
   card (the menu's own warning says it).
 - `ReportWindow` (`src/client/ui/debug/report_window.gd`) says why, that GitHub shows it to everyone, what is not in it, has a
   field «What happened?» and the whole text (`RunReport.text`, `src/client/ui/debug/run_report.gd`): the device, how the run
