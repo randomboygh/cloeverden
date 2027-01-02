@@ -1,5 +1,5 @@
 extends RefCounted
-## One world as a file to give to another player («Мир» → «В файл…» → «Передать мир», decision 245, backlog 2ю item 6), and
+## One world as a file to give to another player («Мир» → «Сохранить в файл…» → «Передать мир», decision 245, backlog 2ю item 6), and
 ## such a file taken in («Загрузить…»). It is made to be given away, so nothing of its giver's is in it that lets anybody in
 ## anywhere: no code of a character, no key, no password, no server's settings and not the map of the one who gives it. The
 ## saves' file (SavesFile) has all of these and is for the player's own other device.

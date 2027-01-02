@@ -1,5 +1,5 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Мир в файл» («В файл…» of «Мир», WorldList): the world picked becomes a file, for the player's own other device, with their
+## «Мир в файл» («Сохранить в файл…» of «Мир», WorldList): the world picked becomes a file, for the player's own other device, with their
 ## character and their map of it (WorldFile.run), or for another player, without the map, the code and the passwords («Передать
 ## мир», HandWorld, which says first what goes and what does not).
 

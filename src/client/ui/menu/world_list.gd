@@ -9,7 +9,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (`chosen`); where the character would begin from nothing the button says so and a second tap does not do it.
 ## The star at a row's start marks the world a favourite (Settings.favorite_worlds): it goes to the top, and its trash button is
 ## greyed until the star is taken off. The square trash button at a row's end turns red on the first tap and deletes the world
-## from the device on the second. The world being played cannot be deleted (its button is greyed). «В файл…» (WorldToFile),
+## from the device on the second. The world being played cannot be deleted (its button is greyed). «Сохранить в файл…» (WorldToFile),
 ## «Копии…» (CopiesWindow) and «Загрузить…», any file of the game's (LoadFile).
 ## In developer mode (Settings.testing_unlocked) the test world comes first (the one with slopes 1, shores 0) and the demo world
 ## last (DemoLand: a walled town and a castle on an island, its map the island round its start), saved or not; otherwise neither
@@ -73,8 +73,6 @@ const MAP_STEP := 8
 ## keeps its size from world to world; and two lines of `_about`.
 const LIFE_H := 168
 const ABOUT_H := 24
-## As many worlds are seen with «Загрузить…» in a row of its own, or it stands beside the other two.
-const ROWS_WITH_LOAD := 3
 ## Seconds a world stays picked before the whole of it is read, and msec a frame its files are weighed.
 const READ_AFTER := 0.15
 const WEIGH_MS := 3
@@ -116,14 +114,15 @@ var _scroll: ScrollContainer
 var stage: FigureStage
 var land: LandMap
 var _play: Button
-## «В файл…», null where there are no files to give (SavesFile.can_use), «Загрузить…» and the row they stand in.
+## «Сохранить в файл…», null where there are no files to give (SavesFile.can_use), and «Загрузить…».
 var _hand: Button = null
 var _load: Button = null
-var _files: HBoxContainer
-## «Копии (3)…» of the world picked.
+## «Копии (3)…» of the world picked, shown where it has any.
 var _copies: Button
 ## «Обновить мир…», shown for a world of the land before the one made now (UpdateWorld.old).
 var _update: Button
+## The joined squares of them all.
+var _acts: HBoxContainer
 ## What came of a file taken in, or why a world is not given away or deleted.
 var _told: Label
 ## The worlds listed (as list_worlds gives them), the row of each, the record each has of the character who plays (null till
@@ -317,45 +316,28 @@ func _make_mine() -> void:
 	_told = Kit.note("", 0.0, UiStyle.GOOD)
 	_told.visible = false
 	_right.add_child(_told)
-	_update = Kit.button("[update_world_dots]", update)
-	_update.tooltip_text = "[update_world_tip]"
-	_update.visible = false
-	_right.add_child(_update)
-	_file_buttons()
 	_play = Kit.accent_button("[play]", play, 0, ROW_H)
-	_right.add_child(_play)
+	_right.add_child(_act_buttons())
 
 
-## «В файл…» and «Копии…» of the world picked, and «Загрузить…», any file of the game's (LoadFile).
-func _file_buttons() -> void:
-	_files = Kit.row(6)
-	_right.add_child(_files)
-	_copies = Kit.button("[copies_dots]", show_copies)
-	_copies.tooltip_text = "[copies_tip]"
-	NewsMarks.watch(_copies, "worlds/copies")
-	if SavesFile.can_use():
-		_hand = Kit.button("[to_a_file_dots]", to_file)
-		_hand.tooltip_text = "[to_a_file_tip]"
-		NewsMarks.watch(_hand, "worlds/hand")
-		_files.add_child(_hand)
-		_load = Kit.button("[load_dots]", from_file)
-		_load.tooltip_text = "[load_tip]"
-		_right.add_child(NewsMarks.watch(_load, "worlds/from_file"))
-	_files.add_child(_copies)
-	for b: Button in [_hand, _copies, _load]:
-		if b != null:
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.size_flags_stretch_ratio = 1.0
-
-
-## «Загрузить…» in the row of the other two (`on`), where the window is short of room, or under them.
-func _one_row(on: bool) -> void:
-	var to: Control = _files if on else _right
-	if _load == null or _load.get_parent() == to:
-		return
-	_load.reparent(to, false)
-	if not on:
-		_right.move_child(_load, _files.get_index() + 1)
+## The line under the list (Kit.acts_row): «Сохранить в файл…» of the world picked, «Загрузить…», any file of the game's
+## (LoadFile), then what not every world has, so that the first two keep their places: «Копии…», shown where there are any, and
+## «Обновить мир…» of a world of before; and «Играть».
+func _act_buttons() -> Control:
+	var files := SavesFile.can_use()
+	var acts := [["copy", "", show_copies], ["renew", Kit.named("[update_world_dots]", "[update_world_tip]"), update]]
+	if files:
+		acts = [["to_file", Kit.named("[to_a_file_dots]", "[to_a_file_tip]"), to_file],
+			["from_file", Kit.named("[load_dots]", "[load_tip]"), from_file]] + acts
+	var line := Kit.acts_row(acts, _play)
+	_acts = line.get_child(0)
+	var made := _acts.get_children()
+	_update = made.pop_back()
+	_copies = NewsMarks.watch(made.pop_back(), "worlds/copies")
+	if files:
+		_hand = NewsMarks.watch(made[0], "worlds/hand")
+		_load = NewsMarks.watch(made[1], "worlds/from_file")
+	return line
 
 
 ## «Копии мира» (CopiesWindow) of the world picked; back in one of them, it is shown anew.
@@ -496,16 +478,12 @@ func layout(screen: Vector2) -> void:
 	_left_scroll.visible = picked >= 0
 	_left_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if double else ScrollContainer.SCROLL_MODE_DISABLED
 	_left_scroll.custom_minimum_size.y = 0.0
-	_one_row(double)
 	var room: float = (screen.y if double else get_parent().size.y / drawn) - 2 * MARGIN
 	var most := clampi(worlds.size(), 1, ROWS_MOST)
 	for note: Label in [_about, _told]:
 		# At once: how tall it is goes by it.
 		note.size.x = Kit.ROW
 	if not double:
-		_see_rows(mini(most, ROWS_WITH_LOAD))
-		if panel.get_combined_minimum_size().y > room:
-			_one_row(true)
 		for n in range(most, ROWS_LEAST - 1, -1):
 			_see_rows(n)
 			if panel.get_combined_minimum_size().y <= room:
@@ -751,9 +729,10 @@ func _pick(i: int) -> void:
 		# The testing worlds are the game's own.
 		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
 	var kept := WorldBackups.listed(worlds[i].dir).size() if i >= 0 and int(worlds[i].seed) >= 0 else 0
-	_copies.disabled = i < 0 or int(worlds[i].seed) < 0
-	_copies.text = Lang.f("[copies_d_dots]", [kept]) if kept > 0 else "[copies_dots]"
+	_copies.visible = kept > 0
+	_copies.tooltip_text = Kit.named(Lang.f("[copies_d_dots]", [kept]), "[copies_tip]")
 	_update.visible = i >= 0 and not for_server and load(UPDATE_WORLD).old(worlds[i]) and not _on_server(worlds[i])
+	_acts.visible = _hand != null or _copies.visible or _update.visible
 	_about.visible = i >= 0
 	_end_task()
 	_whole = {}
