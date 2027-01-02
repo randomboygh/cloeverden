@@ -273,7 +273,7 @@ var _coming_up := false
 
 ## Whether the body swims by itself, so that it may dive: a horse under its rider does not.
 func swims() -> bool:
-	return game.player.body.swimming and game.character.riding == "" and game.character.steed == 0
+	return game.player.swimming() and game.character.riding == "" and game.character.steed == 0
 
 
 func _go_under() -> void:
