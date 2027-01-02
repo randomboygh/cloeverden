@@ -1,0 +1,14 @@
+{
+  "about": "Themed video «Water» of 2027-01-01: fishing, diving, bathing and fish at home, from #1992-#2082 (tools/promo/README.md, The weekly video). Shots in 2027-01-01-water.gd. The last scene only hints that something is there: what it is is never shown nor named.",
+  "fps": 24,
+  "week": ["2026-12-28", "2027-01-01"],
+  "scenes": [
+    {"shot": "water-net", "seconds": 6.5, "kind": "new", "title": "Cast a fishing net", "prs": [2063]},
+    {"shot": "water-chest", "seconds": 7.5, "kind": "new", "title": "Dive for a lost chest", "caption_to": 4.0, "prs": [2016]},
+    {"shot": "water-spring", "seconds": 6.5, "kind": "new", "title": "Warm up in hot springs", "caption_y": 0.12, "prs": [2039]},
+    {"shot": "water-tank", "seconds": 7.0, "kind": "new", "title": "Keep fish at home", "prs": [2065]},
+    {"shot": "water-deep", "seconds": 9.5, "kind": "new", "title": "You are not alone here", "prs": [2069]}
+  ],
+  "music": {"score": "tools/promo/weekly/2027-01-01-water.score.yaml"},
+  "end": {"seconds": 3.0, "subtitle": "Into the water", "line": "January 2027", "y": 0.66}
+}
