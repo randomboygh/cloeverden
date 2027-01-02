@@ -1,7 +1,7 @@
 extends Node2D
 ## How a fight feels (decision 349, the user's picks 2026-12-27): the camera drawn to the aim as a weapon is drawn, the
 ## streak behind a shot, the camera going along with a shot that kills something far off, the jolt of one's own blow, the
-## moment both stand still as it lands, the trail of a strong blow (and now and then of a tool's swing), the star and the sparks where it meets, the slow last
+## moment both stand still as it lands, the moment all does as it kills (the user's ask 2027-01-02), the trail of a strong blow (and now and then of a tool's swing), the star and the sparks where it meets, the slow last
 ## blow, and the camera backing off while a beast makes ready to attack. The side of the screen a hurt comes from is
 ## BodyFeedback's (hurt_from). Drawn on the world's own pixels, inside the 3D view's viewport (as NearAir); the streak
 ## lies in the world, so trees hide it. It only looks: the server has decided the blow by the time any of it shows.
@@ -12,7 +12,9 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const HurtFx := preload("res://src/client/view/effects/hurt_fx.gd")
 const Figure := preload("res://src/client/view/figures/figure.gd")
+const Flinch := preload("res://src/client/common/flinch.gd")
 const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 
@@ -25,13 +27,13 @@ const BRIGHT := 2
 ## `streak` how see-through and `tail` how long (seconds) the streak behind a shot is; `chase` how near the camera goes
 ## with a shot; `kick` pixels of the jolt (a plain blow, the strongest); `stop` seconds of the standstill (the same);
 ## `arc` how see-through a swing's trail is and `arc_wide` how many pixels wider; `star` its rays in pixels, `sparks` how many;
-## `last_zoom`, `last_pace`, `last_time` of the last blow; `wary` how far the camera backs off and `wary_dark`.
+## `freeze` seconds all stands still as a blow kills (freeze); `last_zoom`, `last_pace`, `last_time` of the last blow; `wary` how far the camera backs off and `wary_dark`.
 const LOOKS := [{},
 	{"draw_zoom": 1.05, "draw_aside": 1.2, "draw_dark": 0.35, "streak": 0.55, "tail": 0.16, "chase": 1.2,
-		"kick": Vector2(1.0, 2.0), "stop": Vector2(0.05, 0.07), "arc": 0.75, "arc_wide": 0.0, "star": 3, "sparks": 4,
+		"kick": Vector2(1.0, 2.0), "stop": Vector2(0.05, 0.07), "arc": 0.75, "arc_wide": 0.0, "star": 3, "sparks": 4, "freeze": 0.12,
 		"last_zoom": 1.12, "last_pace": 0.5, "last_time": 0.45, "wary": 0.93, "wary_dark": 0.25},
 	{"draw_zoom": 1.14, "draw_aside": 2.6, "draw_dark": 0.75, "streak": 0.95, "tail": 0.3, "chase": 1.6,
-		"kick": Vector2(3.0, 6.0), "stop": Vector2(0.09, 0.13), "arc": 1.0, "arc_wide": 1.5, "star": 7, "sparks": 12,
+		"kick": Vector2(3.0, 6.0), "stop": Vector2(0.09, 0.13), "arc": 1.0, "arc_wide": 1.5, "star": 7, "sparks": 12, "freeze": 0.18,
 		"last_zoom": 1.35, "last_pace": 0.25, "last_time": 0.6, "wary": 0.84, "wary_dark": 0.6}]
 ## The share of the weapon's range past which a killing shot is followed, and the least of it (world units).
 const FAR_SHARE := 0.45
@@ -41,6 +43,10 @@ const STAYS := 0.75
 const RETURNS := 0.8
 ## The player gone this far (world units) brings the camera back from a shot.
 const STRAYS := 1.0
+## The world's pace while all stands still (not 0: that is the photo mode's).
+const FREEZE_PACE := 0.01
+## The most one frame takes of it (seconds).
+const FREEZE_FRAME := 0.05
 ## A beast this heavy (kg) falls slowly (the last blow).
 const BIG := 30.0
 ## How near a beast making ready to attack moves the camera (world units), and how fast it does (a share a second).
@@ -113,6 +119,9 @@ var chase := {}
 var _last_left := 0.0
 var _last_at := Vector3.INF
 var _slowed := false
+## Seconds left of the standstill of all (freeze), and whether the world's pace was taken for it.
+var _freeze_left := 0.0
+var _stilled := false
 var _rng := RandomNumberGenerator.new()
 ## The benchmark's blows one after another (hold), and the seconds to the next.
 var _held := false
@@ -127,8 +136,23 @@ var _trails := {}
 var _swings := -1
 
 
+## The blows that hurt somebody (Protocol.HURT), with the effects off too: then only the flinch and the sound.
+var hurts: HurtFx
+
+
 func _init(g) -> void:
 	game = g
+	hurts = HurtFx.new(g)
+
+
+## The server's word of a blow that hurt somebody (HurtFx.took).
+func hurt(number: int, from: Vector3, points: int, what: String, last := false) -> void:
+	hurts.took(number, from, points, what, last)
+
+
+## The voice of the player's blow `done` with `item` in the hand (HurtFx.voice).
+func voice(done: Dictionary, item: String) -> String:
+	return hurts.voice(done, item)
 
 
 func _ready() -> void:
@@ -167,11 +191,14 @@ func set_strength(n: int) -> void:
 		_stop()
 	strength = n
 	look = LOOKS[strength]
+	if game.creatures != null:
+		game.creatures.whitens = n != OFF
 
 
 ## The benchmark's fight without an end (`on`), bright, the camera backed off.
 func hold(on: bool) -> void:
 	_held = on
+	hurts.held = on
 	set_strength(BRIGHT if on else int(game.settings.value("fight_fx", SOFT)))
 
 
@@ -186,6 +213,7 @@ func _stop() -> void:
 	_wary_left = 0.0
 	_last = 0.0
 	_last_left = 0.0
+	_freeze_left = 0.0
 	_kick_left = 0.0
 	_dark_now = 0.0
 	_aside = Vector2.ZERO
@@ -203,9 +231,47 @@ func _stop() -> void:
 
 
 func _pace_back() -> void:
-	if _slowed:
+	if _slowed or _stilled:
 		_slowed = false
+		_stilled = false
 		Engine.time_scale = 1.0
+
+
+## A blow that kills (or ends a duel) meets the body: for a moment all stands still. The picture keeps its frame, that of the
+## touch (still, MainFrame._draw_view), so it is the same with others in the world; alone, the world waits too, and nothing
+## jumps after it. Seconds the one struck is white (Player.whiten).
+func freeze() -> float:
+	if game.view.perspective or Engine.time_scale <= 0.0:
+		return Flinch.WHITE_TIME
+	_freeze_left = look.freeze
+	if game.link.alone():
+		_stilled = true
+		Engine.time_scale = FREEZE_PACE
+	return look.freeze + Flinch.WHITE_TIME
+
+
+## Whether all stands still now: the 3D view is left on its last picture.
+func still() -> bool:
+	return _freeze_left > 0.0
+
+
+## All goes on again (the standstill is over, or the game paused in it).
+func thaw() -> void:
+	_freeze_left = 0.0
+	if _stilled:
+		_stilled = false
+		Engine.time_scale = look.last_pace if _slowed else 1.0
+
+
+## The standstill goes by the frames' real time. Whether it is on.
+func _step_freeze(delta: float) -> bool:
+	if _freeze_left <= 0.0:
+		return false
+	# (The frame it began in was still counted at the pace before.)
+	_freeze_left -= minf(delta / maxf(Engine.time_scale, FREEZE_PACE), FREEZE_FRAME)
+	if _freeze_left <= 0.0:
+		thaw()
+	return true
 
 
 ## A shot's model `node` begins its flight to `to` (Props.fly_shot): it leaves a streak, but `what` burns: that one
@@ -230,7 +296,7 @@ func struck(done: Dictionary, lands: float, share := 0.0, node: Node3D = null) -
 		_swept(game.player.swing, share, maxf(0.0, lands - 0.02))
 	if not done.get("hit", false):
 		return
-	var b := {"left": lands + (0.0 if is_shot else MEETS), "at": at, "from": me, "power": share, "killed": false, "kind": "", "animal": null, "shot": is_shot}
+	var b := {"left": lands + (0.0 if is_shot else MEETS), "at": at, "from": me, "power": share, "killed": false, "kind": "", "animal": null, "shot": is_shot, "ends": null}
 	if done.has("animal"):
 		var a = game.wildlife.by_id(int(done.animal))
 		b.animal = a
@@ -260,12 +326,12 @@ func _danger() -> bool:
 	return _threat() != null or (game.duel != null and game.duel.dueling())
 
 
-## The nearest beast making ready to attack or attacking the player, null for none.
+## The nearest beast making ready to attack or attacking the player (not one at a mouse or at another), null for none.
 func _threat():
 	var best = null
 	var best_d := WARY_REACH
 	for a in game.wildlife.animals:
-		if a.gone or not AiRules.attacks(a):
+		if a.gone or not a.after_me or not AiRules.attacks(a):
 			continue
 		var d: float = a.pos.distance_to(game.player.position)
 		if d < best_d:
@@ -276,6 +342,7 @@ func _threat():
 
 func step(delta: float) -> void:
 	var view = game.view
+	hurts.step(delta)
 	if strength == OFF:
 		return
 	if view.perspective:
@@ -287,6 +354,8 @@ func step(delta: float) -> void:
 		return
 	_quiet = false
 	_watch_duel()
+	if _step_freeze(delta):
+		return
 	_watch_swing()
 	if _held:
 		_play_held(delta)
@@ -335,7 +404,7 @@ func step(delta: float) -> void:
 	if _last_left > 0.0:
 		_last_left = maxf(0.0, _last_left - real)
 		var t: float = 1.0 - _last_left / look.last_time
-		if _slowed:
+		if _slowed and not still():
 			Engine.time_scale = lerpf(look.last_pace, 1.0, smoothstep(0.55, 1.0, t))
 			if _last_left <= 0.0:
 				_pace_back()
@@ -388,8 +457,12 @@ func duel_over(outcome: String) -> void:
 	_rival = 0
 	if outcome == "lost":
 		last_blow(game.player.position)
+		if strength != OFF:
+			game.player.whiten(freeze())
 	elif f != null:
 		last_blow(f.position)
+		if not decides(f) and strength != OFF:
+			f.whiten(freeze())
 
 
 func _play_held(delta: float) -> void:
@@ -554,15 +627,46 @@ func _land(b: Dictionary) -> void:
 		game.player.hold_work(stop)
 	if b.animal != null or b.killed:
 		game.creatures.hold(b.animal, stop)
-	elif game.others != null:
-		for id: int in game.others.people:
-			var f = game.others.figure_of(id)
-			if f != null and f.position.distance_to(b.at) < STRUCK_NEAR:
-				f.hold_work(stop)
+		if k > 0.0 and not b.shot:
+			# A strong blow shoves it: the ground flies from under it.
+			_ground_dust(b.at + Vector3(off.x, 0.0, off.y).normalized() * 0.3)
+	else:
+		var f = b.ends if is_instance_valid(b.ends) else person_at(b.at)
+		if f != null:
+			f.hold_work(stop)
+			f.take_blow(b.from, k)
+			if b.ends != null:
+				f.whiten(freeze())
 	_sparkle(b.at, way, k)
 	_ground_dust(b.at)
 	if b.killed and (b.shot and not chase.is_empty() or float(AiRules.SPECIES.get(b.kind, {}).get("mass", 0.0)) >= BIG):
 		last_blow(b.at)
+	if b.killed and game.creatures.finish(look.freeze):
+		freeze()
+
+
+## The figure of another player standing where a blow lands, `at`, null for none.
+func person_at(at: Vector3):
+	if game.others != null and at.is_finite():
+		for id: int in game.others.people:
+			var f = game.others.figure_of(id)
+			if f != null and f.position.distance_to(at) < STRUCK_NEAR:
+				return f
+	return null
+
+
+## Whether a blow of the player's own is on its way to somebody at `at`: it shows them struck as it lands.
+func expects(at: Vector3) -> bool:
+	return _blows.any(func(b: Dictionary) -> bool: return b.animal == null and not b.killed and b.at.distance_to(at) < STRUCK_NEAR * 1.5)
+
+
+## A blow of the player's own on its way to the player of figure `f` ends them: shown so as it lands. Whether there is one.
+func decides(f) -> bool:
+	for b in _blows:
+		if b.animal == null and not b.killed and b.at.distance_to(f.position) < STRUCK_NEAR * 1.5:
+			b.ends = f
+			return true
+	return false
 
 
 ## The last blow of a hunt or a duel, at `at`: near and, alone in one's own world, slow.

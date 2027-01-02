@@ -414,6 +414,17 @@ func take_effects(a: Array) -> void:
 	v.masked = clampf(float(masked), 0.0, Vitals.MASKED_MOST) if masked is int or masked is float else 0.0
 
 
+## The looks `asked` the player comes into the world with (ServerList.player_looks; anything from a socket) go to a new character,
+## to one saved before there were looks, and to one of looks picked earlier: a character looks the same in every world once
+## the player changed it («Персонаж»), and what its life has made of its looks since stays otherwise.
+func take_looks(asked: Variant) -> void:
+	var at := Looks.picked_at(asked)
+	if looks.is_empty() or at > looks_at:
+		looks = Looks.picked(asked)
+		looks_at = at
+		looks_life = {}
+
+
 ## The death and this life's statistics, kept in the player's save (see SaveGame.track).
 func to_dict() -> Dictionary:
 	return {"death": death.duplicate(true), "life": life.duplicate(), "born": born, "deaths": deaths,
@@ -421,7 +432,7 @@ func to_dict() -> Dictionary:
 		"sack_ends": Array(sack_ends).map(func(t: float) -> Variant: return t if is_finite(t) else null),
 		"fell_at": [fell_at.x, fell_at.y, fell_at.z] if fell_at.is_finite() else null,
 		"burning": burning.duplicate(true), "riding": riding, "vessel": vessel, "seat": seat,
-		"looks": looks.duplicate(), "looks_life": looks_life.duplicate(),
+		"looks": looks.duplicate(), "looks_at": looks_at, "looks_life": looks_life.duplicate(),
 		"inks": inks.duplicate(), "outfits": outfits.duplicate(true)}
 
 
@@ -448,6 +459,7 @@ func from_dict(d: Dictionary) -> void:
 			if Items.has(id) and lit[k] is Array:
 				burning[Items.get_item(id).id] = Array(lit[k]).map(func(t: Variant) -> float: return float(t))
 	looks = Looks.clean(d.looks) if d.get("looks") is Dictionary and not d.looks.is_empty() else {}
+	looks_at = Looks.picked_at({"at": d.get("looks_at")})
 	looks_life = LooksLife.clean(d.get("looks_life"))
 	riding = str(d.get("riding", ""))
 	if riding != "":

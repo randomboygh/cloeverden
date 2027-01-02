@@ -47,7 +47,7 @@ const SPIN_RATE := PI / 2.0
 ## Left alone for IDLE_TIME seconds (no key, tap or mouse, the player standing), the
 ## view drifts round the player by itself, gathering speed over IDLE_EASE seconds up to
 ## DRIFT_RATE radians a second (a whole turn in a minute and a half); any input stops it
-## and it glides to the nearest step.
+## and it glides back, the short way, to the turn set before it (`turn_steps`, which the drift leaves alone).
 const IDLE_TIME := 60.0
 const IDLE_EASE := 4.0
 const DRIFT_RATE := TAU / 90.0
@@ -620,7 +620,7 @@ func reset_turn() -> void:
 func is_default() -> bool:
 	if perspective:
 		return false
-	return posmod(turn_steps, TURNS) == 0 and tilt_steps == 0
+	return not _drifting and posmod(turn_steps, TURNS) == 0 and tilt_steps == 0
 
 
 ## The turn set, in whole degrees to the left of north, 0..315 (any while it turns
@@ -872,7 +872,8 @@ func _reel_room(player, aside: Vector3) -> float:
 
 
 ## Starts or stops the drift of a view left alone: the culling boxes then hold the views
-## all round, as for a smooth turn; on any input the view glides to the nearest step.
+## all round, as for a smooth turn; on any input the view glides back to the turn it was left at (a turn asked by that
+## very input is counted from there), the short way round.
 func _drowse(_delta: float) -> void:
 	var drift := drift_rate() > 0.0 and back > 0.999
 	if drift == _drifting:
@@ -882,7 +883,7 @@ func _drowse(_delta: float) -> void:
 		_spin_boxes()
 	elif not _spinning:
 		_turn_speed = drift_rate()
-		turn_steps = roundi(turn / TURN_STEP)
+		turn_steps += roundi((turn / TURN_STEP - turn_steps) / TURNS) * TURNS
 		_aim()
 
 
@@ -907,7 +908,6 @@ func _glide(delta: float) -> void:
 		_grid_follow()
 	if _drifting and not _spinning:
 		turn += drift_rate() * delta
-		turn_steps = roundi(turn / TURN_STEP)
 	elif _twist:
 		turn = _twist_to
 		turn_steps = roundi(turn / TURN_STEP)

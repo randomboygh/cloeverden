@@ -102,7 +102,7 @@ func _catch(a: Animal, spec: Dictionary) -> void:
 	var prey := a.prey
 	if prey == a.raid and carries_off(spec, prey):
 		# Off with it, eaten elsewhere (Yard): no body.
-		_remove(prey)
+		_take(prey)
 		a.prey = null
 		a.raid = null
 		a.hunger = 0.0

@@ -145,7 +145,8 @@ device and only with «Help improve the game», what the player does. It is the 
 - An ask answered with something (`Connection.answered`) is a deed (`ASKS`; the blow's and the action button's by the tool
   in hand, `HELD`) and keeps the time on it for `GOES_ON` s; between deeds the time goes to the bag, walking or standing.
   A new request the player makes by hand gets a line in `ASKS`, a new deed also `[play_do_<deed>]`.
-- A message of the screen within `SAID_MS` of an ask refused is why: only its key is kept, never the values (a name).
+- A message of the screen within `SAID_MS` of an ask refused is why: kept with the game's own words and the
+  numbers in it, never a name (`nameless`), each thing it is about counted apart.
 - Likes and dislikes are a guess: the time, what was done at most `FEW` times long ago (`left`), what never (`untried`).
 - Not counted: the benchmark's world, a bot, the time under the menus.
 - Files in `user://play/`: `play.json` every 30 s of play; the player's lines of the journal (`Journal.detail_sink`) every

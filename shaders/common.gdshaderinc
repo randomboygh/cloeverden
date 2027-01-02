@@ -741,9 +741,10 @@ bool gone_above(vec3 p) {
 }
 
 // The window round the player in crowns and trunks nearer the viewer, in world units from the middle of their body on
-// the screen: whole within SEE_WHOLE, so the figure shows whole, then closing evenly by dither as far as SEE_THROUGH.
+// the screen: SEE_OPEN of the texels within SEE_WHOLE, then closing evenly by dither as far as SEE_THROUGH.
 const float SEE_WHOLE = 0.8;
 const float SEE_THROUGH = 2.3;
+const float SEE_OPEN = 0.75;
 // The same of a low thing (a bush): every other texel within SEE_FIGURE, fewer over a rim beyond it.
 const float SEE_FIGURE = 0.6;
 const float SEE_RIM = 0.5;
@@ -769,15 +770,23 @@ float clears(float open, vec3 p, float front) {
 
 // How many of the texels of a crown or a trunk at `p` (the texel `texel` of the
 // picture's pixels on the world) give way round the player when it stands nearer the
-// viewer than them: all within SEE_WHOLE, fewer and fewer out to SEE_THROUGH (the user's
-// pick, 2026-12-26: every other one all over the window hid the figure), and fewer for a
+// viewer than them: three of four within SEE_WHOLE, fewer and fewer out to SEE_THROUGH (the
+// user's pick, 2027-01-02: every other one hid the figure, a clear middle lost the tree), and fewer for a
 // thing hardly in front of the player; compared with
 // bayer4(texel). Counted in the picture's pixels on the world, so the pattern does
 // not crawl as the view moves, and the cards over one another, swaying each its own
 // way, keep the window open together; and graded both ways, so a step of the player
 // takes or gives back single texels, not whole clumps at once, which flickered.
 float see_through(vec2 texel, vec3 p) {
-	return clears(clamp((SEE_THROUGH - from_body(texel)) / (SEE_THROUGH - SEE_WHOLE), 0.0, 1.0), p, SEE_FRONT);
+	return clears(SEE_OPEN * clamp((SEE_THROUGH - from_body(texel)) / (SEE_THROUGH - SEE_WHOLE), 0.0, 1.0), p, SEE_FRONT);
+}
+
+// As see_through for a tree's wood, `up` world units over the tree's foot: its first cell stays whole, so the player is
+// seen to stand behind a trunk, and the TRUNK_RISE cells above it clear more and more from the bottom up.
+const float TRUNK_RISE = 3.0;
+
+float trunk_through(vec2 texel, vec3 p, float up) {
+	return see_through(texel, p) * clamp((up / CELL - 1.0) / TRUNK_RISE, 0.0, 1.0);
 }
 
 // As see_through for a bush: a low thing hides the player only where it lies over

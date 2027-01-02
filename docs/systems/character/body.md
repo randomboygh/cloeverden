@@ -215,8 +215,10 @@ The user's picks of 2026-12-27: light water, one button, half a minute of breath
   (sunken boats, [../camps.md](../camps.md)).
 - **The figure** (`Player.place_sprite`, `dived`): no new drawings: the swim's frames, all of them under the water's line,
   turned by quarters so a diver goes head first (`_prone`, `roll_card` of `common.gdshaderinc`). A flame in hand gives no light.
-- **The picture** (`dive_view.gd`, `dive_view.gdshader`): shafts of light, the blue thicker to the edges, bubbles from the
-  mouth. The global `dive` (how far under, the surface's height) makes the water clear with a net of light on it
-  (`water.gdshader`) and the land over the surface dark (`veil_ahead`); the picture sways a little (`CameraRig.sway`). The
+- **The picture** (`dive_view.gd`, `dive_view.gdshader`): shafts of light, the blue thicker to the edges. The global
+  `dive` (how far under, the surface's height) makes the water clear with a net of light on it (`water.gdshader`) and the land over the surface dark (`veil_ahead`); the picture sways a little (`CameraRig.sway`). The
   benchmark holds it on (`dive` of a case).
+- **The bubbles** (`dive_bubbles.gd`, drawn over that picture): a soft handful with each breath let out, fewer as the air goes.
+  A bubble belongs to the world: it rises from where it left the mouth, whatever the diver does next, and melts at the surface;
+  those left behind are still seen after the diver came up.
 - Tests: `tests/unit/player/dive_test.gd`, `run_tests -- dive leister security`.

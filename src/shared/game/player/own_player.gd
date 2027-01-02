@@ -9,6 +9,10 @@ extends RefCounted
 ## characters of one player: local.json and players/<hash>.json. The game asks once which of them goes on (`look`,
 ## `choose`); the other stays in the folder, players/aside_<n>.json. What either of them claimed, set down, tamed and
 ## wrote is the player's whichever it is: opening the world gives it all one number (`settle`). Number 0 is nobody's.
+##
+## A device has several characters (decision 454, PlayerCode), each with a life of its own here. The world's own is that of the
+## one who plays: as another of them comes in, the record of the one before goes to the players' of a server, and
+## theirs takes its place (`_change_places`), so what either claimed, set down and tamed stays theirs, as two neighbours'.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -47,8 +51,9 @@ static func file_of(name: String) -> String:
 ## there is none; then those of before, ServerLink.own_keys): {"single": the world's own, "server": the one a server kept
 ## for them (the one saved last, of several), {} for none, "file": where that one lies, "ask": whether it is to be asked
 ## who goes on (not when the world's own is this player's already), "played": {"single", "server": when each was saved, in
-## unix seconds}}.
-static func look(dir: String, keys: Array) -> Dictionary:
+## unix seconds}, "other": the key of the character of `others` whose the world's own is, "" for none}. `others`: the keys of each
+## other character of the device (ServerLink.other_keys), "" among those of the one whose every world without a word is.
+static func look(dir: String, keys: Array, others := []) -> Dictionary:
 	var own := _read(dir, FILE)
 	var guest := {}
 	var file := ""
@@ -60,8 +65,14 @@ static func look(dir: String, keys: Array) -> Dictionary:
 		if _number(d.get("id")) != 0 and (file == "" or str(d.get("saved", "")) > str(guest.get("saved", ""))):
 			guest = d
 			file = f
-	return {"single": own, "server": guest, "file": file,
-		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not str(own.get("key", "")) in keys),
+	var whose := str(own.get("key", ""))
+	var other := ""
+	if not own.is_empty() and not keys.is_empty() and keys[0] != "" and (whose == "" or not whose in keys):
+		for theirs: Array in others:
+			if whose in theirs:
+				other = theirs[0]
+	return {"single": own, "server": guest, "file": file, "other": other,
+		"ask": other == "" and not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not whose in keys),
 		"played": {"single": _saved(dir, FILE, own), "server": _saved(dir, file, guest)}}
 
 
@@ -104,9 +115,12 @@ static func choose(dir: String, keys: Array, which: String) -> bool:
 ## "keys": `keys`, "ask": as `look` says; until it is asked single player goes on with the world's own and a server with the one it
 ## kept}. What was theirs under another number, 0 before all, is of `id` from now on, in `meta` too, which says it
 ## (`own`, as every save writes it: single player of a game before this keeps that, but no marks in the record). The
-## content laid out is that of the world: it tells the notes and books among the things.
-static func settle(dir: String, keys: Array, meta: Dictionary) -> Dictionary:
-	var found := look(dir, keys)
+## content laid out is that of the world: it tells the notes and books among the things. The world's own of another character of
+## the device (`others`, look) makes room first: then the folder is written, so nobody else may play the world meanwhile.
+static func settle(dir: String, keys: Array, meta: Dictionary, others := []) -> Dictionary:
+	var found := look(dir, keys, others)
+	if found.other != "":
+		return _change_places(dir, keys, meta, found)
 	var record: Dictionary = found.single
 	if record.is_empty() and not found.server.is_empty() and _move(dir, found.file, FILE):
 		record = found.server
@@ -132,6 +146,39 @@ static func handed(dir: String, keys: Array, meta: Dictionary) -> Dictionary:
 			record.erase(part)
 	meta.own = 0
 	return {"record": record, "file": file}
+
+
+## `settle` where the world's own of those `found` is another character of the device's (`found.other`): its record goes where a
+## server keeps its players', by its key, and the character of `keys` goes on as the one it was here, or as a new one. Each file is
+## whole before the next one counts on it, so cut off anywhere the next opening does the rest. Where it could not be written the other
+## one goes on, and nothing of it is lost.
+static func _change_places(dir: String, keys: Array, meta: Dictionary, found: Dictionary) -> Dictionary:
+	var was: Dictionary = found.single
+	_settled(dir, [found.other], meta, {"single": was, "ask": false}, was)
+	var theirs := was.duplicate()
+	theirs.erase("key")
+	var file := file_of(name_of(found.other))
+	var there := _read(dir, file)
+	var ok := true
+	if not there.is_empty() and _number(there.get("id")) != int(was.id):
+		# A server kept one for them too, and they were not asked yet which goes on: this one does, both are theirs.
+		theirs.was = _others(_numbers(was) + _numbers(there), int(was.id))
+		ok = _move(dir, file, _aside(dir))
+	if not ok or not is_new(was) and not WorldStore.write_json_at(dir + "/" + file, theirs):
+		Journal.error("save", "the world's own character could not make room for another one of the player's")
+		return {"record": was, "id": int(was.id), "key": found.other, "keys": keys, "ask": false}
+	var record: Dictionary = found.server
+	var id := _number(record.get("id"))
+	if id == 0:
+		id = free_number(dir, meta)
+	record.merge({"id": id, "key": keys[0]}, true)
+	if not meta.is_empty():
+		meta.own = id
+		WorldStore.write_json_at(dir + "/" + WorldStore.WORLD, meta)
+	if WorldStore.write_json_at(dir + "/" + FILE, record) and found.file != "":
+		DirAccess.remove_absolute(dir + "/" + found.file)
+	Journal.info("save", "another character of the player's goes on in the world: number %d, %d before" % [id, int(was.id)])
+	return _settled(dir, keys, meta, {"single": record, "ask": false}, record)
 
 
 ## `settle` for the character `record` of those `found` (look).
@@ -162,7 +209,23 @@ static func _settled(dir: String, keys: Array, meta: Dictionary, found: Dictiona
 	return {"record": record, "id": id, "key": str(record.get("key", "")), "keys": keys, "ask": found.ask}
 
 
-## Whether `record` is of a player who has not been in the world yet: it says whose it is and no more.
+## What the character of `record` takes along into a new world of the player's who asked for it (SaveGame.replace_world): the
+## skills, and what it knows of things and recipes. Nothing that is of the world it lives in: no things, cards, places or beasts.
+static func learned(record: Dictionary) -> Dictionary:
+	var out := {}
+	if record.get("skills") is Dictionary:
+		out.skills = record.skills.duplicate(true)
+	var knows: Variant = record.get("knowledge")
+	if knows is Dictionary:
+		out.knowledge = {}
+		for part: String in ["seen", "known"]:
+			if knows.has(part):
+				out.knowledge[part] = knows[part]
+	return out
+
+
+## Whether `record` is of a player who has not been in the world yet: it says whose it is and, at most, what they know from
+## another one (learned).
 static func is_new(record: Dictionary) -> bool:
 	return not record.has("inventory")
 

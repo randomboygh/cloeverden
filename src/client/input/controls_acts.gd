@@ -24,6 +24,8 @@ var _jump_tapped := false
 ## Whether the action button, held, has done something since it was pressed: held on so
 ## it does not take a beast's body (front_body), which wants a press of its own.
 var held_on := false
+## How long the blow the server answers now was held on for (0..1, WeaponAim.last_share as it was struck).
+var blow_share := 0.0
 ## Seconds until the hands can swing again.
 var cooldown := 0.0
 ## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "by" (the
@@ -335,12 +337,13 @@ func _did(done: Variant, drawn := false) -> bool:
 	# leaves the bow `loosed` later).
 	if done.has("animal") and game.creatures != null and game.wildlife != null:
 		var a = game.wildlife.by_id(int(done.animal))
+		var power: float = 0.0 if done.has("shot") else blow_share
 		var lands := maxf(0.0, _blow_lands(done) + (loosed if done.has("shot") else 0.0) - late)
 		if a != null:
-			game.creatures.flinch(a, lands, game.player.position)
+			game.creatures.flinch(a, lands, game.player.position, power)
 		else:
 			# Gone already: the blow killed it, and its body falls as the blow lands.
-			game.creatures.felled(int(done.animal), lands, game.player.position)
+			game.creatures.felled(int(done.animal), lands, game.player.position, power)
 	if done.has("work"):
 		if done.at.is_finite():
 			_worked(done.at, int(done.stuff))
@@ -352,7 +355,7 @@ func _did(done: Variant, drawn := false) -> bool:
 			game.player.retime(done.time)
 		if game.fight_fx != null:
 			game.fight_fx.struck(done, maxf(0.0, _blow_lands(done) + (loosed if done.has("shot") else 0.0) - late),
-				aim.last_share if held_on else 0.0, flying)
+				0.0 if done.has("shot") else blow_share, flying)
 		var strike := maxf(0.0, done.time * STRIKE - late)
 		if not ahead.shown():
 			_show_strike(done, kind, strike, not (drawn and done.has("shot")))
@@ -367,6 +370,7 @@ func _did(done: Variant, drawn := false) -> bool:
 			Vibration.play(game, "tree", strike + TREE_DOWN)
 		if done.get("caught", false) or done.get("reaped", false):
 			Vibration.play(game, "catch", strike)
+	blow_share = 0.0
 	return true
 
 
@@ -406,8 +410,11 @@ func _show_strike(done: Dictionary, kind: String, delay: float, heard := true) -
 
 ## The sound of work `done` as it strikes: its own (`sound`: what is gathered) or the one of what it meets (Sound.work).
 func _strike_sound(done: Dictionary, kind: String, delay: float) -> void:
+	var voice: String = game.fight_fx.voice(done, held()) if done.get("hit", false) and not done.has("sound") and game.fight_fx != null else ""
 	if done.has("sound"):
 		game.sound.play_later(delay, done.sound, done.at)
+	elif voice != "":
+		game.sound.play_later(delay, voice, done.at, lerpf(0.75, 1.0, blow_share), lerpf(1.06, 0.9, blow_share))
 	else:
 		game.sound.work(done, kind, delay / maxf(done.time, 0.001))
 
@@ -422,6 +429,8 @@ func _shot_sounds(done: Dictionary) -> void:
 	if done.get("hit", false):
 		var lands := _blow_lands(done)
 		game.sound.play_later(lands, "shot_hit", done.at if done.at.is_finite() else to)
+		if game.fight_fx != null and game.fight_fx.voice(done, held()) == "hit_shell":
+			game.sound.play_later(lands, "hit_shell", done.at, 0.6, 1.15)
 		Vibration.play(game, "shot", lands)
 	elif not Tools.bursts(Items.get_item(done.shot[0])):
 		# (A snowball is heard as it breaks up: Props.fly_shot.)
@@ -603,6 +612,7 @@ func act_in_front() -> void:
 	if not (aim.strong() and aim.last_share >= WorldActions.STRONG_FROM) and not aim.melee_locked() \
 			and not game.duel.dueling():
 		auto_tool.for_front()
+	blow_share = aim.last_share
 	aim.last_share = 0.0
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING

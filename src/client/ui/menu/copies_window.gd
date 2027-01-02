@@ -7,7 +7,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldBackups := preload("res://src/shared/world/world_backups.gd")
 const WorldCopies := preload("res://src/client/common/world_copies.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 
 const ROW_H := 46
 const BUTTON := 100
@@ -58,7 +58,7 @@ func back() -> void:
 func _row(b: Dictionary, now: int) -> Control:
 	var row := Kit.row(6)
 	# Its words on a button's plate, which answers no tap.
-	var plate := Kit.button("%s\n%s" % [Lang.f("[day_ago]", [b.day, WorldList.ago_unix(b.at, now)]), Lang.t(WHY.get(b.why, WHY.asked))],
+	var plate := Kit.button("%s\n%s" % [Lang.f("[day_ago]", [b.day, Ago.unix(b.at, now)]), Lang.t(WHY.get(b.why, WHY.asked))],
 		Callable(), 0, ROW_H)
 	plate.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE

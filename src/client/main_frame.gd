@@ -90,6 +90,8 @@ func _menu_first() -> bool:
 ## once at its new size. Unpaused, the frame (Main._process) draws it again, but for a card on the whole screen
 ## (Hud.card_covers).
 func _still_behind_menu() -> void:
+	if fight_fx != null and fight_fx.still() and get_tree().paused:
+		fight_fx.thaw()
 	if not get_tree().paused or not ready_to_play or warmup != null or link.socket != null or view == null:
 		return
 	_draw_view(hud.world_covered())

@@ -139,3 +139,24 @@
   title: "[sounds.sounds.shot_land]"
   variants: 2
   volume: 0.1
+# A blow landing on a body, by the weapon, on a shell, and the player's own body struck (HurtFx).
+- id: hit_blade
+  title: "[sounds.sounds.hit_blade]"
+  variants: 3
+  volume: 0.55
+- id: hit_blunt
+  title: "[sounds.sounds.hit_blunt]"
+  variants: 3
+  volume: 0.65
+- id: hit_fist
+  title: "[sounds.sounds.hit_fist]"
+  variants: 3
+  volume: 0.6
+- id: hit_shell
+  title: "[sounds.sounds.hit_shell]"
+  variants: 3
+  volume: 0.5
+- id: body_hit
+  title: "[sounds.sounds.body_hit]"
+  variants: 3
+  volume: 0.8

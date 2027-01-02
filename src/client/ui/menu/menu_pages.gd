@@ -1,7 +1,7 @@
 extends "res://src/client/ui/menu/menu_loading.gd"
 ## The main menu, part three (main_menu.gd): the pages of its panel and their buttons
-## (the first page, «Одиночная игра», «Мультиплеер», «Редакторы»), the screens opened over it (a new
-## world, the saved worlds, joining and hosting, the editors, the settings, «Что нового»), playing the
+## (the first page, «Мультиплеер», «Редакторы»), the screens opened over it (the characters, the worlds,
+## joining and hosting, the editors, the settings, «Что нового»), going on where the player was last, playing the
 ## world asked for, and the panel laid out on the screen with the keyboard's focus.
 
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -12,10 +12,12 @@ const LastLog := preload("res://src/client/ui/debug/last_log.gd")
 ## A newer build: the dot on «Что нового», the throbber while it is asked for (_update_dot).
 const Updates := preload("res://src/client/net/updates.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
-const WorldKinds := preload("res://src/client/ui/menu/world_kinds.gd")
+const ServersFile := preload("res://src/client/net/servers_file.gd")
 ## The menu's own screens are compiled when first opened, not at the game's start
 ## (StartTimes: compiling every script was most of the start).
-const WORLD_SETUP := "res://src/client/ui/menu/world_setup.gd"
+const LAST_SERVER := "res://src/client/ui/menu/last_server.gd"
+const OWN_CHARACTERS := "res://src/client/ui/character/own_characters.gd"
+const CHARACTERS := "res://src/client/ui/character/characters_window.gd"
 const SETTINGS_MENU := "res://src/client/ui/settings/settings_menu.gd"
 const WORLD_LIST := "res://src/client/ui/menu/world_list.gd"
 const JOIN_SCREEN := "res://src/client/ui/server/join_screen.gd"
@@ -26,7 +28,6 @@ const CONSENT_WINDOW := "res://src/client/ui/settings/consent_window.gd"
 const CONTINUE_AS := "res://src/client/ui/character/continue_as.gd"
 const LEAVE_SERVER := "res://src/client/ui/server/leave_server.gd"
 const SERVER_WORDS := "res://src/client/ui/server/server_words.gd"
-const CODE_WINDOW := "res://src/client/ui/character/code_window.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -38,19 +39,23 @@ const EDITORS := [
 	["looks", "[character]", "res://src/client/ui/editor/looks_window.gd", []],
 ]
 ## The buttons the menu's own scene answers itself: the pages, the world asked for (play) and leaving the game.
-const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit", "report"]
+const ON_ITS_OWN := ["multi", "editors", "back", "play", "quit", "report"]
 ## The logo's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
 ## The least room between a button's name and its tag on one line.
 const TAG_GAP := 8
+## Msec the buttons take no press after the page moved them by itself: a finger on its way meant another one.
+const STEADY_MS := 350
 signal opened
 signal closed
 
 ## Where the cancel button on the loading screen goes, kept over the restart it makes (and over
-## the restart that loads another world): "single" (the page «Одиночная игра»),
-## "worlds" (the list of worlds), "multi" (the page «Мультиплеер»), "" (the first page).
+## the restart that loads another world): "worlds" (the window «Мир», at the world of folder `back_world` when one is said),
+## "multi" (the page «Мультиплеер»), "host" (the worlds a server is made of), "join" («Присоединиться», the address `back_world`),
+## "" (the first page).
 static var back_to := ""
+static var back_world := ""
 ## This menu is in its own scene (start.gd), the rest of the game not there yet: what needs it waits for Main (go_over).
 var alone := false
 ## The button of this page that waits so, "" for none, or for the world itself.
@@ -60,7 +65,12 @@ var _actions := {}
 ## True while the menu or the loading screen takes the screen (the landscape may still
 ## be fading after that).
 var is_open := false
-## The panel's buttons and the page they are of: "top", "single", "multi" or "editors".
+## Where «Продолжить» leads: {"url", "title"} a server, {"seed", "options", "day"} a world of this device, {} nowhere; the server
+## the player was on last (LastServer), null for none, and until when no button takes a press (STEADY_MS).
+var _going := {}
+var _server = null
+var _steady_at := 0
+## The panel's buttons and the page they are of: "top", "multi" or "editors".
 var _box: VBoxContainer
 var page_now := "top"
 ## A server can be made here: a computer or the Android app, not the browser, which takes
@@ -76,7 +86,7 @@ var _order := []
 var _focus := 0
 ## The settings, made when first opened (settings_menu).
 var _settings: Control = null
-## The screen open over the menu: WorldSetup, WorldList or JoinScreen.
+## The screen open over the menu: WorldList, CharactersWindow, JoinScreen or HostScreen.
 var setup_screen: Control
 ## A world was asked for: the menu goes in once it is ready.
 var _want_play := false
@@ -146,7 +156,9 @@ func fill_page(page: String) -> void:
 				# Its bundles are the server's while it runs.
 				_add_button(_box, "single", "[single_player]", Callable(), "[server]")
 			else:
-				Kit.leads(_add_button(_box, "single", "[single_player]", fill_page.bind("single")))
+				if not resume:
+					_add_go_on()
+				_add_button(_box, "single", "[single_player]", open_worlds)
 			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
 			if own != null:
 				_two_lines("multi", Lang.f("[server_players]", [own.server.online()]))
@@ -166,21 +178,12 @@ func fill_page(page: String) -> void:
 			lit = "multi" if joined or game.link.made_here() != null else "single"
 			if resume:
 				lit = "resume"
+			elif buttons.has("play") and not buttons.play.disabled:
+				lit = "play"
 			if GlWatch.software():
 				_slow_drawing()
 			elif StartTimes.slow_code():
 				_slow_code()
-		"single":
-			_caption("[single_player]")
-			var refused: bool = game.save.refused() and game.link.join_url == ""
-			_add_button(_box, "play", "[continue]", Callable() if refused else _play_single)
-			_describe_world(buttons.play)
-			if refused:
-				_missing_bundles()
-			_add_button(_box, "new", "[new_game]", show_world_setup)
-			_add_button(_box, "worlds", "[load_game]", open_worlds)
-			_paint_news()
-			lit = "worlds" if refused else "play"
 		"multi":
 			_caption("[multiplayer]")
 			var hosting: bool = game.link.hosted != null
@@ -207,7 +210,6 @@ func fill_page(page: String) -> void:
 				_add_button(_box, "host", "[create_a_server]", _host_elsewhere, "[on_pc]")
 				buttons.host.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
 				buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
-			_add_button(_box, "code", "[character_code]", open_code)
 			_paint_news()
 			lit = "server" if on_server or (own != null and not joined) else ("host" if hosting else "join")
 		"editors":
@@ -237,36 +239,106 @@ func _two_lines(key: String, text: String) -> void:
 	buttons[key].custom_minimum_size.y = PLAY_H
 
 
-## «Продолжить» in two lines, like a row of «Загрузить мир»: the seed and the kind of
-## world under the word, the day at the right of it (from the save: the world is not
-## loaded yet, or from the clock when it is), or that the world is on the server apart from the game: it is played there
-## then (Main._world_taken). Joined to a server it stays one line.
-func _describe_world(b: Button) -> void:
-	if game.link.join_url != "":
+## «Продолжить»: where the character who plays was last (ServersFile.last), said under the word with their name: the server, while
+## it is asked and when it answers, else the world of this device. No button with neither.
+func _add_go_on() -> void:
+	var last := ServersFile.last()
+	if last.get("url", "") == "":
+		_server = null
+	elif _server == null or _server.url != last.url:
+		_server = load(LAST_SERVER).new(last.url, last.title)
+	_going = _last_world(last)
+	var silent := false
+	if _server != null:
+		_server.ask()
+		_server.news = false
+		silent = _server.silent()
+		if not silent or _going.is_empty():
+			_going = {"url": _server.url, "title": _server.title}
+	if _going.is_empty():
 		return
-	var test: bool = game.world_seed == WorldStore.TEST_SEED
-	var demo: bool = game.world_seed == WorldStore.DEMO_SEED
-	var kind: String = "[grounds]" if test else ("[a_castle_town]" if demo else WorldKinds.name_of(game.world_options))
-	var called: String = "[test_world]" if test else ("[demo_world]" if demo else Lang.f("[seed]", [game.world_seed]))
-	b.text = Lang.f("%s\n%s · %s", [b.text, called, kind])
-	b.custom_minimum_size.y = PLAY_H
-	var day := -1
-	var sky: Variant = game.save.meta_of("sky")
-	if game.clock.gen != null:
-		day = game.clock.day
-	elif game.save.has_save and sky is Dictionary and sky.has("day"):
-		day = int(sky.day)
+	var refused: bool = _is_here(_going) and game.save.refused()
+	var b := _add_button(_box, "play", "[continue]", Callable() if refused else _go_on)
+	var parts := PackedStringArray()
+	if ServersFile.player_name() != "":
+		parts.append(ServersFile.player_name())
+	if _going.has("url"):
+		parts.append(_server.words())
+	else:
+		var test: bool = _going.seed == WorldStore.TEST_SEED
+		parts.append(Lang.t("[test_world]" if test else "[demo_world]") if _going.seed < 0 else Lang.f("[seed]", [_going.seed]))
+		var own := _own_server()
+		if own != null and _is_here(_going) and own.plays(game.save.world_dir()):
+			# It is played there then (Main._world_taken).
+			parts.append(Lang.t("[on_the_server]"))
+		elif _going.day > 0:
+			parts.append(Lang.f("[day_n4]", [_going.day]))
+	_two_lines("play", " · ".join(parts))
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if refused:
+		_missing_bundles()
+	elif silent and _server.title != "":
+		_note(Lang.f("[s_does_not_answer]", [_server.title]), UiStyle.MUTED)
+
+
+## The world of this device the character was in last ({} for none), `last` as ServersFile says it: the one this scene is of, or
+## another they were in. What a game of before did not say is the one this scene is of.
+func _last_world(last: Dictionary) -> Dictionary:
+	var here: String = game.save.world_dir()
+	if last.get("world", here.get_file()) == here.get_file() and here != "":
+		if not game.save.has_save and not game.save.refused():
+			return {}
+		var sky: Variant = game.save.meta_of("sky")
+		var day := int(sky.day) if sky is Dictionary and sky.has("day") else 0
+		return {"seed": game.world_seed, "options": game.world_options, "day": game.clock.day if game.clock.gen != null else day}
+	for w: Dictionary in WorldStore.list_worlds():
+		if w.dir.get_file() == last.get("world", ""):
+			return {"seed": w.seed, "options": w.settings, "day": w.day}
+	return {}
+
+
+## Whether `to` is the world this scene was started for, the player in no other's.
+func _is_here(to: Dictionary) -> bool:
+	return to.has("seed") and to.seed == game.world_seed and to.options == game.world_options and game.link.join_url == ""
+
+
+func _go_on() -> void:
 	var own := _own_server()
-	var there: bool = own != null and own.plays(game.save.world_dir())
-	if day < 0 and not there:
+	if not _going.has("url"):
+		_go_to(_going.seed, _going.options, "")
+	elif own != null and own.url() == _going.url:
+		_into_own()
+	elif _server.locked():
+		open_join(_going.url)
+	else:
+		back_to = ""
+		game.link.join_server(_going.url, ServersFile.player_name(), "")
+
+
+## What came of the question to the last server: «Продолжить» is told anew, but never under a finger.
+func _hear_server() -> void:
+	if _server == null:
 		return
-	var l := UiStyle.label("[on_the_server]" if there else Lang.f("[day_n4]", [day]), UiStyle.DARK_INK)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	l.offset_left = -120 if there else -80
-	l.offset_right = -10
-	l.offset_top = 9
-	b.add_child(l)
+	_server.poll()
+	if _server.news and page_now == "top" and buttons.has("play") and _column.visible and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		var at: String = _order[_focus]
+		fill_page("top")
+		_set_focus(maxi(_order.find(at), 0))
+		_steady_at = Time.get_ticks_msec() + STEADY_MS
+
+
+## Whether there is a character to play as; else one is made first (CharactersWindow), then `then` is done.
+func _has_character(then: Callable) -> bool:
+	if load(OWN_CHARACTERS).any():
+		load(OWN_CHARACTERS).give_name()
+		return true
+	_show_screen(CHARACTERS, [game])
+	setup_screen.closed.connect(func(_again: bool) -> void:
+		close_setup()
+		if load(OWN_CHARACTERS).any():
+			then.call())
+	return false
 
 
 ## The head of a page opened from the first one: the arrow back to it in the left corner, the page's name in the middle.
@@ -365,31 +437,34 @@ func _update_dot() -> void:
 
 
 ## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
-## the way to «Новая игра» and, where a server can be made, on the way to its window, with what it has only while the
+## the way to the worlds and, where a server can be made, on the way to its window, with what it has only while the
 ## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
-	var ways := {"changes": "changes", "settings": "settings", "own": "host/settings|running", "single": "new|worlds", "new": "new", "worlds": "worlds", "multi": "code"}
+	var ways := {"changes": "changes", "settings": "settings", "own": "host/settings|running", "single": "new|worlds"}
 	if host_here:
 		var host := "host/settings|running" if game.link.made_here() != null else "host"
-		ways.merge({"multi": host + "|code", "host": host}, true)
+		ways.merge({"multi": host, "host": host})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
 			NewsMarks.paint(b, ways[k], "dot")
-	for k: String in ["editors", "code"]:
-		if buttons.has(k) and is_instance_valid(buttons[k]):
-			NewsMarks.watch(buttons[k], k)
+	if buttons.has("editors") and is_instance_valid(buttons.editors):
+		NewsMarks.watch(buttons.editors, "editors")
 
 
 func _exit_tree() -> void:
 	NewsMarks.in_world = true
+	if _server != null:
+		_server.close()
 
 
 ## Button `key` of this page is pressed. In the menu's own scene what needs more than it has waits behind the loading
 ## screen until the rest of the game is there.
 func _press(key: String) -> void:
-	if alone and not (key in ON_ITS_OWN or _actions[key] == _host_elsewhere):
+	if Time.get_ticks_msec() < _steady_at:
+		return
+	if alone and not (key in ON_ITS_OWN and (key != "play" or _is_here(_going)) or _actions[key] == _host_elsewhere):
 		asked = key
 		_show_loading(true)
 		game.begin_world()
@@ -483,27 +558,16 @@ func hides_world() -> bool:
 	return _backdrop.visible and not _fading
 
 
-## «Играть» of «Одиночная игра»: the world of this scene, or, joined to a server, this
-## device's world by a restart that loads it at once.
-func _play_single() -> void:
-	if game.link.join_url != "":
-		back_to = "single"
-		game.link.leave_server()
-		game.restart.call_deferred()
-	else:
-		play("single")
-
-
 ## Into the world: at once when it is ready, else the loading screen until it is (the
 ## world loaded first if it was not asked for yet); cancelling goes back to the page
 ## `from` (see back_to). One with two characters of the player's asks first who goes on.
-func play(from := "single") -> void:
+func play(from := "") -> void:
 	if settled:
 		close()
 		return
 	if game.save.refused() and game.link.join_url == "":
 		# Not opened: the page says why.
-		fill_page("single")
+		fill_page("top")
 		return
 	var two: Dictionary = game.save.two_characters()
 	if not two.is_empty():
@@ -551,48 +615,59 @@ func go_back() -> void:
 	var page := back_to
 	back_to = ""
 	match page:
-		"single", "multi":
+		"multi":
 			fill_page(page)
 		"worlds":
-			fill_page("single")
 			open_worlds()
+		"host":
+			open_worlds(-1, true)
+		"join":
+			open_join(back_world)
 
 
-## The menu opened on the new world's setup (from the death screen).
+## The menu opened on the worlds, at the new one (from the death screen).
 func new_world() -> void:
 	open()
-	show_world_setup()
-
-
-func show_world_setup() -> void:
-	_show_screen(WORLD_SETUP, [game])
-	setup_screen.cancelled.connect(close_setup)
-	setup_screen.done.connect(func(fresh: bool) -> void:
-		close_setup()
-		_go_to(game.settings.value("world_seed"), game.settings.world_options(), "single", fresh))
+	open_worlds(1)
 
 
 ## Into the world of `seed_value` and `options`: the one this scene was started for at
 ## once, any other by a restart that loads it (from its save if it has one); cancelling
 ## goes back to `from`. `fresh`: its save is deleted first and it is made anew, with the
-## mods chosen on «Новый мир» (SaveGame.replace_world), even the one being played.
-func _go_to(seed_value: int, options: Dictionary, from: String, fresh := false) -> void:
+## mods chosen on «Новый» (SaveGame.replace_world), even the one being played; so is one whose character begins with what is
+## `learned` (OwnPlayer.learned).
+func _go_to(seed_value: int, options: Dictionary, from: String, fresh := false, learned := {}) -> void:
+	fresh = fresh or not learned.is_empty()
 	if not fresh and seed_value == game.world_seed and options == game.world_options and game.link.join_url == "":
 		play(from)
 	else:
 		back_to = from
 		if not fresh:
 			game.save.switch_world(seed_value, options)
-		elif not game.save.replace_world(seed_value, options):
+		elif not game.save.replace_world(seed_value, options, learned):
 			world_taken()
 			return
 		game.link.leave_server()
 		game.restart.call_deferred()
 
 
-func open_worlds() -> void:
-	_show_screen(WORLD_LIST, [game])
-	setup_screen.cancelled.connect(close_setup)
+## «Мир» (WorldList), on its tab `tab` when one is said, for a server to be made with `server`: its own window follows then.
+## A device without a character gets one first (CharactersWindow).
+func open_worlds(tab := -1, server := false) -> void:
+	page_now = "multi" if server else page_now
+	if not _has_character(open_worlds.bind(tab, server)):
+		return
+	_show_screen(WORLD_LIST, [game, server])
+	if tab >= 0:
+		setup_screen.show_tab(tab)
+	setup_screen.made.connect(func(fresh: bool, learned: Dictionary) -> void:
+		close_setup()
+		_go_to(game.settings.value("world_seed"), game.settings.world_options(), "worlds", fresh, learned))
+	setup_screen.hosted.connect(open_host)
+	setup_screen.cancelled.connect(func() -> void:
+		close_setup()
+		if server:
+			fill_page("multi"))
 	setup_screen.chosen.connect(func(seed_value: int, options: Dictionary) -> void:
 		close_setup()
 		_go_to(seed_value, options, "worlds"))
@@ -607,9 +682,11 @@ func open_worlds() -> void:
 
 
 ## «Присоединиться» over the menu, the address `url` in its field (the last server's
-## when ""), `error` saying why joining failed.
+## when ""), `error` saying why joining failed. A device without a character gets one first, as for the worlds.
 func open_join(url: String, error := "") -> void:
 	page_now = "multi"
+	if not _has_character(open_join.bind(url, error)):
+		return
 	_show_screen(JOIN_SCREEN, [game, url, error])
 	setup_screen.cancelled.connect(func() -> void:
 		close_setup()
@@ -619,19 +696,29 @@ func open_join(url: String, error := "") -> void:
 		game.link.join_server(address, name, password))
 
 
-## «Создать сервер» over the menu: its settings, or the server running (one apart from the game once all is known of it).
-func open_host() -> void:
+## «Создать сервер» over the menu: the server running (one apart from the game once all is known of it), or the settings of one
+## to be made of world `of` (a row of WorldStore.list_worlds; of one not made yet HostScreen says what else), or with none of
+## them the worlds first.
+func open_host(of := {}) -> void:
 	page_now = "multi"
 	var own := _own_server()
 	if own != null and own.config == null and not await own.look_all():
 		fill_page("multi")
 		return
-	_show_screen(HOST_SCREEN, [game])
+	var made: bool = game.link.made_here() != null
+	if not made and of.is_empty():
+		open_worlds(-1, true)
+		return
+	_show_screen(HOST_SCREEN, [game, of])
 	if own != null:
 		own.watched = true
 	setup_screen.cancelled.connect(func() -> void:
 		close_setup()
-		fill_page("multi"))
+		fill_page("multi")
+		if not made:
+			# Back to the worlds, at the same one or the one being made.
+			back_world = of.dir
+			open_worlds(1 if of.get("new", false) else -1, true))
 	setup_screen.play.connect(func() -> void:
 		close_setup()
 		if own != null and game.link.join_url == "":
@@ -669,15 +756,6 @@ func quit() -> void:
 	get_tree().quit()
 
 
-## «Код персонажа» over the menu.
-func open_code() -> void:
-	page_now = "multi"
-	_show_screen(CODE_WINDOW, [game])
-	setup_screen.closed.connect(func() -> void:
-		close_setup()
-		fill_page("multi"))
-
-
 ## Joining the server failed, or the connection to it was lost: the menu opens on
 ## «Присоединиться» saying why.
 func join_failed(why: String) -> void:
@@ -697,7 +775,7 @@ func world_taken() -> void:
 		# Not joined, as the server is of another version of the game.
 		open_host()
 		return
-	fill_page("single")
+	fill_page("top")
 	_note("[world_played_already]", UiStyle.DANGER)
 	_fit()
 

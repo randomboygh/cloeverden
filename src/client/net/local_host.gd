@@ -28,7 +28,6 @@ const ServerLoad := preload("res://src/server/server_load.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
-const Looks := preload("res://src/shared/content/looks.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.
 const SERVER_MAIN := "res://src/server/server_main.gd"
@@ -79,15 +78,17 @@ static func held(game) -> Dictionary:
 ## end of the frame and outlives the game's scene. Its `failed` says why it did not
 ## start; its settings are written to the server's settings file, so a server from the
 ## terminal starts the same. `own_keys`: who the player of this game is to a server
-## (ServerLink.own_keys), so the world's own character is theirs (OwnPlayer).
-static func host(values: Dictionary, tree_root: Node, own_keys: Array = []) -> Node:
+## (ServerLink.own_keys), so the world's own character is theirs (OwnPlayer); `other_keys`: who their other characters are.
+static func host(values: Dictionary, tree_root: Node, own_keys: Array = [], other_keys: Array = []) -> Node:
 	var node: Node = load(SERVER_MAIN).new()
 	node.name = "HostedServer"
 	node.hosted = true
 	node.own_keys = own_keys
+	node.other_keys = other_keys
 	node.config.read()
 	node.config.take(values)
 	node.config.owner.assign(own_keys)
+	node.config.others = other_keys
 	node.config.console = false
 	if node.start():
 		node.config.write()
@@ -99,11 +100,12 @@ static func host(values: Dictionary, tree_root: Node, own_keys: Array = []) -> N
 ## the game is closed. The settings go to it in the server's settings file, the password too, so that no word of them is
 ## on a command line; how it gets on is seen by ApartServer. The world must be let go by the game first. The number of the
 ## process, -1 when the system started none.
-static func launch(values: Dictionary, own_keys: Array = []) -> int:
+static func launch(values: Dictionary, own_keys: Array = [], other_keys: Array = []) -> int:
 	var c = load(SERVER_CONFIG).new()
 	c.read()
 	c.take(values)
 	c.owner.assign(own_keys)
+	c.others = other_keys
 	if not c.write():
 		return -1
 	var args := PackedStringArray(["--headless", "--log-file", ProjectSettings.globalize_path(SERVER_LOG)])
@@ -232,11 +234,10 @@ func steer(way: float) -> void:
 var _trusted := false
 
 
-## The looks picked on the «Персонаж» tab (ServerList) go to the character when it has
-## none: a new one, or one saved before there were looks. Called after the save is read.
+## The looks of the player's character on this device (ServerList) go to the one of this world, where they are newer than its
+## own (Character.take_looks). Called after the save is read.
 func take_looks() -> void:
-	if player.looks.is_empty():
-		player.looks = Looks.picked(ServerList.player_looks())
+	player.take_looks(ServerList.player_looks())
 
 
 ## Takes the message in `bytes` to the server and gives back what the server sends:

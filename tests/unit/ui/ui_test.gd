@@ -83,7 +83,7 @@ const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
 const PhotoFile := preload("res://src/client/ui/photo/photo_file.gd")
 const Share := preload("res://src/client/common/share.gd")
 const TouchGuard := preload("res://src/client/ui/kit/touch_guard.gd")
-const WorldList := preload("res://src/client/ui/menu/world_list.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Benchmark := preload("res://src/client/ui/bench/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/shaders/render_toggles.gd")
@@ -204,7 +204,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 27 140 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27400
+const START_LINES := 27600
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -309,7 +309,7 @@ func _test_script_order() -> void:
 	_check(at.get(ScriptOrder.MAIN, -1) == order.main - 1 and order.own < order.main and order.own > 30,
 		"Main is there after %d scripts, %d of them the menu's own" % [order.main, order.own])
 	var menu: Dictionary = load(ScriptOrder.MENU).get_script_constant_map()
-	var windows: Array = [menu.WORLD_SETUP, menu.SETTINGS_MENU, menu.WORLD_LIST, menu.JOIN_SCREEN, menu.HOST_SCREEN,
+	var windows: Array = [menu.CHARACTERS, menu.SETTINGS_MENU, menu.WORLD_LIST, menu.JOIN_SCREEN, menu.HOST_SCREEN,
 		menu.REPORT_WINDOW, menu.CONSENT_WINDOW] + menu.EDITORS.map(func(e: Array) -> String: return e[2])
 	_check(windows.all(func(path: String) -> bool: return at.has(path)), "the windows and the editors of the menu are in the list: %s" % [
 		windows.filter(func(path: String) -> bool: return not at.has(path))])
@@ -1235,10 +1235,10 @@ func _test_world_ago() -> void:
 		"2026-10-25T08:00:00": "[ago_last_month]", "2026-06-10T08:00:00": "[ago_months]",
 		"2025-01-01T08:00:00": "[ago_long]"}
 	for saved in cases:
-		var got: String = WorldList.ago(saved, now)
+		var got: String = Ago.text(saved, now)
 		_check(got != "" and Lang.t(cases[saved]) != got or cases[saved] in ["[ago_now]", "[ago_today]", "[ago_yesterday]", "[ago_last_week]", "[ago_last_month]", "[ago_long]"] and got == Lang.t(cases[saved]),
 			"ago %s -> %s" % [saved, got])
-	_check(WorldList.ago("", now) == "", "no time, no words")
+	_check(Ago.text("", now) == "", "no time, no words")
 
 
 ## «Итоги недели» tells the weeks as «Все изменения» tells changes: coming with the update, new

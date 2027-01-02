@@ -1,10 +1,12 @@
 extends "res://tests/unit/test_case.gd"
 ## Diving: a swimmer goes down to the bed, follows it, rises along a wall under the water and comes up; not where it is
 ## shallow, in a swimming vest or under the ice; the breath goes and comes back, and with none left the diver is hurt; the
-## server's body dives where the client's is told; what lies on the bed is taken by a diver alone; a fish is struck deep down.
+## server's body dives where the client's is told; what lies on the bed is taken by a diver alone; a fish is struck deep down;
+## the bubbles let out stay where they were and melt at the surface.
 
 const Fishing := preload("res://src/shared/game/hands/fishing.gd")
 const ServerPlayer := preload("res://src/server/player.gd")
+const DiveBubbles := preload("res://src/client/view/camera/dive_bubbles.gd")
 const CELL := WorldData.CELL
 ## The water's top level and the levels of its bed: a pool from x 4 on, a shallow end and a step up in the deep.
 const TOP := 9
@@ -28,6 +30,7 @@ func run() -> void:
 	_test_server()
 	_test_bed()
 	_test_fish()
+	_test_bubbles()
 
 
 ## A pool: 7 cells deep to x 24, there a ledge 4 cells deep, a shallow end one cell deep from x 32; `sea` its water the sea's.
@@ -188,3 +191,31 @@ func _test_fish() -> void:
 	a.lift = 0.0
 	_check(not Fishing.leister_takes(a, w, (TOP + 0.1) * CELL), "a fish in deep water is out of a swimmer's reach")
 	_check(Fishing.leister_takes(a, w, 4.0 * CELL), "one who dived strikes it")
+
+
+## A diver lets bubbles out and swims away: they go up over the place they were let out at, no higher than the surface, and
+## are all gone a while after the diver came up; none come without air.
+func _test_bubbles() -> void:
+	var bubbles := DiveBubbles.new()
+	var mouth := Vector3(8.0, 1.0, 8.0)
+	var top := 4.0
+	for i in 90:
+		bubbles.step(FRAME, true, mouth, top, 1.0)
+	_check(bubbles.all.size() > 0, "a breath lets bubbles out")
+	var first: Dictionary = bubbles.all[0]
+	var was: Vector3 = first.at
+	for i in 60:
+		bubbles.step(FRAME, true, mouth + Vector3(5.0, 0.0, 0.0), top, 1.0)
+	_check(first.at.y > was.y and first.at.x == was.x and first.at.z == was.z, "a bubble goes up from where it was let out")
+	_check(absf(bubbles.spot(first).x - was.x) <= 2.0 * DiveBubbles.SWAY, "it only sways a little aside")
+	var high := -INF
+	for i in 900:
+		bubbles.step(FRAME, false, mouth, top, 1.0)
+		for b in bubbles.all:
+			high = maxf(high, b.at.y)
+	_check(high <= top, "no bubble rises over the surface")
+	_check(bubbles.all.is_empty(), "the bubbles left behind melt away")
+	for i in 300:
+		bubbles.step(FRAME, true, mouth, top, 0.0)
+	_check(bubbles.all.is_empty(), "no bubbles without air")
+	bubbles.free()

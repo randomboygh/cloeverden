@@ -81,7 +81,8 @@ extends RefCounted
 ## 61: a hedge trimmed (HEDGE_TRIM).
 ## 62: what the team needs (ERRAND_ASK, ERRAND_SAY, ERRAND_TICK, ERRAND_DROP, ERRANDS).
 ## 63: bots at draughts and chess (the rival in BOARD_BEGIN).
-const VERSION := 63
+## 64: a hurt seen and felt (HURT), whether a beast is after the player in SNAP, one swallowed whole in ANIMAL_GONE.
+const VERSION := 64
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -763,7 +764,7 @@ const VESSEL_CARGO := "vessel_cargo"
 ## An animal came into the world: [id, kind, tint, position]; over a socket, came near the player,
 ## and ANIMAL_GONE also tells of one gone far off (PlayerLink._snap).
 const ANIMAL := "animal"
-## An animal left the world: [id].
+## An animal left the world: [id], and true after it for one another beast swallowed or carried off (Animal.taken), no body of it to come.
 const ANIMAL_GONE := "animal_gone"
 ## Whose a tame animal is and how it is kept, once it is within the zone and when that changes: [id,
 ## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
@@ -773,7 +774,8 @@ const TAME := "tame"
 ## changes: [its id, Inventory.to_dict ({}: it has none)]. Its bags are named in the requests of a bag (BAG_PUT) "a<id>".
 const PACK := "pack"
 ## Where the animals that moved are, every tick: [[id, position, lift, facing, flying,
-## perched, moving, hop, left, near, state], …] (the fields of Wildlife.Animal).
+## perched, moving, hop, left, near, state, whether it is after the player told (Wildlife.after)], …] (the rest the fields
+## of Wildlife.Animal).
 const SNAP := "snap"
 ## What the animals near have in mind, a few times a second while the player asked for it
 ## (AI_DEBUG): [entry, …], each as Wildlife.mind gives it.
@@ -937,6 +939,10 @@ const RANG := "rang"
 ## A shield met a blow (Guards.blocked): [whose (the number of a player seen, 0 the player's own), the shield's item id,
 ## where the blow came from (world units), whether it is held up still: one nobody has the strength for goes down].
 const BLOCKED := "blocked"
+## A blow or a bite hurt somebody (Fights.struck, Wildlife.mauled): [whom (the number of a player seen, 0 the player's own),
+## where it came from (world units), how many points, by what ("animal:<kind>", "player:<item>", no item a bare hand),
+## whether it killed them].
+const HURT := "hurt"
 ## The lead of a hungry pack howls, heard far off (WildlifePack): [its id, where (world units), whether it is at the player].
 const HOWL := "howl"
 ## A tame bird cries out, or a dog barks, at a beast that goes for people (Companions.warned): [its id, and to its owner alone the beast's id, its kind and

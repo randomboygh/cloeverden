@@ -51,8 +51,12 @@ class Animal:
 	var left := false
 	var near := true
 	var state := "wander"
+	## Whether it is after the player of this game (Wildlife.after, Protocol.SNAP).
+	var after_me := false
 	var tint := 0
 	var gone := false
+	## Another took it whole, no body comes (Protocol.ANIMAL_GONE).
+	var taken := false
 	## Its body's half width and the blows it stands, from its species (in_front).
 	var radius := 0.0
 	var health := 0
@@ -174,14 +178,15 @@ func take_born(args: Array) -> void:
 	born.emit(a)
 
 
-## An animal left the world: [id].
+## An animal left the world (Protocol.ANIMAL_GONE).
 func take_gone(args: Array) -> void:
-	if args.size() != 1 or not _by_id.has(args[0]):
+	if args.is_empty() or args.size() > 2 or not _by_id.has(args[0]):
 		return
 	var a: Animal = _by_id[args[0]]
 	_by_id.erase(a.id)
 	animals.erase(a)
 	a.gone = true
+	a.taken = args.size() == 2 and args[1] is bool and args[1]
 	gone.emit(a)
 
 
@@ -260,8 +265,8 @@ func stores_near(at: Vector3, reach: float, ridden: int) -> Array:
 ## Where the animals that moved are (Protocol.SNAP): one entry each.
 func take_snap(list: Array) -> void:
 	for s in list:
-		if not (s is Array) or s.size() != 11 or not _by_id.has(s[0]) or not (s[1] is Vector3) \
-				or not (s[10] is String):
+		if not (s is Array) or s.size() != 12 or not _by_id.has(s[0]) or not (s[1] is Vector3) \
+				or not (s[10] is String) or not (s[11] is bool):
 			continue
 		var a: Animal = _by_id[s[0]]
 		var now := clock
@@ -284,6 +289,7 @@ func take_snap(list: Array) -> void:
 		a.left = bool(s[8])
 		a.near = bool(s[9])
 		a.state = s[10]
+		a.after_me = s[11]
 		a.fresh = true
 
 

@@ -2,7 +2,7 @@ extends RefCounted
 ## Every button that loads a file (decision 454): «Загрузить…» of the windows that list worlds (WorldList; «Мир» of «Создать
 ## сервер», HostScreen) and «Загрузить из файла» of the settings. The system's picker for a zip (SavesFile.pick), and what is
 ## in it is taken by what the zip says it is: all the saves of a device (SavesFile), one world given by another player
-## (WorldFile, shown by TakeWorld first) or mods. Whatever takes the place of a world here has it copied first (WorldCopies).
+## (WorldFile, shown by TakeWorld first), a character of the player's (CharacterFile) or mods. Whatever takes the place of a world here has it copied first (WorldCopies).
 ##
 ## The window that asked, `over`, hides while another is shown (`_cover`, `_uncover`), says how it goes (`tell(text, ok)`; ok
 ## null: still under way) and has the game start again where the world the scene began with is another now (`start_again`). All static.
@@ -16,12 +16,14 @@ const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const WorldBackups := preload("res://src/shared/world/world_backups.gd")
 const WorldCopies := preload("res://src/client/common/world_copies.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
 const TakeWorld := preload("res://src/client/ui/menu/take_world.gd")
 const TakeSaves := preload("res://src/client/ui/menu/take_saves.gd")
 const FileWorlds := preload("res://src/client/ui/menu/file_worlds.gd")
 const FileCharacter := preload("res://src/client/ui/character/file_character.gd")
+const CharacterFile := preload("res://src/client/ui/character/character_file.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## This script, for the picker's callable (nothing it keeps to free).
@@ -63,6 +65,8 @@ static func picked(error: String, game, over, done: Callable, sure := false) -> 
 			over._cover(w)
 		SavesFile.ONE_WORLD:
 			_take_world(game, over, done)
+		CharacterFile.KIND:
+			_take_character(game, over)
 		_:
 			_take_mods(game, over)
 
@@ -98,11 +102,38 @@ static func show_file(game, over, file: WorldFile, done: Callable) -> void:
 	w.cancelled.connect(leave)
 	w.taken.connect(func(world: Dictionary) -> void:
 		leave.call()
-		if game.save.world_dir() == world.dir:
+		if w.again or game.save.world_dir() == world.dir:
 			over.start_again()
 		else:
 			done.call(world))
 	over._cover(w)
+
+
+# --- A character ----------------------------------------------------------------------------------
+
+## The character of the file plays from now on, the one of till now stays beside (PlayerCode.take_given). Window `over` says so,
+## but for the one of the characters, which shows it (`character_came`).
+static func _take_character(game, over) -> void:
+	# Whether it is the one who plays goes by their code: a browser may be making it still.
+	while PlayerKey.known() != null and PlayerCode.mine() == "":
+		await over.get_tree().process_frame
+	var who := CharacterFile.read()
+	if who.is_empty() or game.link.on_server():
+		_leave(over, "[leave_the_server_first]" if not who.is_empty() else "[no_character_in_the_file]")
+		return
+	DirAccess.remove_absolute(SavesFile.COPY)
+	var came := [false]
+	var again: bool = game.save.change_player(func() -> bool:
+		came[0] = PlayerCode.take_given(who)
+		return came[0])
+	if not came[0]:
+		over.tell("[this_character_plays_already]", true)
+	elif over.has_method("character_came"):
+		over.character_came(again)
+	elif again:
+		over.start_again()
+	else:
+		over.tell(Lang.line("[character_s_plays_now]", [str(who.get("name", ""))]), true)
 
 
 # --- Mods -----------------------------------------------------------------------------------------

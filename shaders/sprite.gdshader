@@ -66,7 +66,7 @@ uniform float depth_lift = 0.0;
 varying float shade;
 // How red an animal flashes at a blow (Creatures, the user's ask 2026-11-21: the red is
 // not drawn into its frames): 0 to 1, from the whole part of half that scale past 1
-// (PixelView.flash_sprite, FLASH_STEPS).
+// (PixelView.flash_sprite, FLASH_STEPS); 2 for all of it white, by the blow that kills (FLASH_WHITE).
 varying float flash;
 const float FLASH_STEPS = 4.0;
 // The red of the flash, how much of the picture's colour it takes at most, and how
@@ -74,6 +74,7 @@ const float FLASH_STEPS = 4.0;
 const vec3 FLASH_RED = vec3(1.0, 0.12, 0.08);
 const float FLASH_MIX = 0.6;
 const float FLASH_GLOW = 0.15;
+const float WHITE_GLOW = 0.8;
 // The fog hides a figure as it hides all about it, but for where they would be lost altogether: this much of that for the
 // player in the dark, who are to find themselves, and for anyone where the fog glows round a torch or a fire.
 const float FOG_IN_THE_DARK = 0.75;
@@ -189,7 +190,7 @@ void vertex() {
 	float marks = MODEL_MATRIX[2].z;
 	float steps = max(floor((marks - 1.0) * 0.5 + 0.001), 0.0);
 	shade = clamp(2.0 - (marks - 2.0 * steps), 0.0, 1.0);
-	flash = min(steps / FLASH_STEPS, 1.0);
+	flash = steps > FLASH_STEPS + 0.5 ? 2.0 : steps / FLASH_STEPS;
 	world_pos = VERTEX;
 	VERTEX = shear(IN_SHADOW_PASS ? VERTEX : stand_tall(VERTEX, MODEL_MATRIX[3].xyz));
 	if (!IN_SHADOW_PASS && view_slope > 0.01) {
@@ -240,7 +241,8 @@ void fragment() {
 	if (fade > 0.0 && !IN_SHADOW_PASS && bayer4(floor(at * abs(shown.zw) * vec2(textureSize(sprite_texture, 0)))) < fade) {
 		discard;
 	}
-	c.rgb = mix(looks_swap(c.rgb) * tint, FLASH_RED, flash * FLASH_MIX);
+	bool white = flash > 1.5;
+	c.rgb = white ? vec3(1.0) : mix(looks_swap(c.rgb) * tint, FLASH_RED, flash * FLASH_MIX);
 	// The player stays whole whatever level is cut; everyone else goes with their level.
 	bool me = length(world_pos.xz - player_pos.xz) < 0.7 && abs(world_pos.y - player_pos.y) < 1.5;
 	// The whole body casts its shadow, under the water too, so the shadow on the bed
@@ -287,7 +289,7 @@ void fragment() {
 	vec3 lit_col = c.rgb * vec3(shade, mix(shade, 1.0, 0.06), mix(shade, 1.0, 0.2)) * (1.0 - veiled.a);
 	ALBEDO = lit_col * sun_part;
 	lamp_gain = sea_undo(lit_col, sun_part);
-	EMISSION = veiled.rgb + FLASH_RED * (flash * FLASH_GLOW * (1.0 - veiled.a));
+	EMISSION = veiled.rgb + (white ? vec3(WHITE_GLOW) : FLASH_RED * (flash * FLASH_GLOW)) * (1.0 - veiled.a);
 	// Lit as if facing up and toward the viewer, on both sides (mirrored sprites
 	// show their back face).
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.6, 0.0)).xyz);

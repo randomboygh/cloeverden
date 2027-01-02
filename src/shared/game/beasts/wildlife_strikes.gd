@@ -408,6 +408,12 @@ func _in_reach(a: Animal, who, more := 1.0) -> bool:
 	return d <= (a.radius + PERSON_RADIUS + BITE_REACH) * more and absf(at.y - a.pos.y) <= BITE_HIGH
 
 
+## Whether animal `a` is after `who` now: warns them off, goes for them, strikes. One at a beast (a cat at a mouse) or at
+## somebody else is not.
+func after(a: Animal, who) -> bool:
+	return AiRules.attacks(a) and (a.foe == who or a.foe == null and a.state in ["warn", "stalk"])
+
+
 ## Animal `a` bites `who`: they lose its kind's `bite` of health, less what a raised shield takes (Guards), and are thrown back;
 ## one that hunts is furious anew, one that defends is done after DEFEND_BITES, one with venom after one bite.
 func _land_bite(a: Animal, spec: Dictionary, who) -> void:
@@ -422,6 +428,8 @@ func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 		who.nag("beast_bite", Lang.line("[attacks]", [spec.title]))
 	a.bites += 1
 	bit.emit(a, who)
+	if kept < 1.0:
+		mauled.emit(a, who, float(spec.bite) * (1.0 - kept))
 	if a.hunting:
 		a.rage = maxf(a.rage, HUNT_RAGE)
 	elif a.bites >= DEFEND_BITES or spec.get("bite_ill", "") != "":

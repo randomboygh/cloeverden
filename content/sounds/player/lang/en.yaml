@@ -43,3 +43,8 @@
 "[sounds.sounds.shot_fly]": "Arrow in flight"
 "[sounds.sounds.shot_hit]": "Arrow hits"
 "[sounds.sounds.shot_land]": "Arrow into the ground"
+"[sounds.sounds.hit_blade]": "Blade hits"
+"[sounds.sounds.hit_blunt]": "Blunt blow"
+"[sounds.sounds.hit_fist]": "Fist hits"
+"[sounds.sounds.hit_shell]": "Blow on a shell"
+"[sounds.sounds.body_hit]": "Blow taken"

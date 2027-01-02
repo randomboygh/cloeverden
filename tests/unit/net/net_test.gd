@@ -394,7 +394,7 @@ func _test_glide() -> void:
 	wild.smooth = true
 	wild.take_born([1, kind, 0, Vector3.ZERO])
 	var a = wild.by_id(1)
-	wild.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
+	wild.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander", false]])
 	_check(a.pos == Vector3.ZERO and a.gliding, "a snapshot near starts a glide from where the animal is drawn")
 	var steps: Array[float] = []
 	var half := INF
@@ -407,11 +407,11 @@ func _test_glide() -> void:
 	_check(half > 0.05 and half < 0.8, "half way through it is on its way (%.2f)" % half)
 	_check(steps[0] < steps.max() * 0.5 and steps.min() >= -0.02, "it starts off gently and does not swing back (%.3f, %.3f at most, %.3f at least)" % [steps[0], steps.max(), steps.min()])
 	_check(a.pos == Vector3(1.0, 0.0, 0.0) and not a.gliding, "and then there: %s" % a.pos)
-	wild.take_snap([[1, Vector3(10.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
+	wild.take_snap([[1, Vector3(10.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander", false]])
 	_check(a.pos == Vector3(10.0, 0.0, 0.0) and not a.gliding, "a far one is put there at once")
 	var loop := RemoteWildlife.new()
 	loop.take_born([1, kind, 0, Vector3.ZERO])
-	loop.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
+	loop.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander", true]])
 	_check(loop.by_id(1).pos == Vector3(1.0, 0.0, 0.0), "over the loop a snapshot is taken as it is")
 
 
@@ -627,6 +627,7 @@ func _test_server_list() -> void:
 		and ServerList.seen(told) == "abc", "what a recent server told is kept: %s" % [ServerList.facts(told)])
 	ServerList.forget(told)
 	_check(ServerList.facts(told).is_empty() and ServerList.seen(told) == "abc", "forgotten, it leaves only what its card showed")
+	_test_lives()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ServerList.path))
 	ServerList.path = was
 	# A name the game gave (none set) goes to the server in words, which lets no key in
@@ -637,6 +638,40 @@ func _test_server_list() -> void:
 		and player.begins_with(Lang.t("[player_n2]") + " ") and player == ServerLink.sent_name("[player_n2]", "key1", false)
 		and ServerLink.sent_name("Аня", "", true) == "Аня",
 		"a name the game gave is sent in words: %s, %s" % [host, player])
+
+
+## What each character had on a server as it left last (ServerList.life), in the file of the test above.
+func _test_lives() -> void:
+	var me := "h:" + "a".repeat(64)
+	var other := "b".repeat(64)
+	var home := "ws://home:1"
+	ServerList.remember(home, "Дача")
+	_check(not ServerList.new_to(home, [me]) and ServerList.new_to("ws://never:1", [me]), "of a server joined by a game of before it is not known who was there")
+	ServerList.set_met(home, other)
+	_check(ServerList.new_to(home, [me]) and not ServerList.new_to(home, [me, other]), "one server, met by another character alone")
+	ServerList.set_life(home, "Дача", me, 12, 18)
+	ServerList.set_life(home, "Дача", other, 3, 2)
+	_check(ServerList.life(home, "", [me]) == {"title": "Дача", "day": 12, "skills": 18} and ServerList.life(home, "Дача", [other]).day == 3
+		and ServerList.life("ws://else:1", "Дача", [me]).is_empty(), "each has its own life there, and none at another address")
+	# A quick tunnel's server comes back at another address: by its name.
+	var tunnel := "wss://one-two.trycloudflare.com"
+	ServerList.set_life(tunnel, "У Миши", me, 5, 7)
+	_check(ServerList.life("wss://three-four.trycloudflare.com", "У Миши", [me]).get("day") == 5
+		and ServerList.life("wss://three-four.trycloudflare.com", "У Бори", [me]).is_empty() and ServerList.life("wss://three-four.trycloudflare.com", "", [me]).is_empty()
+		and ServerList.life("ws://else:1", "У Миши", [me]).is_empty(), "a tunnel's server is known by its name at a new address")
+	ServerList.set_life("wss://three-four.trycloudflare.com", "У Миши", me, 6, 8)
+	_check(ServerList.life("wss://five.trycloudflare.com", "У Миши", [me]).day == 6 and ServerList.life(tunnel, "У Миши", [me]).day == 5, "the last life there, its own address first")
+	ServerList.forget(home)
+	_check(ServerList.life(home, "Дача", [me]).is_empty(), "a server forgotten is forgotten whole")
+	for i in ServerList.LIVES:
+		ServerList.set_life("ws://l%d:1" % i, "С", me, 1, i)
+	_check(ServerList.life(tunnel, "У Миши", [me]).is_empty() and ServerList.life("ws://l0:1", "С", [me]).skills == 0, "only the last %d servers are kept" % ServerList.LIVES)
+	var cfg := ConfigFile.new()
+	cfg.load(ServerList.path)
+	cfg.set_value("lives", "ws://l0:1", {me.trim_prefix("h:").left(ServerList.MET): ["С", "x", 1]})
+	cfg.set_value("lives", "ws://l1:1", 5)
+	cfg.save(ServerList.path)
+	_check(ServerList.life("ws://l0:1", "С", [me]).is_empty() and ServerList.life("ws://l1:1", "С", [me]).is_empty(), "a broken file tells nothing")
 
 
 func _test_protocol() -> void:

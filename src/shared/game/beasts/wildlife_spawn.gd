@@ -95,7 +95,7 @@ func _populate_chunk(key: Vector2i) -> void:
 		var flock: Array = AiRules.SPECIES[kind].flock
 		var groups := wanted(kind) * share * present(kind, district_of_chunk(key)) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
-		for i in _families(kind, key, n):
+		for i in _families(kind, key, n, groups):
 			_spawn_group(kind, 1 << 20, cells, START_AWAY)
 
 
@@ -135,8 +135,9 @@ func _halls_here() -> bool:
 	return false
 
 
-## How many groups of `kind` come into chunk `key`, where the dice say `n`: those whose homes are there (WildlifeHomes).
-func _families(_kind: String, _key: Vector2i, n: int) -> int:
+## How many groups of `kind` come into chunk `key`, which is to have `groups` and where the dice say `n`: those with homes go by
+## the land, not by the dice (WildlifeHomes).
+func _families(_kind: String, _key: Vector2i, n: int, _groups: float) -> int:
 	return n
 
 
@@ -231,8 +232,9 @@ func _biome_share(kind: String, biomes: Array) -> float:
 ## shares about, WildlifeHerds.present: a district hunted out stays so; fewer while the
 ## puddles dry for one that comes after rain) by more than REFILL_SLACK gets new ones
 ## out of sight on the ground made there; one over by as much loses those no one sees.
-## All at once here; update does it a kind or two a frame (_plan_refill, _refill_some),
-## since one kind's tries at places can take milliseconds (4-5 ms on CI for the whole).
+## All at once here; update notes one of the people a frame and does a kind or two a frame (_plan_refill_of,
+## _refill_some): one kind's tries at places can take milliseconds (4-5 ms on CI for the whole), and eight players far
+## apart noted in one frame took 45-140 ms of it every RESPAWN_EVERY (2027-01-01).
 func _refill() -> void:
 	_plan_refill()
 	_refill_some(1 << 30)
@@ -243,19 +245,35 @@ func _refill() -> void:
 func _plan_refill() -> void:
 	_refills.clear()
 	for who in people:
-		var around: Vector3 = who.position
-		var c := Vector2i(floori(around.x / CELL), floori(around.z / CELL))
-		var lo := (c - Vector2i(SPAWN_REACH, SPAWN_REACH)) / WorldData.CHUNK
-		var hi := (c + Vector2i(SPAWN_REACH, SPAWN_REACH)) / WorldData.CHUNK
-		var shares := {}
-		for key: Vector2i in _settled:
-			if key.x >= lo.x and key.x <= hi.x and key.y >= lo.y and key.y <= hi.y:
-				var of: Dictionary = _settled[key]
-				for kind: String in of:
-					shares[kind] = shares.get(kind, 0.0) + of[kind] * present(kind, district_of_chunk(key))
-		var cells := Rect2i(c - Vector2i(SPAWN_REACH, SPAWN_REACH), Vector2i(SPAWN_REACH, SPAWN_REACH) * 2 + Vector2i.ONE)
-		for kind: String in shares:
-			_refills.append([kind, shares[kind], around, cells])
+		_plan_refill_of(who)
+
+
+## Notes it for one of the people, `who`.
+func _plan_refill_of(who) -> void:
+	var around: Vector3 = who.position
+	var c := Vector2i(floori(around.x / CELL), floori(around.z / CELL))
+	var lo := (c - Vector2i(SPAWN_REACH, SPAWN_REACH)) / WorldData.CHUNK
+	var hi := (c + Vector2i(SPAWN_REACH, SPAWN_REACH)) / WorldData.CHUNK
+	# By district first: how many of a kind are about in one (present) is asked once, not for every chunk of it.
+	var districts := {}
+	for kz in range(lo.y, hi.y + 1):
+		for kx in range(lo.x, hi.x + 1):
+			var of: Variant = _settled.get(Vector2i(kx, kz))
+			if of == null:
+				continue
+			var d := district_of_chunk(Vector2i(kx, kz))
+			if not districts.has(d):
+				districts[d] = {}
+			var sums: Dictionary = districts[d]
+			for kind: String in of:
+				sums[kind] = sums.get(kind, 0.0) + of[kind]
+	var shares := {}
+	for d: Vector2i in districts:
+		for kind: String in districts[d]:
+			shares[kind] = shares.get(kind, 0.0) + districts[d][kind] * present(kind, d)
+	var cells := Rect2i(c - Vector2i(SPAWN_REACH, SPAWN_REACH), Vector2i(SPAWN_REACH, SPAWN_REACH) * 2 + Vector2i.ONE)
+	for kind: String in shares:
+		_refills.append([kind, shares[kind], around, cells])
 
 
 ## Does up to `most` of what _plan_refill noted: a kind short around one of the people

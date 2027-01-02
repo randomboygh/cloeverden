@@ -212,6 +212,8 @@ signal gone(a: Animal)
 signal stepped(a: Animal, at: Vector3, dir: Vector2, left: bool, size: float)
 ## Animal `a` bit `who`, one of the people (see _land_bite).
 signal bit(a: Animal, who)
+## Animal `a` took `damage` health off `who`, one of the people (see _land_bite).
+signal mauled(a: Animal, who, damage: float)
 ## Wild animal `a` limps from now on, or no more (Animal.limps).
 signal limped(a: Animal)
 ## Beast `a` that came by night for tame animal `prey` (Animal.raid) took it.
@@ -295,6 +297,8 @@ class Animal:
 	var hurt_from := Vector3.ZERO
 	## Eaten or killed, out of the world.
 	var gone := false
+	## Another took it whole (_take): no body of it comes.
+	var taken := false
 	## The garden it lives in (a record of Gardens), {} for none, and the seconds it goes on to the plant it chose.
 	var garden := {}
 	var strolls := 0.0
@@ -616,6 +620,8 @@ var _started := false
 var _kept_tame: Array = []
 ## What the made up for is still to do (_plan_refill): [kind, share, around, cells].
 var _refills: Array = []
+## The people round whom it is still to be noted (_plan_refill_of), one a frame.
+var _refill_round: Array = []
 
 ## A walker looks the floor up again after this much of a cell walked within one
 ## cell: a slope under its feet is followed a step late, less than a pixel.
@@ -965,6 +971,12 @@ func _fenced(y: float, x: float, z: float) -> float:
 	if world.blocker_part(cx, floori(y / CELL + 0.01) + 1, cz, fx - FENCE_GAP, fx + FENCE_GAP, fz - FENCE_GAP, fz + FENCE_GAP) > 0.5:
 		return y + 4.0 * CELL
 	return y
+
+
+## Animal `a` is caught and swallowed or carried off: gone at once, no body left.
+func _take(a: Animal) -> void:
+	a.taken = true
+	_remove(a)
 
 
 func _remove(a: Animal) -> void:

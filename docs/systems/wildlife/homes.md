@@ -15,7 +15,7 @@ bear's den on tiptoe in winter. The rules are one for all; a kind differs by its
   (`DEEP_NIGHT`). In a home with `lair_inside` it is in the state `den`: out of sight, `aloft()` to all that would reach it, heard by nobody.
   On a bed in the open it lies in the state `rest`. After `HOME_WALK` s on the way it lies down where it is; off every screen it is there at once.
 - **With the land.** Where a home lived in stands, its family comes back with the chunk, at home (`_populate_chunk`, `_come_home`), and no
-  other of its kind settles within its land (`_families`). One whose own ground was forgotten while its home's was not goes home (`_leave`).
+  other of its kind settles within its land (`_families`). Whether a family comes into a chunk goes by the chunk's own number (`_lot`), the same each time its land is made: with dice thrown at each coming, land walked again and again filled up to twice the kind's `count`. One whose own ground was forgotten while its home's was not goes home (`_leave`).
 - **The winter's sleep** (`winters`: the bear): all the winter in the den, no hungrier. One with no place for a den leaves unseen.
 - **Waking** (`_heard`, `wake`): somebody in full step (not `quiet()`) within `HEARS_STEP` of its side, or a stroke of the hands
   (`Character.worked_at`) within `HEARS_BLOW`. All inside come out at them; those that fear nobody and a mother with young go for them;

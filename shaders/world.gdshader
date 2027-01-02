@@ -337,8 +337,6 @@ vec3 molten_color(vec2 q, float t, bool wall) {
 	}
 	return v < 0.4 ? LAVA_RED : (v < 0.56 ? LAVA_ORANGE : (v < 0.76 ? LAVA_YELLOW : LAVA_WHITE));
 }
-// Cells of a trunk over its foot it takes to clear in full round the player.
-const float TRUNK_RISE = 3.0;
 const int GROUND_SOIL = 1;
 const int GROUND_SAND = 2;
 const int GROUND_ROCK = 3;

@@ -24,6 +24,13 @@ const MUSIC_DUCK_OUT := 3.0
 static var _bus_db := {}
 static var _hush_db := 0.0
 static var _music_duck_db := 0.0
+## A heavy blow dulls the world and the music (daze) by up to DAZE_DB for DAZE_HOLD seconds, back in DAZE_BACK.
+const DAZE_DB := -16.0
+const DAZE_HOLD := 0.35
+const DAZE_BACK := 1.1
+static var _daze_db := 0.0
+static var _daze_most := 0.0
+static var _daze_time := INF
 
 
 ## Adds the buses of BUSES that are not there yet. They are all in default_bus_layout.tres,
@@ -82,6 +89,27 @@ static func nature_duck() -> float:
 	return _music_duck_db
 
 
+## A blow of `power` (0..1) dazes the player.
+static func daze(power: float) -> void:
+	_daze_most = DAZE_DB * clampf(power, 0.0, 1.0)
+	_daze_time = 0.0
+	step_daze(0.0)
+
+
+static func step_daze(delta: float) -> void:
+	if _daze_time == INF:
+		return
+	_daze_time += delta
+	var k := 1.0 - smoothstep(DAZE_HOLD, DAZE_HOLD + DAZE_BACK, _daze_time)
+	if k <= 0.0:
+		_daze_time = INF
+	var db := snappedf(_daze_most * k, HUSH_STEP_DB)
+	if db != _daze_db:
+		_daze_db = db
+		_set_bus("Nature")
+		_set_bus("Music")
+
+
 static func _set_bus(bus: String) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	if i < 0 or not _bus_db.has(bus):
@@ -93,4 +121,6 @@ static func _set_bus(bus: String) -> void:
 		db -= _hush_db
 	if bus == "Nature":
 		db += _music_duck_db
+	if bus in ["Nature", "Music"]:
+		db += _daze_db
 	AudioServer.set_bus_volume_db(i, db)
