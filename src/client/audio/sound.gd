@@ -64,6 +64,18 @@ var _tick := 0.0
 var _duck := 1.0
 var _duck_to := 1.0
 var _duck_until := 0.0
+## Sound -> the variant of it heard last (_any_of).
+var _heard := {}
+
+
+## Any of the `count` variants of sound `id`; of three and more never the one heard last, so steps do not stutter.
+func _any_of(id: String, count: int) -> int:
+	var last: int = _heard.get(id, -1)
+	var variant := randi() % count
+	if count > 2 and last >= 0 and last < count:
+		variant = (last + 1 + randi() % (count - 1)) % count
+	_heard[id] = variant
+	return variant
 
 
 ## Puts the ear and the voices into the 3D scene inside the view's SubViewport, the

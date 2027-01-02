@@ -49,8 +49,6 @@ var _listener: AudioListener3D
 var echo = null
 ## When each sound was last started, by id, in seconds of the clock below.
 var _started := {}
-## Sound -> the variant of it heard last (_any_of).
-var _heard := {}
 var _time := 0.0
 
 
@@ -190,14 +188,9 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	return {"variant": variant, "pitch": p_scale, "from": from}
 
 
-## Any of the `count` variants of sound `id`; of three and more never the one heard last, so steps do not stutter.
-func _any_of(id: String, count: int) -> int:
-	var last: int = _heard.get(id, -1)
-	var variant := randi() % count
-	if count > 2 and last >= 0 and last < count:
-		variant = (last + 1 + randi() % (count - 1)) % count
-	_heard[id] = variant
-	return variant
+## Any of the `count` variants of a sound (the game's own way: Sound).
+func _any_of(_id: String, count: int) -> int:
+	return randi() % count
 
 
 ## The bus a sound from a place meant for `bus` goes through: the cave's round the player, if they are in one.
