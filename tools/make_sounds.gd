@@ -66,6 +66,9 @@ const SOUNDS := {
 	"step_stone": ["sounds/player", 6, false],
 	"step_sand": ["resources/soil", 6, false],
 	"step_snow": ["sounds/player", 6, false],
+	"step_gravel": ["resources/stone", 6, false],
+	"step_leaves": ["plants/wood", 6, false],
+	"step_mud": ["resources/soil", 6, false],
 	"step_wood": ["plants/wood", 6, false],
 	"step_water": ["sounds/player", 6, false],
 	"swim": ["sounds/player", 6, false],
@@ -73,14 +76,14 @@ const SOUNDS := {
 	"land": ["sounds/player", 2, false],
 	"land_snow": ["sounds/player", 2, false],
 	"splash": ["sounds/player", 3, false],
-	"ice_crack": ["sounds/player", 3, false],
+	"ice_crack": ["sounds/player", 4, false],
 	"skate": ["tools/skates", 4, false],
 	"tool_break": ["sounds/player", 2, false],
 	# Work.
 	"chop": ["plants/wood", 4, false],
 	"dig": ["sounds/player", 3, false],
 	"hit_stone": ["sounds/player", 4, false],
-	"rustle": ["plants/wood", 3, false],
+	"rustle": ["plants/wood", 4, false],
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
 	"shield_wood": ["tools/shield", 3, false],
@@ -367,19 +370,13 @@ func _blizzard(_v: int) -> PackedFloat32Array:
 ## Water flowing: a low murmur that swells and ebbs, the hiss of the current over it and
 ## now and then a soft low gurgle, not a pot boiling.
 func _water(_v: int) -> PackedFloat32Array:
-	var span := LOOP + OVERLAP
-	var murmur := Synth.bandpass(Synth.brown(span, rng), func(t: float) -> float: return 520.0 + 200.0 * _wave(t, 5) + 100.0 * _wave(t, 11, 2.0), 0.8)
+	# The murmur of the whole river, and over it a real stream's lapping and gurgling, its hiss taken off.
+	var span := 8.0
+	var murmur := Synth.bandpass(Synth.brown(span, rng), func(t: float) -> float: return 480.0 + 160.0 * _wave(t, 5) + 90.0 * _wave(t, 11, 2.0), 0.8)
 	murmur = Synth.shape(Synth.normalize(murmur, 1.0), func(t: float, _l: float) -> float: return 0.7 + 0.3 * _wave(t, 3, 0.7))
-	var hiss := Synth.lowpass(Synth.lowpass(Synth.highpass(Synth.white(span, rng), 700.0), 1800.0), 1800.0)
-	hiss = Synth.shape(Synth.normalize(hiss, 1.0), func(t: float, _l: float) -> float: return 0.6 + 0.4 * _wave(t, 4, 1.9))
-	var b := Synth.mix(murmur, hiss, 0.22)
-	for i in int(span * 3.0):
-		var f := rng.randf_range(260.0, 620.0)
-		var d := rng.randf_range(0.04, 0.09)
-		var bub := Synth.tone(d * 3.0, func(t: float) -> float: return f * (1.0 + t / d * 0.15))
-		bub = Synth.shape(bub, func(t: float, _l: float) -> float: return minf(t / 0.012, 1.0) * exp(-t / d))
-		b = _add(b, bub, rng.randf_range(0.04, 0.12), rng.randf() * (span - d * 3.0))
-	return Synth.normalize(Synth.lowpass(Synth.lowpass(b, 2400.0), 2400.0), 0.6)
+	var lapping := _heard_step("stream", 0, 0.85).slice(0, murmur.size())
+	lapping = Synth.lowpass(Synth.lowpass(Synth.normalize(lapping, 1.0), 2000.0), 2600.0)
+	return Synth.normalize(Synth.mix(Synth.gain(murmur, 0.35), lapping, 1.0), 0.6)
 
 
 ## A spring welling up into its pool: only a thin trickle that swells and ebbs slowly (the user,
@@ -402,14 +399,22 @@ func _whirl(_v: int) -> PackedFloat32Array:
 
 
 func _fire(_v: int) -> PackedFloat32Array:
+	# The flame breathes low; the wood snaps now and then, one loud snap or a handful of faint ones together, then a hush.
 	var span := LOOP + OVERLAP
-	var rumble := Synth.lowpass(Synth.brown(span, rng), 260.0)
-	rumble = Synth.shape(Synth.normalize(rumble, 1.0), func(t: float, _l: float) -> float: return 0.6 + 0.4 * _wave(t, 5, 0.3))
-	var crackle := Synth.grains(span, 70.0, 0.004, 2600.0, 0.8, rng, 4.0)
-	var pops := Synth.grains(span, 6.0, 0.02, 900.0, 1.5, rng, 1.5)
-	var b := Synth.mix(Synth.normalize(rumble, 0.35), Synth.normalize(crackle, 0.7))
-	b = Synth.mix(b, Synth.normalize(pops, 0.5))
-	return Synth.normalize(b, 0.75)
+	var breath := Synth.lowpass(Synth.brown(span, rng), 260.0)
+	breath = Synth.shape(Synth.normalize(breath, 1.0), func(t: float, _l: float) -> float: return 0.5 + 0.3 * _wave(t, 5, 0.3) + 0.2 * _wave(t, 13, 1.7))
+	var air := Synth.lowpass(Synth.bandpass(Synth.white(span, rng), 900.0, 0.5), 1400.0)
+	air = Synth.shape(Synth.normalize(air, 1.0), func(t: float, _l: float) -> float: return 0.5 + 0.5 * _wave(t, 9, 0.9))
+	var b := Synth.mix(Synth.normalize(breath, 0.26), air, 0.04)
+	var at := 0.1
+	while at < span - 0.4:
+		var loud := pow(rng.randf(), 2.0)
+		for i in rng.randi_range(1, 6):
+			var hz := rng.randf_range(900.0, 2600.0)
+			var snap := Synth.env(Synth.bandpass(Synth.white(0.05, rng), hz, 1.2), 0.001, rng.randf_range(0.003, 0.009))
+			b = _add(b, Synth.normalize(snap, 1.0), (0.08 + 0.4 * loud) * rng.randf_range(0.3, 1.0), at + rng.randf_range(0.0, 0.16))
+		at += 0.06 - 0.38 * log(maxf(rng.randf(), 0.02))
+	return Synth.normalize(b, 0.45)
 
 
 ## The far chorus under the near crickets (Nature.crickets): many faint ones at their own
@@ -695,7 +700,8 @@ func _owl(v: int) -> PackedFloat32Array:
 func _heard_step(kind: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat32Array:
 	var rows: Array = StepSounds.SOUNDS[kind][i]
 	var edges: Array = StepSounds.EDGES[kind]
-	var hop := StepSounds.HOP * slow * Synth.RATE
+	var moment: float = StepSounds.HOPS.get(kind, StepSounds.HOP)
+	var hop := moment * slow * Synth.RATE
 	var last: int = rows[0].length() - 1
 	var b := Synth.silence(last * hop / Synth.RATE)
 	for k in rows.size():
@@ -704,19 +710,22 @@ func _heard_step(kind: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat
 		var mid := sqrt(lo * hi)
 		if mid > Synth.RATE * 0.45:
 			break
-		var loud := _rounder(_loudness(rows[k]), step_tame)
+		var loud := _rounder(_loudness(rows[k]), step_tame, moment)
 		var noise := _band_noise(b.size(), lo, hi)
 		var gain := 1.0 / (1.0 + step_tame * pow(mid / 2500.0, 2.0))
 		for s in b.size():
 			var m := mini(int(s / hop), last)
 			b[s] += noise[s] * gain * lerpf(loud[m], loud[mini(m + 1, last)], clampf(s / hop - m, 0.0, 1.0))
+	if last * moment > 2.0:
+		return b
 	# The recordings are cut close: what is left of the sound at the cut dies away.
 	return Synth.shape(b, func(t: float, l: float) -> float: return smoothstep(l, l * 0.6, t))
 
 
-## A measured row made simpler by `soft`: each moment the mean of those near it, the faint ones fainter.
-static func _rounder(loud: PackedFloat32Array, soft: float) -> PackedFloat32Array:
-	var reach := int(round(soft * 4.0))
+## A measured row (a letter every `moment` seconds) made simpler by `soft`: each moment the mean of those near it, the
+## faint ones fainter.
+static func _rounder(loud: PackedFloat32Array, soft: float, moment: float) -> PackedFloat32Array:
+	var reach := int(round(soft * 0.016 / moment))
 	var out := loud.duplicate()
 	for m in loud.size():
 		var sum := 0.0
@@ -774,6 +783,22 @@ func _step_sand(v: int) -> PackedFloat32Array:
 
 func _step_snow(v: int) -> PackedFloat32Array:
 	return _as_step(_weighed(_heard_step("snow", v, 0.85, 0.85), 120.0, 0.4))
+
+
+func _step_gravel(v: int) -> PackedFloat32Array:
+	# Stones shift under the foot, and a few roll off after it.
+	var b := Synth.normalize(_heard_step("snow", v, 1.15, 0.8), 1.0)
+	b = Synth.mix(b, Synth.normalize(_heard_step("chips", v % 4, rng.randf_range(0.6, 0.8)), 1.0), 0.5, rng.randf_range(0.02, 0.06))
+	b = Synth.mix(b, Synth.normalize(_heard_step("chips", (v + 2) % 4, rng.randf_range(0.7, 0.9)), 1.0), 0.25, rng.randf_range(0.1, 0.16))
+	return _as_step(_weighed(b, 170.0, 0.4))
+
+
+func _step_leaves(v: int) -> PackedFloat32Array:
+	return _as_step(_weighed(Synth.lowpass(_heard_step("leaves", v, 0.85), 4500.0), 130.0, 0.4))
+
+
+func _step_mud(v: int) -> PackedFloat32Array:
+	return _as_step(_weighed(Synth.lowpass(_heard_step("mud", v, 0.75), 2600.0), 120.0, 0.45), -1.0)
 
 
 func _step_wood(v: int) -> PackedFloat32Array:
@@ -847,20 +872,11 @@ func _splash(v: int) -> PackedFloat32Array:
 
 ## Thin ice cracking underfoot (Steps, WorldCells.thin_ice): a few sharp snaps close
 ## together and the twang of the ice sheet after them, a whistle falling in pitch.
-func _ice_crack(_v: int) -> PackedFloat32Array:
-	var length := 0.7
-	var b := Synth.silence(length)
-	var at := 0.0
-	for i in rng.randi_range(3, 5):
-		var snap := Synth.env(Synth.bandpass(Synth.white(0.05, rng), rng.randf_range(1800.0, 3200.0), 2.5), 0.0005, 0.008)
-		b = Synth.mix(b, snap, rng.randf_range(0.5, 1.0), at)
-		at += rng.randf_range(0.015, 0.06)
-	var top := rng.randf_range(1600.0, 2200.0)
-	var twang := Synth.tone(0.5, func(t: float) -> float: return lerpf(top, 380.0, minf(t / 0.35, 1.0)),
-		[[1.0, 1.0, 0.12], [2.01, 0.3, 0.06]])
-	twang = Synth.env(twang, 0.002, 0.14)
-	b = Synth.mix(b, Synth.normalize(twang, 1.0), 0.35, at)
-	return Synth.normalize(Synth.lowpass(b, 6000.0), 0.55)
+func _ice_crack(v: int) -> PackedFloat32Array:
+	# Real ice breaking, lower, with the groan of the whole sheet under it.
+	var groan := Synth.bandpass(Synth.white(0.6, rng), func(t: float) -> float: return 210.0 - 130.0 * t, 5.0)
+	groan = Synth.shape(Synth.normalize(groan, 1.0), func(t: float, l: float) -> float: return smoothstep(0.0, 0.03, t) * exp(-t / 0.16) * smoothstep(l, l * 0.6, t))
+	return _as_step(Synth.mix(Synth.normalize(_at_once(_heard_step("ice", v, 0.75)), 1.0), groan, 0.5), 6.0)
 
 
 ## A tool breaking in the hand (Character.say on «[broke]»): the haft snapping with a dry
@@ -919,12 +935,9 @@ func _hit_stone(v: int) -> PackedFloat32Array:
 	return _as_step(Synth.mix(b, Synth.normalize(_heard_step("chips", v, 0.8), 1.0), 0.35, 0.05), 4.0)
 
 
-func _rustle(_v: int) -> PackedFloat32Array:
-	var n := Synth.highpass(Synth.white(0.35, rng), 1800.0)
-	var flutter := rng.randf_range(18.0, 30.0)
-	n = Synth.shape(n, func(t: float, l: float) -> float: return sin(PI * t / l) * (0.5 + 0.5 * absf(sin(TAU * flutter * t))))
-	var leaves := Synth.grains(0.35, 200.0, 0.006, 4000.0, 1.0, rng, 2.0)
-	return Synth.normalize(Synth.mix(Synth.normalize(n, 1.0), Synth.normalize(leaves, 1.0), 0.5), 0.5)
+func _rustle(v: int) -> PackedFloat32Array:
+	# A handful of leaves stirred, as it was recorded, the sharp hiss taken off.
+	return _as_step(Synth.lowpass(_heard_step("rustle", v, 0.8, 0.9), 4000.0), 5.0)
 
 
 ## A blow taken on boards: a short hollow knock with the crack of the stroke over it.
