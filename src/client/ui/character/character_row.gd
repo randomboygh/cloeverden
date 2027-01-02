@@ -1,10 +1,11 @@
 extends RefCounted
-## A character of this device among others: a button with its figure, small, and two lines beside it, its name and what is told
-## of it («Персонаж», CharactersWindow; who lives in a world, «Мир», WorldList), and the strip over the worlds and the servers that
+## A character of this device among others: a row of a list (PickRow; «Персонаж», CharactersWindow) or a button (who lives in
+## a world, «Мир», WorldList) with its figure, small, and two lines beside it, its name and what is told of it; and the strip over the worlds and the servers that
 ## says who goes there, with «Сменить». All static.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
@@ -18,7 +19,7 @@ const CHANGE_W := 76
 const ABOUT_LINES := 3
 
 
-## A row of the character of `record` called `name`, `about` under it; lit: the one picked (`light`).
+## A button of the character of `record` called `name`, `about` under it.
 static func button(record: Dictionary, name: String, about: String, action: Callable, height := ROW_H) -> Button:
 	var b := Kit.button("", action, 0, height)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -31,23 +32,21 @@ static func button(record: Dictionary, name: String, about: String, action: Call
 	inner.add_child(figure)
 	var words := _words(name, about)
 	inner.add_child(words)
-	b.set_meta("words", words)
-	light(b, false)
+	words.get_child(1).add_theme_color_override("font_color", UiStyle.MUTED)
 	return b
 
 
-## Lights row `b` (the one picked) or not.
-static func light(b: Button, on: bool) -> void:
-	if on:
-		UiStyle.accent(b)
-	else:
-		UiStyle.plain(b)
-	var words: VBoxContainer = b.get_meta("words")
-	words.get_child(0).add_theme_color_override("font_color", UiStyle.DARK_INK if on else UiStyle.INK)
-	words.get_child(1).add_theme_color_override("font_color", UiStyle.DARK_INK if on else UiStyle.MUTED)
+## The row of the character of `record` called `name` in a list of them one is picked from (PickList).
+static func row(record: Dictionary, name: String, action: Callable) -> PickRow:
+	var r := PickRow.new(action, ROW_H)
+	var figure := _figure(record, 1)
+	figure.custom_minimum_size.x = FIGURE_W
+	r.box.add_child(figure)
+	r.write(name, "", "")
+	return r
 
 
-## What is told of the character of row or strip `c` from now on.
+## What is told of the character of strip `c` from now on.
 static func tell(c: Control, about: String) -> void:
 	c.get_meta("words").get_child(1).text = about
 

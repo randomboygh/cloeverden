@@ -17,6 +17,8 @@ const Ago := preload("res://src/client/common/ago.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const OwnCharacters := preload("res://src/client/ui/character/own_characters.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const CharacterRow := preload("res://src/client/ui/character/character_row.gd")
 const CharacterPage := preload("res://src/client/ui/character/character_page.gd")
 const EditCharacter := preload("res://src/client/ui/character/edit_character.gd")
@@ -26,12 +28,10 @@ const SAVE_CHARACTER := "res://src/client/ui/character/save_character.gd"
 const LOAD_CHARACTER := "res://src/client/ui/character/load_character.gd"
 
 const ROW_H := 36
-const TRASH := 34
 const FIGURE_PIXELS := 6
 ## The rows seen at once at most and at least, the rest scrolled.
 const ROWS_MOST := 5
 const ROWS_LEAST := 2
-const ROWS_GAP := 4
 
 ## It was left; `again`: the game has to start again for the character who plays now, for the world behind is another's.
 signal closed(again: bool)
@@ -55,9 +55,8 @@ var _new: VBoxContainer
 var _top: HBoxContainer
 var stage: FigureStage
 var _facts: VBoxContainer
-var _scroll: ScrollContainer
-var _list: VBoxContainer
-var rows: Array[Button] = []
+var _list: PickList
+var rows: Array[PickRow] = []
 var _told: Label
 var _choose: Button
 var _change: Button
@@ -121,9 +120,9 @@ func _make_mine() -> void:
 	_facts = Kit.column(5)
 	well.add_child(_facts)
 	_top.add_child(well)
-	_list = Kit.column(ROWS_GAP)
-	_scroll = Kit.scroll(_list, false)
-	right.add_child(_scroll)
+	_list = PickList.new(true)
+	_bins.paint = PickRow.arm
+	right.add_child(_list)
 	_told = Kit.note("")
 	_told.visible = false
 	right.add_child(_told)
@@ -141,24 +140,20 @@ func _fill() -> void:
 	picked = 0
 	lives = []
 	rows = []
-	Kit.clear(_list)
+	Kit.clear(_list.rows)
 	_bins.disarm()
 	for who: Dictionary in all:
 		lives.append({"worlds": 0, "servers": ServerList.met_by(who.keys).size(), "played": 0.0, "last": Ago.local(int(who.until)) if who.until > 0 else 0, "where": "",
 			"best": 0, "best_in": ""})
 		var i := rows.size()
-		var line := Kit.row(4)
-		_list.add_child(line)
-		rows.append(CharacterRow.button(OwnCharacters.bare(who), OwnCharacters.name_of(who), "", pick.bind(i)))
-		line.add_child(rows[i])
-		var bin := Kit.icon_button("trash", "[remove_the_character_tap]", Callable(), TRASH)
-		bin.custom_minimum_size.y = CharacterRow.ROW_H
+		rows.append(CharacterRow.row(OwnCharacters.bare(who), OwnCharacters.name_of(who), pick.bind(i)))
+		_list.rows.add_child(rows[i])
+		var bin := rows[i].add_bin("[remove_the_character_tap]")
 		if who.at < 0:
 			bin.disabled = true
 			bin.tooltip_text = "[this_character_plays]"
 		else:
 			bin.pressed.connect(_remove.bind(bin, i))
-		line.add_child(bin)
 	_worlds = WorldStore.list_worlds().filter(func(w: Dictionary) -> bool: return w.seed >= 0)
 	set_process(true)
 	pick(0)
@@ -173,7 +168,7 @@ func _process(_delta: float) -> void:
 	if _worlds.is_empty():
 		set_process(false)
 		for i in rows.size():
-			CharacterRow.tell(rows[i], _short(lives[i]))
+			_say_of(i, _short(lives[i]))
 		_show_facts()
 		return
 	var w: Dictionary = _worlds.pop_front()
@@ -192,7 +187,7 @@ func _process(_delta: float) -> void:
 		if skills > life.best:
 			life.best = skills
 			life.best_in = Lang.f("[seed]", [w.seed])
-		CharacterRow.tell(rows[i], _short(life))
+		_say_of(i, _short(life))
 	if picked >= 0:
 		_show_facts()
 
@@ -210,10 +205,14 @@ func _short(life: Dictionary) -> String:
 	return ", ".join(parts) + (" · " + ago if ago != "" else "")
 
 
+func _say_of(i: int, about: String) -> void:
+	rows[i].write(OwnCharacters.name_of(all[i]), "", about)
+
+
 func pick(i: int) -> void:
 	picked = i
 	for j in rows.size():
-		CharacterRow.light(rows[j], j == i)
+		rows[j].light(j == i)
 	_bins.disarm()
 	tell("")
 	SavedCharacter.dress(stage.preview, OwnCharacters.bare(all[i]))
@@ -221,7 +220,7 @@ func pick(i: int) -> void:
 	_choose.disabled = all[i].at >= 0 and game.link.on_server()
 	if _choose.disabled:
 		tell("[leave_the_server_first]", null)
-	CharacterRow.tell(rows[i], _short(lives[i]))
+	_say_of(i, _short(lives[i]))
 	_show_facts()
 
 
@@ -366,7 +365,7 @@ func layout(screen: Vector2) -> void:
 	# As many rows as the screen has room for, the rest scrolled.
 	var most := clampi(rows.size(), 1, ROWS_MOST)
 	for n in range(most, ROWS_LEAST - 1, -1):
-		_scroll.custom_minimum_size.y = n * (CharacterRow.ROW_H + ROWS_GAP) - ROWS_GAP
+		_list.see(n, CharacterRow.ROW_H)
 		if panel.get_combined_minimum_size().y <= screen.y - 2 * MARGIN:
 			break
 
@@ -387,7 +386,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_UP or k == KEY_DOWN:
 			took = true
 			pick(clampi(picked + (1 if k == KEY_DOWN else -1), 0, rows.size() - 1))
-			_scroll.ensure_control_visible(rows[picked])
+			_list.scroll.ensure_control_visible(rows[picked])
 		if took:
 			get_viewport().set_input_as_handled()
 			return

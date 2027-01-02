@@ -10513,7 +10513,7 @@ func _world_given(main: Node) -> void:
 	window.cross.pressed.emit()
 	main = await _main_after(main)
 	list = main.menu.setup_screen
-	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
+	_check(list is WorldList and main.world == null and list._picks[list.picked].said().contains(Lang.t("[world_given_away]")),
 		"left, the game starts again with the list, the world told as given away")
 
 	# Back from its file.
@@ -10615,7 +10615,7 @@ func _gone_back(main: Node, dir: String, why: String) -> Node:
 	_check(window is CopiesWindow and not list.visible and window._rows.get_child_count() == copies.size(), "«Копии…» lists them")
 	await _sweep("the copies of a world")
 	await _has_room(main, window, "the copies of a world")
-	var back: Button = window._rows.get_child(0).get_child(1)
+	var back: Button = window._rows.get_child(0).act
 	back.pressed.emit()
 	_check(not window._busy and back.text == "[go_back_for_sure]", "going back asks first")
 	back.pressed.emit()

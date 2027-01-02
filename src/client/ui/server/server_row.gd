@@ -8,20 +8,25 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Words := preload("res://src/client/ui/server/server_words.gd")
 
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
+
 const ROW_H := 40
-## The room beside the words inside the button's frame.
-const PAD := 8
+## The room beside the words.
+const PAD := PickRow.PAD
 ## The least of an address left beside a long name, and the room between them.
 const ADDRESS_LEAST := 80
 const APART := 8
 ## The room of the lock at the second line's end.
 const LOCK := 24
 
+## The row in the list (PickRow), and what a tap picks it by.
+var row: PickRow
 var button: Button
 var _title := ""
 var _where := ""
 var _wide := 0.0
 var _lines: VBoxContainer
+var _name: Label
 
 
 ## A row `wide` across for the server named `title` at `where`; a tap does `action`.
@@ -29,17 +34,24 @@ func _init(title: String, where: String, wide: float, action: Callable) -> void:
 	_title = title
 	_where = where
 	_wide = wide - 2 * PAD
-	button = Kit.button("", action, wide, ROW_H)
+	row = PickRow.new(action, ROW_H)
+	button = row.button
 	_lines = Kit.column(4)
 	_lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lines.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_lines.offset_left = PAD
-	_lines.offset_right = -PAD
-	_lines.offset_top = 4
-	_lines.offset_bottom = -6
-	button.add_child(_lines)
+	_lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.box.add_child(_lines)
 	tell({})
+
+
+## Lights the row as the one picked, the server in the address field, or not.
+func light(on: bool) -> void:
+	row.light(on)
+	_name.add_theme_color_override("font_color", _ink())
+
+
+func _ink() -> Color:
+	return UiStyle.ACCENT if row.on else UiStyle.INK
 
 
 ## Shows what the server told of itself, `facts` (ServerFacts.read; {} nothing yet, {pvp, newcomer} what was kept of
@@ -47,7 +59,8 @@ func _init(title: String, where: String, wide: float, action: Callable) -> void:
 func tell(facts: Dictionary, silent := false) -> void:
 	Kit.clear(_lines)
 	var first := Words.row(0)
-	var name := Words.own_word(_title)
+	var name := Words.own_word(_title, _ink())
+	_name = name
 	var place := Words.own_word(_where, UiStyle.MUTED)
 	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	first.add_child(name)

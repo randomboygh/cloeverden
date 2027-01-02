@@ -189,6 +189,15 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   pinned at the top and the rows scroll under it. A cross at its end (LineEdit's clear button) empties it. The list
   asks `matches(title)`, which looks in the name in the game's language, in English and in its key (`haystack`), and
   is shown anew on `changed`; `put_away` (the window closed) empties it. The bag, the craft tab, the knowledge book.
+- `pick_list.gd`, `pick_row.gd` — `PickList` of `PickRow`s, a list one of whose rows is picked (the owner's pick of
+  2027-01-02 out of four looks): one sunken frame round all the rows, thin lines between them, no frame of a row's own.
+  The row picked (`light`) has the plain button's brown under it, an amber stripe at its left and its name amber; the
+  amber fill stays for the window's main button alone. **The trash is seen only at the row picked** (`add_bin`, asked
+  twice by a `TwoTap` whose `paint` is `PickRow.arm`; whoever picks another row calls `disarm`), a star stands before
+  every row (`add_star`, pale where it is neither lit nor picked). `write(name, end, under)` puts two lines, a row that holds more
+  fills `box` (a character's figure, a server's fights). Rows with one thing to do and nothing to pick (the copies of a
+  world) have a framed button at the end, `add_act`. `PickList.new(true)` scrolls, `see(n, height)` shows `n` rows. The worlds, the characters, the servers and the
+  copies are such lists, and every new one is. Shown in the gallery's «Lists».
 - `fading_list.gd` — `FadingList`, a list of lines that come and go as notifications do: `add(line, before)`
   brings a line in its holder out of transparency, rising, while the list opens room for it; `drop(holder)`
   fades it up and the list closes up after it (`TIME` 0.35 s, `RISE` 8 px; the gap between lines is inside the

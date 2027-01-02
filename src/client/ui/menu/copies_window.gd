@@ -5,11 +5,13 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const WorldBackups := preload("res://src/shared/world/world_backups.gd")
 const WorldCopies := preload("res://src/client/common/world_copies.gd")
 const Ago := preload("res://src/client/common/ago.gd")
 
-const ROW_H := 46
+const ROW_H := 44
 const BUTTON := 100
 const WHY := {WorldBackups.PLANNED: "[backups_daily]", WorldBackups.ASKED: "[backup_by_hand]", WorldBackups.BEFORE: "[backup_before_going_back]",
 	WorldBackups.FILE: "[copy_before_a_file]", WorldBackups.ANEW: "[copy_before_anew]"}
@@ -34,13 +36,15 @@ func _ready() -> void:
 	build("[backups_title]", 8, Kit.WIDTH)
 	var most := WorldCopies.kept()
 	box.add_child(Kit.note("[copies_about_one]" if most == 1 else Lang.line("[copies_about_d]", [most])))
-	_rows = Kit.column(6)
-	box.add_child(_rows)
+	var list := PickList.new()
+	_rows = list.rows
+	box.add_child(list)
 	var now := int(Time.get_unix_time_from_system())
 	for b in WorldBackups.listed(world.dir):
 		_rows.add_child(_row(b, now))
 	if _rows.get_child_count() == 0:
-		_rows.add_child(Kit.caption("[no_backups_yet]"))
+		list.visible = false
+		box.add_child(Kit.caption("[no_backups_yet]"))
 	_said = Kit.note("", 0.0, UiStyle.DANGER)
 	_said.visible = false
 	box.add_child(_said)
@@ -55,17 +59,12 @@ func back() -> void:
 		closed.emit(false)
 
 
-func _row(b: Dictionary, now: int) -> Control:
-	var row := Kit.row(6)
-	# Its words on a button's plate, which answers no tap.
-	var plate := Kit.button("%s\n%s" % [Lang.f("[day_ago]", [b.day, Ago.unix(b.at, now)]), Lang.t(WHY.get(b.why, WHY.asked))],
-		Callable(), 0, ROW_H)
-	plate.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.focus_mode = Control.FOCUS_NONE
-	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(plate)
-	row.add_child(_asks.guard(Kit.button("[go_back_to_copy]", Callable(), BUTTON, ROW_H), go_back.bind(b.name)))
+func _row(b: Dictionary, now: int) -> PickRow:
+	var row := PickRow.new(Callable(), ROW_H)
+	# Its words answer no tap, only its button does.
+	row.button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.write(Lang.f("[day_ago]", [b.day, Ago.unix(b.at, now)]), "", Lang.t(WHY.get(b.why, WHY.asked)))
+	row.add_act(_asks.guard(Kit.button("[go_back_to_copy]", Callable(), BUTTON), go_back.bind(b.name)))
 	return row
 
 
@@ -77,8 +76,8 @@ func go_back(name: String) -> void:
 		_tell("[world_played_already]")
 		return
 	_busy = true
-	for row in _rows.get_children():
-		row.get_child(1).disabled = true
+	for row: PickRow in _rows.get_children():
+		row.act.disabled = true
 	_tell("[copying_the_world]", UiStyle.MUTED)
 	var plays: bool = game.save.world_dir() == world.dir
 	var was: bool = game.save.active
@@ -92,8 +91,8 @@ func go_back(name: String) -> void:
 		return
 	if plays:
 		game.save.active = was
-	for row in _rows.get_children():
-		row.get_child(1).disabled = false
+	for row: PickRow in _rows.get_children():
+		row.act.disabled = false
 	_tell(error)
 
 

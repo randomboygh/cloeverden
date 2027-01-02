@@ -37,6 +37,9 @@ const ServerWords := preload("res://src/client/ui/server/server_words.gd")
 const BodyState := preload("res://src/client/ui/character/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/character/person_panel.gd")
 const CraftPanel := preload("res://src/client/ui/bag/craft_panel.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
+const Ago := preload("res://src/client/common/ago.gd")
 const ScrollColumn := preload("res://src/client/ui/kit/scroll_column.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
@@ -600,6 +603,24 @@ func _lists_page() -> void:
 		var b := Kit.button(label, say.bind(label))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		few.add_child(b)
+	# One of its rows is picked (PickList): the worlds, the characters, the servers.
+	_caption("[a_list_one_is_picked_from]")
+	var picks := PickList.new()
+	_list.add_child(picks)
+	var bins := TwoTap.new()
+	bins.paint = PickRow.arm
+	for i in 3:
+		var label := Lang.f("[line_n3]", [i + 1])
+		var line := PickRow.new(func() -> void:
+			bins.disarm()
+			for other: PickRow in picks.rows.get_children():
+				other.light(other.get_index() == i)
+			say(label))
+		picks.rows.add_child(line)
+		line.write(label, Ago.unix(1, 1 + 3600 * (i + 1)), Lang.f("[line_n3]", [i + 11]))
+		line.add_star(i == 0, "[star_the_world]", say.bind("[star_the_world]"))
+		bins.guard(line.add_bin("[delete]"), say.bind("[delete]"))
+		line.light(i == 1)
 	_caption("[button_column_with_arrows]")
 	var column := ScrollColumn.new(28)
 	var buttons := []

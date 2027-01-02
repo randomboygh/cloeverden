@@ -6230,6 +6230,7 @@
 "[button_column_with_arrows]": "Button column with arrows"
 "[lines_that_come_and_go]": "Lines that come and go (notifications, chat)"
 "[add_a_line]": "Add a line"
+"[a_list_one_is_picked_from]": "A list one row is picked from: an amber stripe, the trash only at the row picked"
 "[a_list_a_hold_opens]": "The list a held button opens (a hand's tools, food, drinks): the row under the finger is lit"
 "[buttons_of_several_states]": "Buttons a hold opens a list of, and buttons of several states"
 "[a_heading_over_strips]": "A heading over several strips"

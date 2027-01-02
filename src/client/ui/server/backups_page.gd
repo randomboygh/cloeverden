@@ -6,6 +6,8 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
@@ -14,13 +16,14 @@ const Ago := preload("res://src/client/common/ago.gd")
 
 const WIDTH := Kit.ROW
 const BUTTON := 84
-const ROW_H := 34
 ## Why one was made (WorldBackups), said in its row; those of the schedule say nothing.
 const WHY := {"asked": "[backup_by_hand]", "before": "[backup_before_going_back]"}
 
 var _run: Callable
 var _plan: Label
 var _make: Button
+var _none: Label
+var _list: PickList
 var _rows: VBoxContainer
 var _shown: Variant = null
 var _asks := TwoTap.new(4.0)
@@ -35,8 +38,11 @@ func _init(run: Callable) -> void:
 	add_child(_make)
 	add_child(Kit.section("clock", "", "[backups_kept]"))
 	add_child(Kit.note("[backups_about]", WIDTH))
-	_rows = Kit.column(4)
-	add_child(_rows)
+	_none = Kit.caption("[no_backups_yet]")
+	add_child(_none)
+	_list = PickList.new()
+	_rows = _list.rows
+	add_child(_list)
 	_asks.paint = _paint
 
 
@@ -70,26 +76,17 @@ func show_backups(told: Dictionary) -> void:
 	_shown = rows
 	_asks.disarm()
 	Kit.clear(_rows)
-	if rows.is_empty():
-		_rows.add_child(Kit.caption("[no_backups_yet]"))
+	_none.visible = rows.is_empty()
+	_list.visible = not rows.is_empty()
 	for r: Array in rows:
 		_rows.add_child(_row(r[0], r[1], r[2]))
 
 
 func _row(name: String, title: String, about: String) -> Control:
-	var row := Kit.row(4)
-	row.custom_minimum_size.y = ROW_H
-	var words := Kit.column(3)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for l: Label in [UiStyle.label(title), Kit.caption(about)]:
-		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.clip_text = true
-		words.add_child(l)
-	row.add_child(words)
-	var back := Kit.button("[go_back_to_it]", Callable(), BUTTON)
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_asks.guard(back, _run.bind("restore " + name)))
+	var row := PickRow.new()
+	row.button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.write(title, "", about)
+	row.add_act(_asks.guard(Kit.button("[go_back_to_it]", Callable(), BUTTON), _run.bind("restore " + name)))
 	return row
 
 

@@ -12,6 +12,8 @@ const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
+const PickList := preload("res://src/client/ui/kit/pick_list.gd")
+const PickRow := preload("res://src/client/ui/kit/pick_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
@@ -105,6 +107,7 @@ func run() -> void:
 	_test_news_marks()
 	_test_main_options()
 	_test_tips()
+	_test_pick_row()
 	_test_two_tap()
 	_test_world_ago()
 	_test_week_groups()
@@ -1529,6 +1532,31 @@ func _test_news_marks() -> void:
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS
 	NewsMarks.forget()
+
+
+func _test_pick_row() -> void:
+	var list := PickList.new()
+	var asks := TwoTap.new()
+	asks.paint = PickRow.arm
+	var done := [0]
+	for i in 2:
+		var row := PickRow.new()
+		list.rows.add_child(row)
+		row.write("[lists]", "", "under")
+		row.add_star(i == 0, "", Callable())
+		asks.guard(row.add_bin(""), func() -> void: done[0] += 1)
+	var a: PickRow = list.rows.get_child(0)
+	var b: PickRow = list.rows.get_child(1)
+	_check(not a.bin.visible and not b.bin.visible and a.star.self_modulate.a == 1.0 and b.star.self_modulate.a < 1.0,
+		"no row picked shows no trash, a star not lit is pale")
+	b.light(true)
+	_check(not a.bin.visible and b.bin.visible and b._name.get_theme_color("font_color") == UiStyle.ACCENT, "the one picked alone has its trash")
+	var plain := b.bin.get_theme_stylebox("normal")
+	b.bin.pressed.emit()
+	_check(done[0] == 0 and b.bin.get_theme_stylebox("normal") != plain, "it asks in red")
+	asks.disarm()
+	_check(b.bin.get_theme_stylebox("normal") == plain and b.said() == "[lists]\nunder", "and stands without a frame again")
+	list.free()
 
 
 func _test_two_tap() -> void:
