@@ -850,4 +850,4 @@ the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the hea
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time
 under it, paler. The device keeps its own screen on meanwhile, in a browser too ([pitfalls.md](pitfalls.md)). The first
 tap or key on the standing screen is taken and only wakes the game (all of it comes back
-over `AOD_OUT`); the next one acts. Both can be held on to be looked at from «Testing → Debug → Screen effects» («Interface faded», «Clock screen»: `HudFade.held`), whatever the setting. Shots: `hud-shown`, `hud-faded`, `hud-aod`, `hud-aod-forest`, `hud-aod-home`, `screen-fx-idle`.
+over `AOD_OUT`); the next one acts. Both can be held on to be looked at from «Testing → Debug → Effects and phenomena» («Interface faded», «Clock screen»: `HudFade.held`), whatever the setting. Shots: `hud-shown`, `hud-faded`, `hud-aod`, `hud-aod-forest`, `hud-aod-home`, `screen-fx-idle`.

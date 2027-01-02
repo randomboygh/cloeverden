@@ -104,7 +104,7 @@ and the more of everything.
   to one, so a ray at any angle has steps, as all of the game's edges have. It is drawn in just the frames it is shown in
   (`show_it`; [ui/pitfalls.md](ui/pitfalls.md) «A picture drawn apart»). The setting «Screen shake» holds here as well.
 - A part of a sketch is the sketch's face with one part of it alone (`part_from`), a card turning into light its `lit`.
-- «Testing → Debug → Screen effects» plays it for each grade with any card, the album stays as it is.
+- «Testing → Debug → Effects and phenomena» plays it for each grade with any card, the album stays as it is.
 
 **Putting away.** A tap beside the card, Esc or «back», and `CardViewer.close` sends it to where it lies: whoever opened the
 viewer gives it `home` (`Hud.show_card`, a callable), the rectangle of the canvas it has there now: its place on the page

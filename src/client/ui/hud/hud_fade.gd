@@ -36,7 +36,7 @@ var shown := 1.0
 var dark := 0.0
 var screen: Control
 var _grass_hidden := false
-## Held on to be looked at, whatever the setting and the time («Эффекты экрана», ScreenEffects): "faded" the
+## Held on to be looked at, whatever the setting and the time («Эффекты и явления», ScreenEffects): "faded" the
 ## faded interface, "aod" the always-on screen.
 var held := {}
 var _flat := false

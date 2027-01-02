@@ -688,7 +688,7 @@ func _process(delta: float) -> void:
 	_menu_look_left -= delta
 	if view.menu_blur > 0.0 or _menu_look_left <= 0.0:
 		_menu_look_left = MENU_LOOK_EVERY
-		# Or held on by «Эффекты экрана» (CameraRig.held).
+		# Or held on by «Эффекты и явления» (CameraRig.held).
 		_menu_seen = (system_menu_open() and not (menu != null and menu.hides_world())) or view.held.has("menu_blur")
 		if _stall > 0 and cards.free_now() and not cards.busy():
 			if game.settings.asks_freezes():

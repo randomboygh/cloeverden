@@ -323,6 +323,15 @@ func light_round(near: Vector2i, trees: int, reach: int) -> int:
 	return burning.size()
 
 
+## How many trees stand within `reach` columns of `near` each way.
+func standing_round(near: Vector2i, reach: int) -> int:
+	var out := 0
+	for z in range(near.y - reach, near.y + reach + 1):
+		for x in range(near.x - reach, near.x + reach + 1):
+			out += int(world.trees.has(Vector2i(x, z)))
+	return out
+
+
 static func _nearer(a: Array, b: Array) -> bool:
 	return a[0] < b[0]
 

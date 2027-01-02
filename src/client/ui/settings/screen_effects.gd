@@ -1,5 +1,5 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Эффекты экрана»: every effect the game lays over the whole screen, by group, each shown
+## «Эффекты и явления»: every effect the game lays over the whole screen, by group, each shown
 ## at a tap (the user's ask, 2026-12-15), so one is looked at without dying, freezing or
 ## waiting for a storm. Opened from «Тестирование» → «Отладка» → «Инструменты» (SettingsMenu,
 ## developer mode only) with the game running: the window stands at the screen's bottom over
@@ -9,7 +9,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## Nothing of these changes the game; closing lets every held effect go.
 ## «Редкие явления» are the other way round: the phenomena of the mods (Phenomena) and the whales are called into the world
 ## itself, for everyone in it (Cheats, as the page «Мир»), so they stay when the window closes; «Выключить всё» ends those
-## held and an eclipse called.
+## held, an eclipse called and a forest fire.
 ## `game` is the Main node.
 
 const Cards := preload("res://src/shared/content/cards.gd")
@@ -19,14 +19,27 @@ const Calendar := preload("res://src/shared/game/nature/calendar.gd")
 const LevelUp := preload("res://src/client/ui/hud/level_up.gd")
 
 ## The groups: icon, name and their effects. An effect is [kind, name, what]:
-## "hold" a switch, `what` [owner, key, value] (owner "view", "air", "sky", "body", "fade": the HUD left alone);
+## "hold" a switch, `what` [owner, key, value] (owner "view", "air", "sky", "body", "fade": the HUD left alone),
+##  or ["scene", a `hold_…` of Effects, true or how far from the player it stands], or ["pin", a pin of Sky, value];
 ## "once" a button, `what` the name of the method of this window that plays it;
 ## "death" the death's looks (DeathFx.LOOKS), a button each, lit while shown;
 ## "cards" how a collectible card of each grade is put together (CardMaking), a button each;
-## "rare" the rare phenomena: a button for each that comes and goes by itself, a switch for each that lasts.
+## "rare" the rare phenomena: a button for each that comes and goes by itself, a switch for each that lasts and for a forest fire.
 const GROUPS := [
-	["star", "[sfx_rare]", [["rare", "", null], ["once", "[sfx_heat_lightning]", "_heat_lightning"],
-		["hold", "[sfx_whirls]", ["whirls", "near", true]]]],
+	["star", "[sfx_rare]", [["rare", "", null]]],
+	["sun", "[sfx_nature]", [
+		["once", "[sfx_heat_lightning]", "_heat_lightning"],
+		["hold", "[sfx_aurora]", ["air", "aurora", 1.0]], ["hold", "[sfx_rainbow]", ["air", "rainbow", 1.0]],
+		["hold", "[sfx_fall_bow]", ["scene", "hold_fall_bow", Vector3(0.0, 0.0, -1.0)]],
+		["hold", "[sfx_whirls]", ["scene", "hold_whirls", Vector3.ZERO]],
+		["hold", "[sfx_wisps]", ["scene", "hold_wisps", true]],
+		["hold", "[sfx_crater_fires]", ["scene", "hold_crater", Vector3.ZERO]],
+		["hold", "[sfx_ash]", ["scene", "hold_ash", true]],
+		["hold", "[sfx_rain_wall]", ["scene", "hold_wall", true]],
+		["hold", "[sfx_land_steam]", ["scene", "hold_land_steam", true]],
+		["hold", "[sfx_ground_blizzard]", ["scene", "hold_blown", true]],
+		["hold", "[sfx_diamond_dust]", ["pin", "dust_pin", 1.0]],
+		["hold", "[sfx_hoarfrost]", ["pin", "hoar_pin", 1.0]], ["hold", "[sfx_dew]", ["pin", "dew_pin", 1.0]]]],
 	["moon_new", "[sfx_death]", [["death", "", null]]],
 	["person", "[sfx_body]", [
 		["once", "[sfx_hurt_light]", "_hurt_light"], ["once", "[sfx_hurt_hard]", "_hurt_hard"],
@@ -35,8 +48,7 @@ const GROUPS := [
 	["storm", "[sfx_weather]", [
 		["once", "[sfx_lightning]", "_lightning"], ["once", "[sfx_thunder]", "_thunder"],
 		["hold", "[sfx_rain_drops]", ["air", "drops", 1.0]],
-		["hold", "[sfx_frost]", ["air", "frost", 1.0]], ["hold", "[sfx_rainbow]", ["air", "rainbow", 1.0]],
-		["hold", "[sfx_aurora]", ["air", "aurora", 1.0]],
+		["hold", "[sfx_frost]", ["air", "frost", 1.0]],
 		["hold", "[sfx_fog]", ["sky", "fog", 1.0]], ["hold", "[sfx_blizzard]", ["sky", "blizzard", 1.0]],
 		["hold", "[sfx_sand_storm]", ["sky", "sand", 1.0]], ["hold", "[sfx_heat_haze]", ["air", "heat", 1.0]],
 		["hold", "[sfx_fire_heat]", ["air", "fire", 1.0]]]],
@@ -77,6 +89,11 @@ var _look := ""
 var _switches := {}
 ## The switches of the phenomena held, by id.
 var _rare := {}
+## The forest fire's switch, and how long (seconds) it waits before it shows again what burns: a tap is answered by then.
+var _fire: Button
+var _fire_wait := 0.0
+const FIRE_LOOK := 0.5
+const FIRE_ANSWER := 1.5
 
 
 func _init(g) -> void:
@@ -190,6 +207,32 @@ func _rare_switches() -> void:
 	var calendar: Calendar = game.clock.calendar
 	calendar.changed.connect(_show_rare)
 	_show_rare()
+	_fire = Kit.check("[core.guide.wildfire]", _burns())
+	_fire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fire.disabled = not _may_call()
+	_fire.toggled.connect(call_fire)
+	_list.add_child(_fire)
+
+
+## A forest fire a little way off the player, which holds as it burns and harms no tree, or every fire put out; the server
+## says why if nothing catches.
+func call_fire(on: bool) -> void:
+	_fire_wait = FIRE_ANSWER
+	game.settings.send_cheats({"wildfire": "near" if on else false})
+
+
+func _burns() -> bool:
+	var fires: Dictionary = game.effects.wildfire
+	return not fires.is_empty()
+
+
+func _process(delta: float) -> void:
+	_fire_wait -= delta
+	if _fire == null or _fire_wait > 0.0:
+		return
+	_fire_wait = FIRE_LOOK
+	if _fire.button_pressed != _burns():
+		_fire.show_value(_burns())
 
 
 func _hold_phenomenon(on: bool, id: String) -> void:
@@ -257,11 +300,18 @@ func hold(what: Array, on: bool) -> void:
 
 
 func _hold(on: bool, what: Array) -> void:
-	if what[0] == "whirls":
-		# They go round the place the player stood at as they were turned on.
-		var whirls = game.effects.whirls
-		whirls.held = game.player.position if on else Vector3.INF
-		return
+	match what[0]:
+		"scene":
+			# A point: it stays where the player stood as it was turned on.
+			var to: Variant = on
+			if what[2] is Vector3:
+				to = game.player.position + what[2] if on else Vector3.INF
+			game.effects.call(what[1], to)
+			return
+		"pin":
+			game.sky.set(what[1], what[2] if on else -1.0)
+			game.sky.slow_now = true
+			return
 	var owner = _owner(what[0])
 	if owner == null:
 		return
@@ -338,6 +388,8 @@ func all_off() -> void:
 	var calendar: Calendar = game.clock.calendar
 	if _may_call() and (_held_phenomenon() != "" or calendar.eclipse_runs()):
 		game.settings.set_phenomenon("")
+	if _may_call() and _burns():
+		call_fire(false)
 
 
 ## The effects of this screen alone let go: the world keeps what was called into it.

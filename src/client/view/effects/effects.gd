@@ -726,7 +726,7 @@ func blown_from(at: Vector3) -> void:
 	trees.blown_from(at)
 
 
-## Holds the air's effect `key` at `value` whatever the weather and the land (AirEffects.held, as «Эффекты экрана»
+## Holds the air's effect `key` at `value` whatever the weather and the land (AirEffects.held, as «Эффекты и явления»
 ## holds it; the benchmark's novelties), or lets it go when `value` is negative.
 func hold_air(key: String, value: float) -> void:
 	if air == null:
@@ -773,6 +773,11 @@ func hold_meteor(at: Vector3) -> void:
 ## benchmark's case `whirls`), or lets them go when it is Vector3.INF.
 func hold_whirls(at: Vector3) -> void:
 	whirls.held = at
+
+
+## Will-o'-the-wisps hang round the player whatever the hour and the ground (Wisps.held), or no longer.
+func hold_wisps(on: bool) -> void:
+	wisps.held = on
 
 
 ## Holds a waterfall's rainbow standing at world point `at` (FallBow.held; the benchmark's case `fall_bow`), or lets it go when

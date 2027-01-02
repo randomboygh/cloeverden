@@ -112,7 +112,7 @@ var graded_vp: SubViewport
 var graded: TextureRect
 ## The grade on the container (every screen pixel) now.
 var grade_whole := false
-## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body
+## Effects held on by the developer's «Эффекты и явления» window (ScreenEffects), whatever the body
 ## is: "sway", "dream", "trip", "spores", "storm" (0..1, eased to as their own) and "menu_blur" (true).
 var held := {}
 var world_root: Node3D

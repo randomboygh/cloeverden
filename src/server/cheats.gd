@@ -38,6 +38,11 @@ const MOST_FAR := 1.0e6
 ## benchmark's pine wood has 3 trees within 12 cells of its forest place, 2026-12-13).
 const FIRE_TREES := 10
 const FIRE_REACH := 16
+## The test page's fire («wildfire»: "near"): so many cells off the one asking, in a round this wide each way.
+const FIRE_OFF := 13
+const FIRE_ROUND := 8
+## With this many trees to the north no other side is looked at.
+const FIRE_ENOUGH := 3
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
@@ -165,7 +170,10 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 		clock.settle_weather()
 	# The benchmark's forest fire: set round the one asking and held as it burns, or put out
 	# with nothing burnt (its case undone).
-	if d.get("wildfire") is bool:
+	# "near": a smaller one of the test page a little way off, which burns nobody where they stand.
+	if d.get("wildfire") is String and d.wildfire == "near" and not who.is_dead():
+		_light_near(session.wildfire, who)
+	elif d.get("wildfire") is bool:
 		var fire = session.wildfire
 		if not d.wildfire:
 			fire.put_out()
@@ -197,6 +205,25 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 	var at: Variant = d.get("at")
 	if at is Vector3 and at.is_finite() and not who.is_dead():
 		who.teleport(at.clamp(-Vector3.ONE * MOST_FAR, Vector3.ONE * MOST_FAR))
+
+
+## A forest fire FIRE_OFF cells from `who`, to the north, where it is seen best, or on the side with more trees; held as it
+## burns. Says so when nothing catches there.
+static func _light_near(fire, who) -> void:
+	fire.put_out()
+	var at := Vector2i(floori(who.position.x / fire.CELL), floori(who.position.z / fire.CELL))
+	var sides := []
+	for way: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+		var col := at + way * FIRE_OFF
+		sides.append([mini(fire.standing_round(col, FIRE_ROUND), FIRE_ENOUGH), -sides.size(), col])
+	sides.sort()
+	sides.reverse()
+	if fire.clock.rain < fire.RAIN_STOPS:
+		for s: Array in sides:
+			if fire.light_round(s[2], FIRE_TREES, FIRE_ROUND) > 0:
+				fire.hold()
+				return
+	who.say("[nothing_here_to_burn]")
 
 
 ## One of each block whose kind `who`'s bag lacks (free building takes a block in the hand

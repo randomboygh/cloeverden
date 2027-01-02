@@ -42,7 +42,7 @@ func open_gallery() -> Control:
 	return gallery
 
 
-## Opens «Эффекты экрана» (screen_effects.gd, made when asked) with the game running:
+## Opens «Эффекты и явления» (screen_effects.gd, made when asked) with the game running:
 ## this window and the pause menu close, as for the draw calls' count, so each effect is
 ## seen over the world as it plays. Returns the window.
 func open_screen_effects() -> Control:

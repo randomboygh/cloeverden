@@ -248,7 +248,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
   element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-light` (the streaks' test window), `ui-gallery-callouts` and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
-  «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
+  «Effects and phenomena» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown
   over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
   heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops and frost
@@ -261,8 +261,11 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   exception: it calls them into the world itself, for everyone in it (the cheats `phenomenon` and `whale`, so only for who may cheat there).
   A button brings a meteorite, an eclipse, a humpback or a sperm whale, a switch holds one that lasts (a bloom, the salmon run, a flight; one at a
   time, as «World → Rare phenomenon», and it shows what the world holds); every phenomenon of the mods is there by itself. They stay when the window
-  closes, «All off» ends the one held and an eclipse called. Heat lightning (`Sky.flash_afar`) and the whirls round the player (`WhirlAir.held`)
-  in that group are pictures alone. A new full-screen
+  closes, «All off» ends the one held and an eclipse called. A switch lights a forest
+  fire some 13 cells off (the cheat `wildfire`: "near", `Cheats._light_near`): it holds as it burns, harms no tree and goes out whole. The second
+  group, «Nature», is pictures on one's own screen again: heat lightning (`Sky.flash_afar`), northern lights, rainbows, whirls, will-o'-the-wisps,
+  a crater's fires, ash, a downpour's front, steam, a ground blizzard (["scene", a `hold_…` of `Effects`]), diamond dust, hoarfrost and dew
+  (["pin", a pin of `Sky`]), what the benchmark holds too. A new full-screen
   effect gets a row there (and `held` on its owner if it follows a state). The shots `screen-fx`, `screen-fx-<name>`
   (key `screen_fx`) in `tools/shot/shots.gd`.
 - «Game statistics» (decision 315): a tap on the statistics (`PerfPanel.opened`, an amber arrow at its right end; the

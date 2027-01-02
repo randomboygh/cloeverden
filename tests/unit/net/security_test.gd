@@ -3682,6 +3682,11 @@ func _test_cheats() -> void:
 		"on a playtest one the benchmark's fire is set round the one asking and held")
 	req.handle(["cheats", 27, [{"wildfire": false}]])
 	_check(s.wildfire.spent == 0.0 and s.wildfire.burning.is_empty(), "and put out")
+	# The test page's: a little way off, so none burns where one stands.
+	req.handle(["cheats", 27, [{"wildfire": "near"}]])
+	var here := Vector2i(floori(a.at.x / WorldData.CELL), floori(a.at.z / WorldData.CELL))
+	_check(s.wildfire.burning.keys().all(func(c: Vector2i) -> bool: return Vector2(c - here).length() > 4.0), "the test page's fire keeps off the one asking")
+	s.wildfire.put_out()
 	req.handle(["cheats", 28, [{"noclip": "yes"}]])
 	_check(not a.body.noclip, "the walk through everything wants a bool")
 	req.handle(["cheats", 29, [{"noclip": true}]])

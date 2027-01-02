@@ -38,7 +38,7 @@ var game
 ## The look shown ("" none), forced by the shots and tests (`force`), and the one before.
 var look := ""
 var force := ""
-## Shown while the character lives (the developer's «Эффекты экрана» window, ScreenEffects):
+## Shown while the character lives (the developer's «Эффекты и явления» window, ScreenEffects):
 ## the look starts at once with `force` and fades out when this is false again.
 var preview := false
 ## Seconds each frame takes the look on when above 0 (the shots, which draw slowly),

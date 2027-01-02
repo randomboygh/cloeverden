@@ -35,7 +35,7 @@ func _init(g) -> void:
 	game = g
 
 
-## One flash now, whatever the weather («Эффекты экрана»).
+## One flash now, whatever the weather («Эффекты и явления»).
 func flash() -> void:
 	_asked = true
 	_left = FLICKERS
