@@ -291,6 +291,30 @@ func _test_camera_drift() -> void:
 	for i in 120:
 		rig._glide(1.0 / 30.0)
 	_check(rig.turn == posmod(rig.turn_steps, CameraRig.TURNS) * CameraRig.TURN_STEP, "on any input it settles on a step: %.3f" % rig.turn)
+	_check(rig.turn == 0.0, "the one it was left at: %.3f" % rig.turn)
+	# However far round it went, it comes back the short way; a turn asked by the input that wakes it counts from there.
+	for c: Array in [[2, 3.0, 0, 2], [2, 7.0, 0, 2], [6, 5.0, 0, 6], [6, 17.0, 0, 6], [1, 2.6, 1, 2], [0, 4.5, -1, 7]]:
+		game.settings.values.camera_turn = c[0]
+		rig.look_at_player()
+		rig.idle = CameraRig.IDLE_TIME + 10.0
+		rig._glide(1.0 / 30.0)
+		rig.turn += c[1] * CameraRig.TURN_STEP
+		rig._glide(1.0 / 30.0)
+		_check(rig.is_drifting() and game.settings.values.camera_turn == c[0], "drifting, the turn set stays as it was: %s" % [c])
+		rig.wake()
+		if c[2] != 0:
+			rig.turn_by(c[2])
+		var from: float = rig.turn
+		var farthest := 0.0
+		for i in 120:
+			rig._glide(1.0 / 30.0)
+			if not rig.turned():
+				farthest = maxf(farthest, absf(rig.turn - from))
+		_check(rig.turned() and rig.turn == c[3] * CameraRig.TURN_STEP and game.settings.values.camera_turn == c[3],
+			"woken, the view is back at the turn it was left at: %s, %.3f" % [c, rig.turn])
+		_check(farthest <= PI + CameraRig.TURN_STEP, "the short way round: %s, %.2f" % [c, farthest])
+	game.settings.values.camera_turn = 0
+	rig.look_at_player()
 	# Stopped, it starts again after the next minute alone, though the body bobs a hair
 	# at a time and the mouse twitches a pixel.
 	var settled: float = rig.turn
