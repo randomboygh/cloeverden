@@ -57,7 +57,7 @@ const SHAPES := [
 	[".......", ".......", ".......", ".......", "o.....o"],
 ]
 ## Steps (a material's `step` sound) of ground a drop sinks into.
-const SOFT_STEPS := ["step_dirt", "step_sand", "step_grass", "step_snow"]
+const SOFT_STEPS := ["step_dirt", "step_mud", "step_sand", "step_grass", "step_snow"]
 
 const SPLASH_PART := "effects: rain splashes"
 const DRIP_PART := "effects: drips off roofs and crowns"

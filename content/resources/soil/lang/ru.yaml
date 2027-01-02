@@ -21,3 +21,4 @@
 
 # content/resources/soil/data/sounds.yaml
 "[resources.sounds.step_sand]": "Шаг по песку"
+"[resources.sounds.step_mud]": "Шаг по грязи"

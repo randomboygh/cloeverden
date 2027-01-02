@@ -1,6 +1,6 @@
 extends RefCounted
 ## What the player's body sounds like: a step every stride on what the feet stand on
-## (the material's `step`, snow when it lies on the open ground, a splash in shallow
+## (the material's `step`; on the open ground snow when it lies, fallen leaves, mud after rain; a splash in shallow
 ## water; on skates on ice a blade's push a stride), thin ice cracking under the feet (WorldCells.thin_ice) every CRACK seconds,
 ## strokes when swimming, a jump, a landing as hard as the fall (softer in snow), a splash into
 ## deep water. `game` is the Main node; Sound runs it each frame.
@@ -8,6 +8,7 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/player/body.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 
 const CELL := WorldData.CELL
@@ -25,9 +26,13 @@ const CREEP := 0.5
 const LAND_SPEED := 9.0
 ## Snow lying this deep sounds under the feet on the open ground.
 const SNOW_UNDERFOOT := 0.5
+## Fallen leaves this thick (Sky.litter) rustle under the feet.
+const LEAVES_UNDERFOOT := 0.35
+## Bare earth this wet, by the rain itself or the puddles left of it, is mud under the feet.
+const MUDDY := 0.4
 ## Open ground snow lies on: the core's, and the materials of the landscape roles.
 static func _snowy(m: int) -> bool:
-	return m in [Mat.GRASS, Mat.DIRT, Mat.STONE, Mat.BEACH, Mat.BANK, Mat.SCREE]
+	return m in [Mat.GRASS, Mat.DIRT, Mat.STONE, Mat.BEACH, Mat.BANK, Mat.SCREE, Mat.PEAT, Mat.BED, Mat.BED_WET]
 
 var game
 var _last := Vector3.INF
@@ -123,6 +128,13 @@ func _underfoot(p: Vector3, in_water: bool) -> String:
 	if m <= 0 or m >= Mat.COUNT:
 		return ""
 	var rec: Dictionary = Mat.RECORDS[m]
-	if game.clock.snow > SNOW_UNDERFOOT and not game.chunks.indoor and _snowy(m):
+	if game.chunks.indoor:
+		return rec.step
+	if game.clock.snow > SNOW_UNDERFOOT and _snowy(m):
 		return "step_snow"
+	if game.sky.litter > LEAVES_UNDERFOOT and game.roof.leafy(c):
+		return "step_leaves"
+	# (In winter what is left of the puddles is ice.)
+	if rec.step == "step_dirt" and game.clock.season != Clock.WINTER and maxf(game.clock.wet, game.clock.puddles) > MUDDY:
+		return "step_mud"
 	return rec.step

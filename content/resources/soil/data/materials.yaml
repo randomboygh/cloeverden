@@ -63,7 +63,7 @@
   marks: bed
   item: dirt
   dig: shovel
-  step: step_dirt
+  step: step_mud
   hit: dig
 # A trodden path: grass or moss walked over often becomes it (their `tread`); one walks on it a little
 # quicker (pace), and where nobody walks for overgrow_days it grows over again. Dug it gives earth.

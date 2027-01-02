@@ -13,3 +13,6 @@
 "[resources.materials.scree]": "Scree"
 "[resources.materials.meteorite]": "Meteorite"
 "[resources.materials.meteorite_hot]": "Hot meteorite"
+
+# content/resources/stone/data/sounds.yaml
+"[resources.sounds.step_gravel]": "Step on scree"

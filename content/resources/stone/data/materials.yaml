@@ -18,7 +18,7 @@
   toughness: 2
   bonus: flint
   bonus_chance: 0.2
-  step: step_stone
+  step: step_gravel
   hit: dig
 # The meteorite in its crater (src/shared/game/nature/meteor.gd): lumps of iron with yellow-green crystals in their dents, one of the
 # `models` a cell (tools/art/voxels/voxel_meteor_art.gd), each wider than its cell, so a heap of them stands as one stone. It comes

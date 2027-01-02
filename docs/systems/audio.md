@@ -24,8 +24,8 @@ voices, steps, quiet music from notes.
   `tools/sound/step_sounds.py` → `step_sounds.gd`: how loud each narrow band is every 4 ms. `make_sounds.gd` `_heard_step`
   builds one again out of noise, `step_tame` (1.0, the user's pick 2027-01-02: 0.5 was still too real) makes it simpler and
   softer than the recording, `_as_step` brings all to one loudness. A stroke is mostly a soft swell with a little real
-  lapping in it. Six variants a surface; `play` never repeats the variant heard last of three and more.
-- `src/client/audio/steps.gd` — steps by what the feet stand on, softer at a slower pace (`CREEP`), a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
+  lapping in it. The river, the fire, the rustle of leaves and the cracking ice are built the same way (`_water`, `_fire`, `_rustle`, `_ice_crack`). Six variants a surface; `play` never repeats the variant heard last of three and more.
+- `src/client/audio/steps.gd` — steps by what the feet stand on (the material's `step`; under the open sky `step_snow` in deep snow, `step_leaves` where fallen leaves are drawn, `RoofMap.leafy` and `Sky.litter`, and `step_mud` on bare earth, `step_dirt`, in rain and while puddles stand), softer at a slower pace (`CREEP`), a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of its cry
   (`call`: a rooster, a sheep, a cow, a wolf) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`), and
   so calls on the screen only as it stands in peace (not in a state of `BUSY`). A songbird (`sings`) calls `DAWN_SONG` 5 times as often as the day breaks. One that `crows` (a rooster)

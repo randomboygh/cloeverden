@@ -32,7 +32,7 @@ const OPEN_WIDE := Vector2(3.0, 6.0)
 ## Cells over which it thins out towards an edge's end.
 const ENDS := 2
 const MOST := 900
-const SOFT_STEPS := ["step_dirt", "step_sand", "step_grass", "step_snow"]
+const SOFT_STEPS := ["step_dirt", "step_mud", "step_sand", "step_grass", "step_snow"]
 const PART := "effects: steam after rain"
 
 ## How far the wind carries its top (world units a unit of height in a wind of 1).

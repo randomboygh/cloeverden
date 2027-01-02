@@ -181,6 +181,15 @@ func owns(key: Vector2i) -> bool:
 	return owners.get(slot(key), null) == key
 
 
+## Whether fallen leaves may lie in autumn on top of cell `c`, as world.gdshader lays them: under the crown of a tree that
+## sheds them, with nothing else over it.
+func leafy(c: Vector3i) -> bool:
+	if not owns(WorldData.chunk_key(c.x, c.z)):
+		return false
+	var at := image.get_pixel(c.x & MASK, c.z & MASK)
+	return at.g8 >= CROWN and at.r8 == c.y + 1
+
+
 ## Fills the columns of chunk `key` straight from its masks (see WorldData.roof_level);
 ## an absent chunk leaves them open.
 func fill_chunk(w, key: Vector2i) -> void:

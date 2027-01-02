@@ -21,3 +21,4 @@
 
 # content/resources/soil/data/sounds.yaml
 "[resources.sounds.step_sand]": "Step on sand"
+"[resources.sounds.step_mud]": "Step in mud"
